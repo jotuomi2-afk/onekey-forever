@@ -96,11 +96,11 @@ MUTANTS = [
      "\tfoe = false\n", "druid: in water F holds", "an enemy as the target"),
     ("druid: the finisher plans never take turns", "Core.lua",
      '\tif event == "PLAYER_REGEN_ENABLED" and db then db.biteTurn = not db.biteTurn end\n',
-     "\tif db then db.biteTurn = false end\n", "druid: Rip and the Bite take turns", "do not take turns"),
+     "\tif db then db.biteTurn = false end\n", "druid: the usual sequence", "do not take turns"),
     ("druid: the big warnings are never shown", "Core.lua", "local function setAlert(text)\n",
      "\tdo return end\n", "druid: the warnings are shown big", "the big text says"),
     ("druid: a cat gone bear has no hit on F", "Logic.lua", "\t\tlocal tookMoon = false\n",
-     "\t\tB = nil\n", "druid: Rip and the Bite take turns", "a bear has no Swipe on F"),
+     "\t\tB = nil\n", "druid: the usual sequence", "a bear has no Swipe on F"),
     ("interrupt: the player's own cast counts as the target's", "Casting.lua", "f:SetScript(\"OnEvent\", function(_, event, unit)\n",
      "\tunit = \"target\"\n", "interrupt: the target casts, the mage", "own cast counts"),
     ("interrupt: a secret cast end is compared", "Casting.lua", "\t\tif ok then\n",
@@ -141,6 +141,15 @@ MUTANTS = [
     ("rogue: a finisher loses its combo points", "OneKey.lua",
      "\tif fin and lg.cp then\n",
      "\t\tlg.cp = nil\n", "rogue in stealth", "three combo points"),
+    # 0.41.0: the rogue's go-behind text, Backstab with a dagger; the druid's plan B
+    ("rogue: the go-behind text never shows", "OneKey.lua",
+     "\tlocal B = CL and CL.behindAfter\n", "\tB = nil\n", "rogue: with a dagger", "behind"),
+    ("rogue: an off-hand dagger counts", "OneKey.lua",
+     "\t\t\tif ok2 and classID and not secret(classID) and not secret(subID) then\n", "\t\t\t\tdo return true end\n", "rogue: with a dagger", "without a main-hand dagger"),
+    ("rogue: /okd behind off is ignored", "OneKey.lua",
+     "\t\tdb.behind = rest == \"on\"\n", "\t\tdb.behind = true\n", "rogue: with a dagger", "behind off"),
+    ("druid: plan B has the usual number of Claws", "Logic.lua",
+     "\t\t\t\tfor _ = 1, 3 do t[#t + 1] = N.claw end\n", "\t\t\t\ttable.remove(t)\n", "druid: the usual sequence", "plan B is not"),
 ]
 
 

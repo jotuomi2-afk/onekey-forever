@@ -74,17 +74,33 @@ def dead_fights(e):
     return dead
 
 
-def finisher_test(all_e):
-    """Rip (A) against the Bite (B): the fights of ordinary mobs with one
-    attacker, a cat from the start, with the plan noted on the fight line
-    (from 0.37.0). Damage per second from the game's meter, and seconds per
-    fight; also side by side per mob level, so a session of easy mobs on
-    one plan does not decide it."""
+def version_of(e):
+    """The addon version on a session's start line, as a tuple (0.0.0 if none)."""
+    for x in e:
+        if x[1] == "S":
+            v = x[-1] if len(x) > 9 else ""
+            return tuple(int(n) for n in v.split(".")) if VERSION_RE.match(v) else (0, 0, 0)
+    return (0, 0, 0)
+
+
+def finisher_test(all_e, since=(0, 0, 0)):
+    """Plan A against plan B: the fights of ordinary mobs with one attacker,
+    a cat from the start, with the plan noted on the fight line (from
+    0.37.0). Until 0.40.0 B was the Bite instead of Rip; from 0.41.0 it is
+    the sequence with more combo points (since=(0, 41, 0) for that one).
+    Damage per second from the game's meter, seconds per fight, side by
+    side per mob level, and the combo points each plan's finishers got."""
     rows = []
+    cps = {"A": [], "B": []}
     for e in all_e:
-        cur = None
+        if version_of(e) < since:
+            continue
+        cur, fight_cps = None, []
         for x in e:
+            if x[1] == "A" and cur and len(x) > 3 and x[3].isdigit():
+                fight_cps.append(int(x[3]))
             if x[1] == "C+":
+                fight_cps = []
                 cur = x if (len(x) > 6 and x[6] in ("A", "B") and x[4] == "normal" and x[5] == "cat") else None
                 end = None
             elif x[1] == "C-" and cur:
@@ -93,6 +109,8 @@ def finisher_test(all_e):
                 secs = num(end[2])
                 if secs >= 4 and num(end[5]) <= 1 and num(x[2]) > 0:
                     rows.append((cur[6], cur[3], num(x[2]) / secs, secs))
+                    # the points of the finishers of the fights compared, only
+                    cps[cur[6]].extend(fight_cps)
                 cur = None
     out = {}
     for plan in ("A", "B"):
@@ -110,6 +128,9 @@ def finisher_test(all_e):
             if ma != mb:
                 wins["A" if ma > mb else "B"] += 1
     out["levels_won"] = wins
+    for plan in ("A", "B"):
+        c = cps[plan]
+        out[plan]["finisher_cp"] = round(sum(c) / len(c), 1) if c else None
     n = min(out["A"]["fights"], out["B"]["fights"])
     if n < 20:
         out["verdict"] = "not enough fights yet (%d of 20 on the smaller side)" % n
@@ -230,10 +251,12 @@ def main():
     ap.add_argument("--last", type=int, default=3, help="the last N sessions (default 3)")
     ap.add_argument("--field", metavar="VERSION",
                     help="totals of the sessions that ran this addon version, over all the files given")
-    ap.add_argument("--finisher", action="store_true", help="Rip against the Bite, from the fights that note their plan")
+    ap.add_argument("--finisher", action="store_true",
+                    help="plan A against plan B (from 0.41.0: more combo points), from the fights that note their plan")
+    ap.add_argument("--old-finisher", action="store_true", help="with --finisher: every version (until 0.40.0 B was the Bite)")
     a = ap.parse_args()
     if a.finisher:
-        r = finisher_test([e for p in a.path for e in sessions(p)])
+        r = finisher_test([e for p in a.path for e in sessions(p)], since=(0, 0, 0) if a.old_finisher else (0, 41, 0))
         for k, v in r.items():
             print("  %-12s %s" % (k, v))
         return

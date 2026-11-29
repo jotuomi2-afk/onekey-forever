@@ -55,6 +55,14 @@ target's or the player's auras, which are secret in combat, and they
 change no macro. The owner decides whether such a count stays; it is
 listed here so that the policy says what the addon does.
 
+A third such hint (0.41.0, the owner's request of 29.11.): for four
+seconds after the rogue's own Gouge, Cheap Shot or Kidney Shot has gone
+out, the big text says to get behind the mob if it is stunned and names
+Ctrl+F (Backstab), only when Backstab is on that key (a dagger in the main
+hand). It counts the player's finished cast; it cannot know whether the
+stun landed (auras are secret in combat), so the text says "if it is
+stunned". It changes no macro. `/okd behind off` turns it off.
+
 One hint reads the target (0.38.0): while a hostile target is casting, the
 HUD names the key that holds the class's interrupt or stun
 (`/okd interrupt off`). It uses the client's own cast events for the unit

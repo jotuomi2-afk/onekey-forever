@@ -211,7 +211,14 @@ function GetZoneText() return STUB.zone end
 function GetSubZoneText() return "" end
 function GetMoney() return 10000 end
 function GetInventoryItemDurability() return 50, 100 end
-function IsEquippedItemType(t) return t == "Wands" and STUB.wand ~= false end
+-- STUB.dagger: a dagger in the main hand; STUB.offDagger: a sword in the
+-- main hand and a dagger in the off hand (IsEquippedItemType says yes to both)
+function IsEquippedItemType(t) return (t == "Wands" and STUB.wand ~= false) or (t == "Daggers" and (STUB.dagger == true or STUB.offDagger == true)) end
+function GetInventoryItemID(unit, slot)
+	if slot == 16 then return STUB.dagger and 9001 or 9002 end
+	if slot == 17 then return STUB.offDagger and 9001 or nil end
+	return nil
+end
 function GetCVarBool() return false end
 STUB.cvars = { Sound_EnableErrorSpeech = "1", Sound_EnableSoundWhenGameIsInBG = "0" }
 function SetCVar(k, v) STUB.cvars[k] = tostring(v) end
@@ -332,6 +339,12 @@ C_Container = {
 	GetContainerNumFreeSlots = function() return 10, 0 end,
 }
 C_Item = {
+	-- 9001 a dagger (weapon 2, dagger 15), 9002 a sword (7)
+	GetItemInfoInstant = function(id)
+		if id == 9001 then return id, "Weapon", "Daggers", "INVTYPE_WEAPON", 0, 2, 15 end
+		if id == 9002 then return id, "Weapon", "One-Handed Swords", "INVTYPE_WEAPON", 0, 2, 7 end
+		return nil
+	end,
 	GetItemSpell = function() return nil end,
 	GetItemInfo = function() return nil end,
 	GetItemCount = function() return 0 end,

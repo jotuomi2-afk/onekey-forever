@@ -162,8 +162,11 @@ C.ROGUE = {
 		stealth = { 1784, "Stealth" }, cs = { 1833, "Cheap Shot" }, ambush = { 8676, "Ambush" },
 		gouge = { 1776, "Gouge" }, kick = { 1766, "Kick" }, evasion = { 5277, "Evasion" },
 		sprint = { 2983, "Sprint" }, vanish = { 1856, "Vanish" }, throw = { 2764, "Throw" },
-		kidney = { 408, "Kidney Shot" }, riposte = { 14251, "Riposte" },
+		kidney = { 408, "Kidney Shot" }, riposte = { 14251, "Riposte" }, backstab = { 53, "Backstab" },
 	},
+	-- Backstab (and Ambush) want a dagger in the main hand: with none, they
+	-- count as not learned (looked at out of combat, after a weapon swap)
+	daggerOnly = { "backstab", "ambush" },
 	buffs = {},
 	-- The guides (combat): Cheap Shot from stealth, Sinister Strike to
 	-- build, Slice and Dice as soon as possible, Eviscerate at 3-5 points.
@@ -194,19 +197,23 @@ C.ROGUE = {
 	-- four seconds are over. From stealth the addon knows Cheap Shot opens
 	-- (it puts this macro on the key out of combat, while you are in
 	-- stealth, and keeps it when the fight starts only if F was pressed
-	-- then): Cheap Shot (2 points), one Sinister Strike (3), Kidney Shot
-	-- (3 seconds; with the energy it comes near the end of Cheap Shot's
-	-- stun), Gouge after it (Gouge needs the mob facing you and stops your
-	-- swing; it waits until the mob turns), then the strikes, Slice and
-	-- Dice and Eviscerate. Some five to seven seconds of stun and Gouge's
-	-- four. Before Kidney Shot (Cheap Shot at 26): Gouge after the strike.
+	-- then). The order is the "base" opener of the Forever rogue guides
+	-- (Mobalytics, PvP, Oct 2026): Cheap Shot (2 points), Sinister Strike
+	-- (3), Gouge as Cheap Shot's stun ends (4; it needs the energy of about
+	-- four seconds, so it comes about then, and the energy comes back while
+	-- the mob stands), Kidney Shot on four points while Gouge holds (it does
+	-- no damage, so Gouge is not broken first), then the strikes, Slice and
+	-- Dice and Eviscerate. On Forever Cheap Shot and Kidney Shot do not
+	-- share diminishing returns. Gouge and the stuns: the big text sends
+	-- you behind the mob for Backstab (Ctrl+F, with a dagger). Before
+	-- Kidney Shot (Cheap Shot at 26): Gouge after the strike.
 	-- reset=combat, not target: an add in the same fight takes the chain
 	-- on from where it is, instead of waiting on Kidney Shot's cooldown at
 	-- its start.
 	finishers = { "evis", "kidney", "snd" },
 	stealthFight = {
 		{ "cast", "cs", "[stealth] " },
-		{ "seq", { "ss", "kidney", "gouge", "ss", "ss", "snd", "ss", "ss", "ss", "evis" }, "", "combat", need = "kidney" },
+		{ "seq", { "ss", "gouge", "kidney", "ss", "ss", "snd", "ss", "ss", "ss", "evis" }, "", "combat", need = "kidney" },
 		{ "seq", { "ss", "gouge", "ss", "snd", "ss", "ss", "ss", "evis" }, "", "combat", without = "kidney" },
 	},
 	stealthNeed = "cs",
@@ -215,7 +222,14 @@ C.ROGUE = {
 	-- Ctrl+F: Ambush from stealth; in a fight Riposte, after a parry (the
 	-- HUD says when). The two conditions never hold together, and a false
 	-- condition is passed over.
-	behind = { { "cast", "ambush", "[stealth,harm,nodead] " }, { "cast", "riposte", "[nostealth,harm,nodead] " } },
+	-- With a dagger: Backstab out of stealth (from behind; the HUD says
+	-- when: after Gouge, Cheap Shot or Kidney Shot, owner 29.11.). Riposte
+	-- only without one: a failed Backstab (not behind) would stop the macro
+	-- before it, and Riposte is the sword build's talent.
+	behind = { { "cast", "ambush", "[stealth,harm,nodead] " }, { "cast", "backstab", "[nostealth,harm,nodead] " },
+		{ "cast", "riposte", "[nostealth,harm,nodead] ", without = "backstab" } },
+	-- the mob stands still and cannot turn: go behind it, Ctrl+F
+	behindAfter = { after = { "gouge", "cs", "kidney" }, spell = "backstab", key = "behind", secs = 4 },
 	hints = { { spell = "riposte", key = "behind", react = true } },
 	-- Two strikes that both miss leave Slice and Dice without a combo
 	-- point, and the sequence waits on it. Gouge (Alt+F) gives a point.

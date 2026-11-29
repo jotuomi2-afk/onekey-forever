@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.41.0
+
+The owner's choices of 29.11.
+
+- Druid: the finisher comparison is on again, with a new plan B. The logs
+  of 0.39.0 showed Rip going out on 2.5 combo points on average (70 casts)
+  and the Bite on 3: a Claw that misses or is dodged still moves the
+  sequence on. Plan B is Rake, three Claws, Rip, four Claws, the Bite (no
+  Faerie Fire, to make the room). The two take turns fight by fight on
+  ordinary mobs; `tools/analyze_log.py --finisher` compares the damage per
+  second and the combo points each plan's finishers got (0.41.0 and later).
+  `/okd finisher rip` holds the usual sequence, `/okd finisher bite` plan B
+  (until 0.40.0 "bite" meant the Bite without Rip; a setting saved then now
+  holds plan B, which has Rip in it).
+- Rogue: the stun lock from stealth follows the Forever rogue guides' base
+  opener: Cheap Shot, Sinister Strike, Gouge, then Kidney Shot on four
+  combo points while Gouge holds (0.40.0 had Kidney Shot on three, before
+  Gouge). On Forever Cheap Shot and Kidney Shot do not share diminishing
+  returns, so the second stun lasts its full time.
+- Rogue: with a dagger in the main hand Ctrl+F is Backstab out of stealth
+  (Riposte only without a dagger). For four seconds after Gouge, Cheap Shot
+  or Kidney Shot the big text says "GOUGE!  If it is stunned, get behind
+  it: Ctrl+F Backstab" (the addon cannot see whether the stun landed).
+  `/okd behind off` turns it off. Backstab and Ambush count only with a
+  dagger in the main hand (the slot is read, so an off-hand dagger with a
+  sword keeps Riposte on Ctrl+F).
+
 ## 0.40.0
 
 The rogue's stun lock (asked for by the owner, 29.11.), and from the logs of

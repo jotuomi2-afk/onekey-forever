@@ -16,7 +16,7 @@ if CLASS == "DRUID" then return end
 local CL = ns.CLASSES and ns.CLASSES[CLASS]
 local Logic = ns.Logic
 
-local VERSION = "0.40.0"
+local VERSION = "0.41.0"
 local PREFIX = "|cff7fd4ffOneKey|r "
 local LIMIT = 255
 local NAMES = { fight = "OneKeyMain", heal = "OneKeyHeal", cc = "OneKeyAlt", behind = "OneKeyCtrl",
@@ -93,6 +93,25 @@ local function castable(name)
 	return true
 end
 
+-- true / false, or nil when the client cannot tell
+local function mainHandDagger()
+	if GetInventoryItemID and C_Item and C_Item.GetItemInfoInstant then
+		local ok, id = pcall(GetInventoryItemID, "player", 16)
+		if ok and not secret(id) then
+			if not id then return false end
+			local ok2, _, _, _, _, _, classID, subID = pcall(C_Item.GetItemInfoInstant, id)
+			if ok2 and classID and not secret(classID) and not secret(subID) then
+				return classID == 2 and subID == 15
+			end
+		end
+	end
+	if IsEquippedItemType then
+		local ok, d = pcall(IsEquippedItemType, "Daggers")
+		if ok and not secret(d) then return d and true or false end
+	end
+	return nil
+end
+
 local function readSpells()
 	if not CL then return end
 	for key, s in pairs(CL.spells) do
@@ -103,6 +122,12 @@ local function readSpells()
 	for name, list in pairs(CL.either or {}) do
 		known[name] = nil
 		for _, k in ipairs(list) do if known[k] then known[name] = true end end
+	end
+	-- spells that want a dagger in the main hand (the rogue's Backstab and
+	-- Ambush). The main-hand slot is read: IsEquippedItemType says yes to a
+	-- dagger in the off hand too, and its name is the client's language.
+	if CL.daggerOnly and mainHandDagger() == false then
+		for _, k in ipairs(CL.daggerOnly) do known[k] = nil end
 	end
 	-- a wand in the ranged slot (for classes whose filler is the wand)
 	known.wand = nil
@@ -332,7 +357,7 @@ local TEXT = {
 		afk = "Going AFK? Ctrl+%s: hide", noClass = "no list for this class yet",
 		aMelee = "IN MELEE: Ctrl+%s  %s, then step back and %s", aNova = "IN MELEE: Shift+%s  %s", aLance = "FROZEN: step back, Shift+%s x2  %s + %s",
 		aBack = "FROZEN: step back, %s", aCone = "WINTER'S CHILL x%d: close in, Ctrl+%s until %s",
-		aShield = "%s: Ctrl+%s", aKey = "%s: %s%s", aNovaKey = "IN MELEE: %s  %s, then %s", aCast = "CASTING! %s: %s", stun = " (stun lock)" },
+		aShield = "%s: Ctrl+%s", aKey = "%s: %s%s", aNovaKey = "IN MELEE: %s  %s, then %s", aCast = "CASTING! %s: %s", stun = " (stun lock)", aBehind = "%s!  If it is stunned, get behind it: %s%s  %s" },
 	fi = { target = "%s: etsi kohde", fight = "%s: hyökkää", buff = "%s: buffaa (%s)", conjure = "%s: loihdi (%s)",
 		hold = "ÄLÄ VEDÄ: liian vahva (%s). /okd brave on", dead = "Olet kuollut", mounted = "Ratsailla",
 		cFight = "%s: taistele", cMany = "%d vihollista: paina %s tai pakene", run = "PAKENE!  %s",
@@ -340,7 +365,7 @@ local TEXT = {
 		afk = "Menossa AFK? Ctrl+%s: piiloon", noClass = "tälle luokalle ei vielä ole listaa",
 		aMelee = "LÄHITAISTELU: Ctrl+%s  %s, sitten taakse ja %s", aNova = "LÄHITAISTELU: Shift+%s  %s", aLance = "JÄÄSSÄ: peräänny, Shift+%s x2  %s + %s",
 		aBack = "JÄÄSSÄ: peräänny, %s", aCone = "WINTER'S CHILL x%d: lähelle, Ctrl+%s kunnes %s",
-		aShield = "%s: Ctrl+%s", aKey = "%s: %s%s", aNovaKey = "LÄHITAISTELU: %s  %s, sitten %s", aCast = "LOITSII! %s: %s", stun = " (stun-lukitus)" },
+		aShield = "%s: Ctrl+%s", aKey = "%s: %s%s", aNovaKey = "LÄHITAISTELU: %s  %s, sitten %s", aCast = "LOITSII! %s: %s", stun = " (stun-lukitus)", aBehind = "%s!  Jos se on tainnutettu, taakse: %s%s  %s" },
 }
 local function tr(key, ...)
 	local t = TEXT[db and db.lang] or TEXT.en
@@ -819,6 +844,16 @@ local function alertText(now)
 	if casting then return casting end
 	local stuck = stuckHint(now)
 	if stuck then return stuck end
+	-- after a stun or Gouge: go behind the mob, and the key for it (rogue)
+	local B = CL and CL.behindAfter
+	if B and db.behind ~= false and known[B.spell] and COMBO[B.key] and (macros[B.key] or ""):find(N[B.spell], 1, true) then
+		for _, k in ipairs(B.after) do
+			local at = lastCast[k]
+			if at and now - at < B.secs and targetKind() == "hostile" then
+				return tr("aBehind", N[k]:upper(), COMBO[B.key], db.key or "F", N[B.spell])
+			end
+		end
+	end
 	local key = db.key or "F"
 	local H = CL and CL.meleeHint
 	if H and known[H.spell] and inMelee(H.spell, now) then
@@ -1387,6 +1422,9 @@ SlashCmdList.ONEKEYDRUID = function(msg)
 		else say("opener 0-3 — how many times the opening spell is cast before the filler; auto — by the distance to the target.") return end
 		dirty = true
 		say("opener: " .. (db.opener and tostring(db.opener) or "auto") .. ".")
+	elseif cmd == "behind" and (rest == "on" or rest == "off") then
+		db.behind = rest == "on"
+		say("the go-behind text after Gouge and the stuns: " .. rest .. ".")
 	elseif cmd == "interrupt" and (rest == "on" or rest == "off") then
 		db.interrupt = rest == "on"
 		say("the hint when your target casts: " .. rest .. ".")

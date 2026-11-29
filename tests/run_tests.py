@@ -853,7 +853,7 @@ def main():
         p += lua_list(lua.eval("STUB.violations") and lua_list(lua.eval("STUB.violations")) or [])
         return p
 
-    @S.test("druid: Rip and the Bite take turns on ordinary mobs, the log notes which ran, and the analyser compares them")
+    @S.test("druid: the usual sequence and the one with more combo points take turns on ordinary mobs, the log notes which ran, and the analyser compares them")
     def _():
         p = []
         lua = new_lua()
@@ -865,10 +865,10 @@ def main():
             if not a or not b:
                 p.append("level %d: no second finisher plan: %r" % (lvl, o.fightBite))
                 continue
-            if "Rip" not in a[0] or "Rip" in b[0] or b[0].count("Ferocious Bite") != 1:
-                p.append("level %d: the plans are not Rip and the Bite: %r / %r" % (lvl, a[0], b[0]))
-            if not b[0].endswith("Rake, Claw, Claw, Claw, Ferocious Bite") or "Faerie Fire" not in b[0].split(",")[0]:
-                p.append("level %d: the Bite plan is not Faerie Fire, Rake, Claws, the Bite: %r" % (lvl, b[0]))
+            if "Rip" not in a[0] or b[0].count("Rip") != 1 or b[0].count("Ferocious Bite") != 1:
+                p.append("level %d: the plans do not both have Rip and the Bite: %r / %r" % (lvl, a[0], b[0]))
+            if not b[0].endswith("reset=target Rake, Claw, Claw, Claw, Rip, Claw, Claw, Claw, Claw, Ferocious Bite"):
+                p.append("level %d: plan B is not Rake, three Claws, Rip, four Claws, the Bite: %r" % (lvl, b[0]))
             if len(o.fightBite) > 255 or o.fightBite.replace(b[0], "") != o.fight.replace(a[0], ""):
                 p.append("level %d: the Bite plan differs from the Rip plan in more than the sequence, or is too long" % lvl)
         # a cat that went bear in the fight: F hits there too (Swipe; Maul before
@@ -897,12 +897,8 @@ def main():
         lua.eval("STUB.slash")("log on")
         p += lua_list(tick(6, 0.25))
         main = lambda: macro_attrs(lua).get("OneKeyDruidButton:macrotext", "")
-        plan = lambda t: "B" if "Rip" not in t and "Ferocious Bite" in t else "A"
-        # the comparison is over (26.11.): Rip unless the test is asked for
-        if plan(main()) != "A":
-            p.append("with nothing set the key does not hold the Rip plan")
-        lua.eval("STUB.slash")("finisher test")
-        p += lua_list(tick(6, 0.25))
+        plan = lambda t: "B" if "Rake, Claw, Claw, Claw, Rip, Claw, Claw, Claw, Claw," in t else "A"
+        # the turns are on by default (owner, 29.11.)
 
         def fight():
             p.extend(lua_list(tick(2, 0.25)))
@@ -931,14 +927,14 @@ def main():
         lua.execute('STUB.targetName = "Wolf"')
         lua.execute('STUB.targetClass = "elite"')
         if [fight(), fight()] != ["A", "A"]:
-            p.append("an elite gets the Bite plan")
+            p.append("an elite gets plan B")
         lua.execute('STUB.targetClass = "normal" STUB.targetLevel = 30')
         if [fight(), fight()] != ["A", "A"]:
-            p.append("a mob two levels above gets the Bite plan")
+            p.append("a mob two levels above gets plan B")
         lua.execute("STUB.targetLevel = 27")
         lua.eval("STUB.slash")("finisher bite")
         if [fight(), fight()] != ["B", "B"]:
-            p.append("/okd finisher bite does not hold the Bite")
+            p.append("/okd finisher bite does not hold plan B")
         lua.eval("STUB.slash")("finisher rip")
         if [fight(), fight()] != ["A", "A"]:
             p.append("/okd finisher rip does not hold Rip")
@@ -1777,7 +1773,7 @@ def main():
                 p.append("level %d: %d chars" % (level, len(fight)))
         return p
 
-    @S.test("macro: rogue in stealth gets the stun lock on F (Cheap Shot, a strike, Kidney Shot, Gouge); out of stealth the usual chain")
+    @S.test("macro: rogue in stealth gets the stun lock on F (Cheap Shot, a strike, Gouge, Kidney Shot); out of stealth the usual chain")
     def _():
         p = []
         probe, _ = load_addon(new_lua(), ["Classes.lua"])
@@ -1808,7 +1804,8 @@ def main():
                 continue
             if not hid.startswith("/targetenemy [noharm][dead]\n/cast [stealth] Cheap Shot\n"):
                 p.append("level %d: in stealth F does not open with Cheap Shot: %r" % (level, hid))
-            want = ("Sinister Strike, Kidney Shot, Gouge, " if level >= 30 else "Sinister Strike, Gouge, ")
+            # the guides' base opener: Gouge before Kidney Shot (four points)
+            want = ("Sinister Strike, Gouge, Kidney Shot, " if level >= 30 else "Sinister Strike, Gouge, ")
             if not seq.split("reset=combat ")[-1].startswith(want) or not seq.endswith("Eviscerate") or "reset=combat " not in seq:
                 p.append("level %d: the stun lock is %r" % (level, seq))
             if hid == plain:
@@ -2435,6 +2432,37 @@ def main():
             p.append("attacked first: the fight's presses took the Arcane Intellect offer away: %r" % main())
         return p
 
+    @S.test("rogue: with a dagger Ctrl+F is Backstab, and after Gouge, Cheap Shot or Kidney Shot the big text says go behind it")
+    def _():
+        p = []
+        for dagger, off in ((True, False), (False, False), (False, True)):
+            lua, ns, errs, fire, tick = class_session("ROGUE", 4, 30, setup='STUB.targetName = "Boar" STUB.targetLevel = 30 STUB.targetClass = "normal" STUB.dagger = %s STUB.offDagger = %s' % ("true" if dagger else "false", "true" if off else "false"))
+            p += errs
+            ctrl = ns.OneKeyMacros.behind or ""
+            if dagger and ("Backstab" not in ctrl or "Riposte" in ctrl or "Ambush" not in ctrl):
+                p.append("with a dagger Ctrl+F is not Ambush and Backstab (without Riposte): %r" % ctrl)
+            if not dagger and ("Backstab" in ctrl or "Ambush" in ctrl or "Riposte" not in ctrl):
+                p.append("without a main-hand dagger (off hand %s) Ctrl+F has Backstab or Ambush, or lost Riposte: %r" % (off, ctrl))
+            p += in_combat(lua, fire, tick)
+            for sid, name in ((1776, "GOUGE"), (1833, "CHEAP SHOT"), (408, "KIDNEY SHOT")):
+                p += lua_list(lua.eval("STUB.castDone")(sid))
+                p += lua_list(tick(2, 0.25))
+                a = ns.OneKeyAlert() or ""
+                if dagger and not (a.startswith(name + "!") and "Ctrl+F" in a and "Backstab" in a):
+                    p.append("after %s the big text does not send you behind: %r" % (name, a))
+                if not dagger and "Backstab" in a:
+                    p.append("without a dagger the big text names Backstab: %r" % a)
+                p += lua_list(tick(16, 0.25))
+                if "Backstab" in (ns.OneKeyAlert() or ""):
+                    p.append("the go-behind text stays 6 s after %s" % name)
+            if dagger:
+                lua.eval("STUB.slash")("behind off")
+                p += lua_list(lua.eval("STUB.castDone")(1776))
+                p += lua_list(tick(2, 0.25))
+                if "Backstab" in (ns.OneKeyAlert() or ""):
+                    p.append("/okd behind off: the go-behind text still shows")
+        return p
+
     @S.test("rogue: with no combo point and a key that casts nothing the HUD names Gouge")
     def _():
         p = []
@@ -2479,8 +2507,9 @@ def main():
         lua, ns, errs, fire, tick = class_session("ROGUE", 4, 30, setup='STUB.targetName = "Boar" STUB.usable = { Riposte = false }')
         p += errs
         b = ns.OneKeyMacros.behind or ""
-        if b != "/cast [stealth,harm,nodead] Ambush\n/cast [nostealth,harm,nodead] Riposte":
-            p.append("Ctrl+F is not Ambush in stealth and Riposte out of it: %r" % b)
+        # no dagger in the main hand (0.41.0): no Ambush, Riposte out of stealth
+        if b != "/cast [nostealth,harm,nodead] Riposte":
+            p.append("without a dagger Ctrl+F is not Riposte out of stealth: %r" % b)
         p += in_combat(lua, fire, tick)
         if ns.OneKeyAlert():
             p.append("a Riposte hint before a parry: %r" % ns.OneKeyAlert())

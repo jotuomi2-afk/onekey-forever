@@ -497,16 +497,24 @@ function Logic.BuildMacros(known, N, forms, mode, cfg, items)
 			local short = seq(inForm, "target", build(fin and { math.max(1, c - 1), c } or { math.max(1, c - 1) }))
 			if #short > 120 then short = seq(inForm, "target", build(fin and { math.max(1, c - 1), math.max(1, c - 1) } or { 1 })) end
 			L[#L + 1] = { long, 1, short, 3 }
-			-- The other finisher plan, for the comparison in the log: no Rip,
-			-- the Bite after Rake and three Claws, then round again. Half the
-			-- Rips of 24.11. had under 8 of their 12 seconds left when the mob
-			-- died. Core takes turns between the two on ordinary mobs and
-			-- notes which one ran. It is shorter than the Rip sequence, so it
-			-- takes that one's place in the fitted text and every other line
+			-- The other plan, for the comparison in the log (owner, 29.11.,
+			-- from the logs of 0.39.0): more combo points. Rip went out on
+			-- 2.5 points on average (70 casts), the Bite on 3: a Claw that
+			-- misses or is dodged still moves the sequence on. So one Claw
+			-- more before each finisher, and no Faerie Fire to make the room
+			-- (it is a GCD with no damage of its own; the pull from range
+			-- goes with it). Core takes turns between the two on ordinary
+			-- mobs and notes which one ran; the analyser compares the damage
+			-- per second and the points each finisher got. Every other line
 			-- of F is the same in both.
 			if known.rip and known.fb and known.rake then
 				bitePrefix = "/castsequence " .. inForm
-				biteLine = seq(inForm, "target", build({ 3 }, N.fb))
+				local t = { N.rake }
+				for _ = 1, 3 do t[#t + 1] = N.claw end
+				t[#t + 1] = N.rip
+				for _ = 1, 4 do t[#t + 1] = N.claw end
+				t[#t + 1] = N.fb
+				biteLine = seq(inForm, "target", t)
 			end
 			if cfg.shiftpower and known.shiftpower then L[#L + 1] = { "/cast " .. nos .. M(N.shiftpower), 8 } end
 		end

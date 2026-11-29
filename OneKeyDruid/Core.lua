@@ -16,7 +16,7 @@ local Logic = ns.Logic
 local _, CLASS = UnitClass("player")
 if CLASS ~= "DRUID" then return end
 
-local VERSION = "0.40.0"
+local VERSION = "0.41.0"
 local BUTTON = "OneKeyDruidButton"
 -- The buttons of the modifier keys.
 local NAMES = { heal = "OneKeyDruidHeal", cc = "OneKeyDruidStop", behind = "OneKeyDruidBehind",
@@ -505,10 +505,10 @@ ns.DruidAlert = function() return bigAlert and bigAlert.shown end -- read by the
 -- A small letter in the log means the plan was not this fight's turn but
 -- forced (a hard mob, or /okd finisher rip|bite): not part of the comparison.
 local function fightText()
-	-- The comparison ended on 26.11.: 21 fights on Rip (70.9 DPS, 15.0 s) and
-	-- 27 on the Bite (69.6 DPS, 15.4 s), no clear difference. Rip is the
-	-- plan; /okd finisher test takes the turns up again.
-	local mode = db and db.finisher or "rip"
+	-- The Rip-or-Bite comparison ended on 26.11. (no clear difference). From
+	-- 0.41.0 plan B is "more combo points" (Logic.lua), and the turns are on
+	-- by default (owner, 29.11.); /okd finisher rip holds plan A.
+	local mode = db and db.finisher or "test"
 	if not macros.fightBite then return macros.fight, "" end
 	if mode == "rip" then return macros.fight, "a" end
 	if mode == "bite" then return macros.fightBite, "b" end
@@ -2016,7 +2016,7 @@ local function status()
 		tostring(food), tostring(water), tostring(db.key)))
 	say(("fight (%d of 255 characters):\n%s"):format(#macros.fight, macros.fight))
 	if macros.fightBite then
-		say(("fight, the Bite plan (%d of 255; /okd finisher %s):\n%s"):format(#macros.fightBite, tostring(db.finisher or "rip"), macros.fightBite))
+		say(("fight, plan B, more combo points (%d of 255; /okd finisher %s):\n%s"):format(#macros.fightBite, tostring(db.finisher or "test"), macros.fightBite))
 	end
 	if macros.nuke then say("weak targets:\n" .. macros.nuke) end
 	say("on the key now:\n" .. tostring(button:GetAttribute("macrotext")))
@@ -2686,7 +2686,7 @@ SlashCmdList.ONEKEYDRUID = function(msg)
 		say("the hint when your target casts: " .. rest .. ".")
 	elseif cmd == "finisher" and (rest == "rip" or rest == "bite" or rest == "test") then
 		db.finisher = rest
-		say("finisher plan: " .. rest .. (rest == "test" and " (Rip and the Bite take turns on ordinary mobs; the log compares them)." or "."))
+		say("finisher plan: " .. rest .. (rest == "test" and " (the usual sequence and the one with more combo points take turns on ordinary mobs; the log compares them)." or "."))
 	elseif cmd == "scale" and tonumber(rest) then
 		db.scale = math.max(0.5, math.min(3, tonumber(rest)))
 		if hud then hud:SetScale(db.scale) end
