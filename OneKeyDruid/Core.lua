@@ -16,7 +16,7 @@ local Logic = ns.Logic
 local _, CLASS = UnitClass("player")
 if CLASS ~= "DRUID" then return end
 
-local VERSION = "0.39.0"
+local VERSION = "0.40.0"
 local BUTTON = "OneKeyDruidButton"
 -- The buttons of the modifier keys.
 local NAMES = { heal = "OneKeyDruidHeal", cc = "OneKeyDruidStop", behind = "OneKeyDruidBehind",
@@ -1830,6 +1830,12 @@ local function meterTotals(overall)
 	return out[1], out[2], out[3]
 end
 
+-- Finishers whose combo points the log keeps: the druid's two (the other
+-- classes log in OneKey.lua).
+local function isFinisher(name)
+	return name == N.rip or name == N.fb
+end
+
 -- Your damage of the last fight, spell by spell, from the same meter: out of
 -- combat every number in it can be read. For the log ("Y|Claw=812|Rip=640"),
 -- so a finisher or an opener is judged by the damage it did, not by how long
@@ -2353,7 +2359,7 @@ logger:SetScript("OnEvent", function(_, event, a1, a2, a3)
 		if a1 == "player" and not secret(a3) and a3 then
 			local name = spellName(a3)
 			if name and not secret(name) then
-				if (name == N.rip or name == N.fb) and lg.cp then
+				if isFinisher(name) and lg.cp then
 					-- a finisher: with the combo points it was spent on
 					logEvent("A", name, lg.cp)
 					lg.cp = nil

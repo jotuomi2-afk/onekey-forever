@@ -192,6 +192,7 @@ function UnitBuff() return nil end
 function UnitDebuff() return nil end
 function UnitOnTaxi() return false end
 function IsMounted() return STUB.mounted or false end
+function IsStealthed() return STUB.stealthed == true end
 function IsResting() return false end
 STUB.swimming = false
 function IsSwimming() return STUB.swimming end

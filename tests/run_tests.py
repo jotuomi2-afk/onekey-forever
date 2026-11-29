@@ -1777,6 +1777,95 @@ def main():
                 p.append("level %d: %d chars" % (level, len(fight)))
         return p
 
+    @S.test("macro: rogue in stealth gets the stun lock on F (Cheap Shot, a strike, Kidney Shot, Gouge); out of stealth the usual chain")
+    def _():
+        p = []
+        probe, _ = load_addon(new_lua(), ["Classes.lua"])
+        CL = probe.CLASSES["ROGUE"]
+        allspells = {v[1]: (v[2], k) for k, v in CL.spells.items()}
+        trained = {"ss": 1, "evis": 1, "stealth": 1, "cs": 26, "gouge": 6, "kick": 12, "evasion": 8,
+                   "sprint": 10, "vanish": 22, "kidney": 30, "ambush": 18, "snd": 10, "throw": 1}
+        for level in (7, 27, 30, 45):
+            spells = {sid: name for sid, (name, k) in allspells.items() if trained.get(k, 99) <= level}
+            lua = new_lua()
+            set_class(lua, "ROGUE", 4, level, spells)
+            lua.execute('STUB.buffs = {} STUB.targetName = "Boar" STUB.targetLevel = %d STUB.targetClass = "normal"' % level)
+            ns, errs = load_addon(lua)
+            p += errs
+            fire, tick = lua.eval("STUB.fire"), lua.eval("STUB.tick")
+            for e in ("ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD"):
+                p += lua_list(fire(e, "OneKeyDruid"))
+            p += lua_list(tick(4, 0.25))
+            key = lambda: macro_attrs(lua).get("OneKeyMain:macrotext", "")
+            plain = key()
+            lua.execute("STUB.stealthed = true")
+            p += lua_list(tick(4, 0.25))
+            hid = key()
+            seq = next((l for l in hid.split("\n") if l.startswith("/castsequence")), "")
+            if level < 26:
+                if hid != plain:
+                    p.append("level %d (no Cheap Shot): stealth changed F: %r" % (level, hid))
+                continue
+            if not hid.startswith("/targetenemy [noharm][dead]\n/cast [stealth] Cheap Shot\n"):
+                p.append("level %d: in stealth F does not open with Cheap Shot: %r" % (level, hid))
+            want = ("Sinister Strike, Kidney Shot, Gouge, " if level >= 30 else "Sinister Strike, Gouge, ")
+            if not seq.split("reset=combat ")[-1].startswith(want) or not seq.endswith("Eviscerate") or "reset=combat " not in seq:
+                p.append("level %d: the stun lock is %r" % (level, seq))
+            if hid == plain:
+                p.append("level %d: in stealth F is the usual chain" % level)
+            if len(hid) > MACRO_LIMIT:
+                p.append("level %d: %d chars" % (level, len(hid)))
+            # attacked first in stealth (no F press): the usual chain for the fight
+            p += lua_list(fire("PLAYER_REGEN_DISABLED"))
+            lua.execute("STUB.combat = true STUB.stealthed = false")
+            p += lua_list(tick(4, 0.25))
+            if key() != plain:
+                p.append("level %d: attacked first, the stun lock stayed on the key: %r" % (level, key()))
+            lua.execute("STUB.combat = false")
+            p += lua_list(fire("PLAYER_REGEN_ENABLED"))
+            lua.execute("STUB.stealthed = true")
+            p += lua_list(tick(6, 0.25))
+            # the pull with F (Cheap Shot): in combat the key keeps the chain; after the fight the usual one
+            p += lua_list(lua.eval("STUB.click")("OneKeyMain", True))
+            p += lua_list(fire("PLAYER_REGEN_DISABLED"))
+            lua.execute("STUB.combat = true STUB.stealthed = false")
+            p += lua_list(tick(4, 0.25))
+            if key() != hid:
+                p.append("level %d: the stun lock left the key in the fight" % level)
+            lua.execute("STUB.combat = false")
+            p += lua_list(fire("PLAYER_REGEN_ENABLED"))
+            p += lua_list(tick(4, 0.25))
+            if key() != plain:
+                p.append("level %d: after the fight F is not the usual chain: %r" % (level, key()))
+        # the log keeps the combo points a rogue's Kidney Shot was spent on
+        lua.eval("STUB.slash")("log on")
+        p += lua_list(fire("PLAYER_REGEN_DISABLED"))
+        lua.execute("STUB.combat = true STUB.combo = 3")
+        p += lua_list(fire("UNIT_POWER_UPDATE", "player", "COMBO_POINTS"))
+        lua.execute("STUB.combo = 0")
+        p += lua_list(lua.eval("STUB.castDone")(408))
+        ks = [str(l).split("|") for l in lua_list(lua.eval("OneKeyDruidDB.lines")) if "|A|Kidney Shot" in str(l)]
+        if not ks or ks[-1][3:] != ["3"]:
+            p.append("Kidney Shot is not logged with its three combo points: %r" % ks)
+        # a higher rank has its own ID: known by its name
+        lua.execute('STUB.names[6761] = "Eviscerate" STUB.combo = 5')
+        p += lua_list(fire("UNIT_POWER_UPDATE", "player", "COMBO_POINTS"))
+        p += lua_list(lua.eval("STUB.castDone")(6761))
+        ev = [str(l).split("|") for l in lua_list(lua.eval("OneKeyDruidDB.lines")) if "|A|Eviscerate" in str(l)]
+        if not ev or ev[-1][3:] != ["5"]:
+            p.append("Eviscerate rank 4 is not logged with its five combo points: %r" % ev)
+        lua.execute("STUB.combat = false")
+        p += lua_list(fire("PLAYER_REGEN_ENABLED"))
+        p += lua_list(tick(4, 0.25))
+        # energy and the like change all the time: none of it rebuilds the macros
+        lua.execute('STUB.attrs["OneKeyHeal:macrotext"] = "MARK"')
+        for _ in range(3):
+            p += lua_list(fire("UNIT_POWER_UPDATE", "player", "ENERGY"))
+        p += lua_list(tick(4, 0.25))
+        if str(lua.eval('STUB.attrs["OneKeyHeal:macrotext"]')) != "MARK":
+            p.append("a power update rebuilt the macros")
+        return p
+
     @S.test("mage: the opener by distance - two Fireballs from far with a short cast, one from the middle, none up close; /okd opener fixes it; G keeps the potion reachable")
     def _():
         p = []

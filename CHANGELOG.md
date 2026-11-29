@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.40.0
+
+The rogue's stun lock (asked for by the owner, 29.11.), and from the logs of
+0.39.0 (124 minutes, 74 fights, no deaths).
+
+- Rogue: in stealth, out of combat, F holds a chain of its own for the pull:
+  Cheap Shot, one Sinister Strike, Kidney Shot near the end of Cheap Shot's
+  stun, Gouge after it, then the strikes, Slice and Dice and Eviscerate:
+  some five to seven seconds of stun and Gouge's four. In the usual chain
+  Kidney Shot came four strikes after Cheap Shot, long after its four
+  seconds were over. Before Kidney Shot (level 30) Gouge follows the strike;
+  without Cheap Shot (level 26) nothing changes. The HUD says "stun lock".
+  It stays on the key for the fight only if F opened it (attacked first,
+  or opened with Ctrl+F: the usual chain), runs on across an add in the
+  same fight, and gives way after it.
+- The log keeps the combo points of the rogue's finishers too (Eviscerate,
+  Kidney Shot, Slice and Dice, every rank), as it does the druid's.
+
 ## 0.39.0
 
 From the logs of 26.11. (0.38.1: 161 minutes, 113 fights, made a release)

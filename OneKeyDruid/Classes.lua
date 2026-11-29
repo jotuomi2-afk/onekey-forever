@@ -189,6 +189,27 @@ C.ROGUE = {
 		{ "seq", { "ss", "ss", "snd", "ss", "ss", "evis", "gouge", "ss", "ss", "ss", "evis" },
 			"", "target", without = "kidney" },
 	},
+	-- The stun lock (owner, 29.11.), for a pull from stealth. In the chain
+	-- above Kidney Shot comes four strikes after Cheap Shot, long after its
+	-- four seconds are over. From stealth the addon knows Cheap Shot opens
+	-- (it puts this macro on the key out of combat, while you are in
+	-- stealth, and keeps it when the fight starts only if F was pressed
+	-- then): Cheap Shot (2 points), one Sinister Strike (3), Kidney Shot
+	-- (3 seconds; with the energy it comes near the end of Cheap Shot's
+	-- stun), Gouge after it (Gouge needs the mob facing you and stops your
+	-- swing; it waits until the mob turns), then the strikes, Slice and
+	-- Dice and Eviscerate. Some five to seven seconds of stun and Gouge's
+	-- four. Before Kidney Shot (Cheap Shot at 26): Gouge after the strike.
+	-- reset=combat, not target: an add in the same fight takes the chain
+	-- on from where it is, instead of waiting on Kidney Shot's cooldown at
+	-- its start.
+	finishers = { "evis", "kidney", "snd" },
+	stealthFight = {
+		{ "cast", "cs", "[stealth] " },
+		{ "seq", { "ss", "kidney", "gouge", "ss", "ss", "snd", "ss", "ss", "ss", "evis" }, "", "combat", need = "kidney" },
+		{ "seq", { "ss", "gouge", "ss", "snd", "ss", "ss", "ss", "evis" }, "", "combat", without = "kidney" },
+	},
+	stealthNeed = "cs",
 	heal = { { "cast", "kick", H } },
 	cc = { { "cast", "gouge", H } },
 	-- Ctrl+F: Ambush from stealth; in a fight Riposte, after a parry (the

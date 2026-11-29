@@ -153,6 +153,7 @@ point to several tests; names are matched on their beginning.
 | REQ-62 | Druid, Shift+G: in a fight into the bear and never back, as a bear its hit; out of a fight the swap | druid: rooted, the HUD says |
 | REQ-63 | Druid, a cat gone bear in the fight: F hits as a bear (Swipe, Maul before Swipe) at every level and setting, the Wrath pull stays, 255 characters hold | druid: Rip and the Bite take turns |
 | REQ-64 | The log writes each warning shown once (W, plain text, not again within 20 s) and the AFK alarm; after a fight the meter's damage by spell (Y, strongest first, never in a fight, nothing when the client lacks the call); a druid finisher with the combo points it was spent on; `/okd probe` says whether the health and mana percentages are secret; the analyser sums damage by spell, combo points per finisher and warnings | log: warnings; log analyser: damage by spell |
+| REQ-65 | A rogue in stealth, out of combat, with Cheap Shot known, gets the stun lock on F (Cheap Shot, a strike, Kidney Shot, Gouge; before Kidney Shot: Gouge after the strike); it stays on the key when the fight starts and gives way after it; under 255 characters; a rogue finisher is logged with its combo points | macro: rogue in stealth |
 
 ## 6. Threat model (STRIDE)
 

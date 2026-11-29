@@ -16,7 +16,7 @@ if CLASS == "DRUID" then return end
 local CL = ns.CLASSES and ns.CLASSES[CLASS]
 local Logic = ns.Logic
 
-local VERSION = "0.39.0"
+local VERSION = "0.40.0"
 local PREFIX = "|cff7fd4ffOneKey|r "
 local LIMIT = 255
 local NAMES = { fight = "OneKeyMain", heal = "OneKeyHeal", cc = "OneKeyAlt", behind = "OneKeyCtrl",
@@ -288,6 +288,14 @@ local function rebuild()
 	openerN = nil
 	-- the fight macro when nothing was chosen (attacked first): no opener
 	macros.fight = fightBy[0]
+	-- a pull from stealth: the class's own chain (the rogue's stun lock)
+	macros.fightStealth = nil
+	if CL.stealthFight and (not CL.stealthNeed or known[CL.stealthNeed]) then
+		-- only whole: a long locale could cut Cheap Shot or the chain out
+		local s = build(CL.stealthFight, head)
+		local cs = N[CL.stealthNeed or ""]
+		if s:find("/castsequence", 1, true) and (not cs or s:find(cs, 1, true)) then macros.fightStealth = s end
+	end
 	macros.heal = build(CL.heal)
 	-- Alt: the class's stop, and out of combat with no enemy: eat and drink
 	local REST = "[nocombat,noharm][nocombat,dead]"
@@ -324,7 +332,7 @@ local TEXT = {
 		afk = "Going AFK? Ctrl+%s: hide", noClass = "no list for this class yet",
 		aMelee = "IN MELEE: Ctrl+%s  %s, then step back and %s", aNova = "IN MELEE: Shift+%s  %s", aLance = "FROZEN: step back, Shift+%s x2  %s + %s",
 		aBack = "FROZEN: step back, %s", aCone = "WINTER'S CHILL x%d: close in, Ctrl+%s until %s",
-		aShield = "%s: Ctrl+%s", aKey = "%s: %s%s", aNovaKey = "IN MELEE: %s  %s, then %s", aCast = "CASTING! %s: %s" },
+		aShield = "%s: Ctrl+%s", aKey = "%s: %s%s", aNovaKey = "IN MELEE: %s  %s, then %s", aCast = "CASTING! %s: %s", stun = " (stun lock)" },
 	fi = { target = "%s: etsi kohde", fight = "%s: hyökkää", buff = "%s: buffaa (%s)", conjure = "%s: loihdi (%s)",
 		hold = "ÄLÄ VEDÄ: liian vahva (%s). /okd brave on", dead = "Olet kuollut", mounted = "Ratsailla",
 		cFight = "%s: taistele", cMany = "%d vihollista: paina %s tai pakene", run = "PAKENE!  %s",
@@ -332,7 +340,7 @@ local TEXT = {
 		afk = "Menossa AFK? Ctrl+%s: piiloon", noClass = "tälle luokalle ei vielä ole listaa",
 		aMelee = "LÄHITAISTELU: Ctrl+%s  %s, sitten taakse ja %s", aNova = "LÄHITAISTELU: Shift+%s  %s", aLance = "JÄÄSSÄ: peräänny, Shift+%s x2  %s + %s",
 		aBack = "JÄÄSSÄ: peräänny, %s", aCone = "WINTER'S CHILL x%d: lähelle, Ctrl+%s kunnes %s",
-		aShield = "%s: Ctrl+%s", aKey = "%s: %s%s", aNovaKey = "LÄHITAISTELU: %s  %s, sitten %s", aCast = "LOITSII! %s: %s" },
+		aShield = "%s: Ctrl+%s", aKey = "%s: %s%s", aNovaKey = "LÄHITAISTELU: %s  %s, sitten %s", aCast = "LOITSII! %s: %s", stun = " (stun-lukitus)" },
 }
 local function tr(key, ...)
 	local t = TEXT[db and db.lang] or TEXT.en
@@ -348,6 +356,7 @@ local function apply(text, label)
 	current.what = "out"
 	for k, v in pairs(macros) do if v == text then current.what = k end end
 	for _, v in pairs(fightBy) do if v == text then current.what = "fight" end end
+	if text and text == macros.fightStealth then current.what = "fight" end
 	buttons.fight:SetAttribute("macrotext", text or "")
 end
 
@@ -510,6 +519,12 @@ local function decide()
 		end
 		if wantOpener(now) then
 			return TARGET .. "\n/cast [harm,nodead] " .. N[CL.opener], tr("fight", key), "opener"
+		end
+		-- in stealth, out of combat: the pull opens from stealth, so the key
+		-- holds the chain built for it (it stays on the key through the fight)
+		local hidden = IsStealthed and IsStealthed()
+		if macros.fightStealth and not secret(hidden) and hidden == true then
+			return macros.fightStealth, tr("fight", key) .. tr("stun")
 		end
 		local n = openerFor()
 		if n > 0 and fightBy[n] then
@@ -1068,6 +1083,7 @@ local function logCombat(on)
 		local name, lvl, class = logTarget()
 		if name then lg.lastName, lg.lastLevel = name, lvl end
 		lg.inFight, lg.fightAt, lg.fightXp, lg.hits, lg.most = true, GetTime(), 0, 0, 0
+		lg.cp = nil
 		logEvent("C+", name, lvl, class)
 	elseif lg.inFight then
 		lg.inFight, lg.fightEnd = false, GetTime()
@@ -1075,10 +1091,29 @@ local function logCombat(on)
 	end
 end
 
+-- A finisher is logged with the combo points it was spent on (0.39.0 for
+-- the druid; here the class's own, Classes.lua "finishers": the rogue's
+-- Eviscerate, Kidney Shot, Slice and Dice).
+-- Combo points can be read in a fight on Forever; the last count above
+-- nought is kept, as the count may drop before the cast event comes.
+local function noteCombo()
+	local ok, cp = pcall(GetComboPoints or function() return nil end, "player", "target")
+	if ok and not secret(cp) and type(cp) == "number" and cp > 0 then lg.cp = cp end
+end
+
 local function logCast(spellID)
 	if secret(spellID) or type(spellID) ~= "number" or not (C_Spell and C_Spell.GetSpellName) then return end
 	local ok, name = pcall(C_Spell.GetSpellName, spellID)
-	if ok and name and not secret(name) then logEvent("A", name) end
+	if not (ok and name and not secret(name)) then return end
+	-- by name, as every rank has its own ID
+	local fin = false
+	for _, k in ipairs(CL and CL.finishers or {}) do if N[k] and N[k] == name then fin = true end end
+	if fin and lg.cp then
+		logEvent("A", name, lg.cp)
+		lg.cp = nil
+	else
+		logEvent("A", name)
+	end
 end
 ns.OneKeyLog = function() return db and db.lines end -- read by the tests
 
@@ -1117,6 +1152,10 @@ local function enterCombat()
 		-- anything else on the key (a buff, the target line) gives way
 		local chosen = false
 		for _, t in pairs(fightBy) do if t == current.text then chosen = true end end
+		-- the stun lock put on the key in stealth stays, if F opened the
+		-- fight (Cheap Shot); attacked first, or opened with Ctrl+F, the
+		-- usual chain (Kidney Shot at one point would waste its cooldown)
+		if current.text and current.text == macros.fightStealth and GetTime() - fightPress <= 1.5 then chosen = true end
 		if not chosen then
 			current.text = macros.fight
 			buttons.fight:SetAttribute("macrotext", macros.fight or "")
@@ -1235,6 +1274,8 @@ driver:SetScript("OnEvent", function(_, event, arg1, arg2, arg3)
 			rebuild()
 		end
 		bindKey()
+	elseif event == "UNIT_POWER_UPDATE" then
+		if arg1 == "player" and arg2 == "COMBO_POINTS" then noteCombo() end
 	elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
 		if arg1 == "player" then noteCast(arg3) logCast(arg3) end
 	elseif event == "UNIT_COMBAT" then
@@ -1280,6 +1321,7 @@ for _, e in ipairs({ "ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_REGEN_DISABLED", "P
 end
 pcall(driver.RegisterUnitEvent, driver, "UNIT_COMBAT", "player")
 pcall(driver.RegisterUnitEvent, driver, "UNIT_SPELLCAST_SUCCEEDED", "player")
+pcall(driver.RegisterUnitEvent, driver, "UNIT_POWER_UPDATE", "player")
 
 driver:SetScript("OnUpdate", function(_, dt)
 	elapsed = elapsed + dt
