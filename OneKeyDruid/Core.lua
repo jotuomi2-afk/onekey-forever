@@ -16,7 +16,7 @@ local Logic = ns.Logic
 local _, CLASS = UnitClass("player")
 if CLASS ~= "DRUID" then return end
 
-local VERSION = "0.41.0"
+local VERSION = "0.42.0"
 local BUTTON = "OneKeyDruidButton"
 -- The buttons of the modifier keys.
 local NAMES = { heal = "OneKeyDruidHeal", cc = "OneKeyDruidStop", behind = "OneKeyDruidBehind",
@@ -1267,6 +1267,14 @@ local function combatHud()
 			text = tr("cFinish", key)
 		else
 			text = tr("cFight", key)
+		end
+		-- combo points, readable in a fight on Forever (owner, 29.11.):
+		-- shown so a finisher on few points can be seen
+		if form == "cat" and type(text) == "string" and not text:find("|c", 1, true) then
+			local okP, points = pcall(GetComboPoints or function() return nil end, "player", "target")
+			if okP and not secret(points) and type(points) == "number" and points > 0 then
+				text = text .. ("   CP %d/5"):format(points)
+			end
 		end
 	end
 	setHud(text)

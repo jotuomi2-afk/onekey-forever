@@ -150,6 +150,11 @@ MUTANTS = [
      "\t\tdb.behind = rest == \"on\"\n", "\t\tdb.behind = true\n", "rogue: with a dagger", "behind off"),
     ("druid: plan B has the usual number of Claws", "Logic.lua",
      "\t\t\t\tfor _ = 1, 3 do t[#t + 1] = N.claw end\n", "\t\t\t\ttable.remove(t)\n", "druid: the usual sequence", "plan B is not"),
+    # 0.42.0: combo points on the HUD
+    ("hud: the rogue's combo points are never shown", "OneKey.lua",
+     "\t\t\tlocal label = tr(\"cFight\", db.key or \"F\")\n", "\t\t\tdo hud.cpLabel = nil end\n\t\t\tGetComboPoints = nil\n", "hud: combo points", "rogue: no"),
+    ("hud: the druid's combo points are never shown", "Core.lua",
+     "\t\tif form == \"cat\" and type(text) == \"string\" and not text:find(\"|c\", 1, true) then\n", "\t\t\tdo return setHud(text) end\n", "hud: combo points", "druid: no"),
 ]
 
 

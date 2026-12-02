@@ -156,6 +156,7 @@ point to several tests; names are matched on their beginning.
 | REQ-65 | A rogue in stealth, out of combat, with Cheap Shot known, gets the stun lock on F (Cheap Shot, a strike, Gouge, Kidney Shot on four points (0.41.0; 0.40.0 had Kidney Shot before Gouge); before Kidney Shot: Gouge after the strike); it stays on the key when the fight starts and gives way after it; under 255 characters; a rogue finisher is logged with its combo points | macro: rogue in stealth |
 | REQ-66 | A rogue with a dagger in the main hand has Backstab on Ctrl+F out of stealth (Riposte only without a dagger); for 4 s after Gouge, Cheap Shot or Kidney Shot the big text says to get behind the mob and names Ctrl+F and Backstab | rogue: with a dagger |
 | REQ-67 | The druid's plan B is Rake, three Claws, Rip, four Claws, the Bite (no Faerie Fire); the plans take turns by default; the analyser compares them from 0.41.0 with each plan's finisher combo points | druid: the usual sequence and the one with more combo points take turns |
+| REQ-68 | In a fight the HUD shows the combo points on the target ("CP n/5") for the rogue and the druid in cat form; not out of combat, nothing when the count is secret or nought | hud: combo points |
 
 ## 6. Threat model (STRIDE)
 

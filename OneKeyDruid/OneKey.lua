@@ -16,7 +16,7 @@ if CLASS == "DRUID" then return end
 local CL = ns.CLASSES and ns.CLASSES[CLASS]
 local Logic = ns.Logic
 
-local VERSION = "0.41.0"
+local VERSION = "0.42.0"
 local PREFIX = "|cff7fd4ffOneKey|r "
 local LIMIT = 255
 local NAMES = { fight = "OneKeyMain", heal = "OneKeyHeal", cc = "OneKeyAlt", behind = "OneKeyCtrl",
@@ -1206,6 +1206,15 @@ local function update()
 	if locked() then
 		warn.drink.frame:Hide()
 		local now = GetTime()
+		-- combo points on the HUD in a fight (classes with finishers; text only)
+		if hud and CL.finishers then
+			local label = tr("cFight", db.key or "F")
+			local ok, cp = pcall(GetComboPoints or function() return nil end, "player", "target")
+			if ok and not secret(cp) and type(cp) == "number" and cp > 0 then
+				label = label .. ("   CP %d/5"):format(cp)
+			end
+			if label ~= hud.cpLabel then hud.cpLabel = label hud.text:SetText(label) end
+		end
 		if now - adds.at >= 0.5 then
 			adds.at, adds.n = now, attackers()
 			if lg.inFight and adds.n > lg.most then lg.most = adds.n end

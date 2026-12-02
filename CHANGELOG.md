@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.42.0
+
+From the logs of 0.40.0 (126 minutes, 72 fights: rogue 34, warlock 33,
+druid 5) and the owner's list of 29.11.
+
+- In a fight the HUD shows the combo points on the target ("attack   CP
+  3/5") for the rogue, and for the druid in cat form. The logs keep
+  showing finishers spent on two or three points; now it can be seen as
+  it happens. Text only: combo points can be read in a fight on Forever,
+  and nothing changes what a key does.
+
 ## 0.41.0
 
 The owner's choices of 29.11.

@@ -2463,6 +2463,39 @@ def main():
                     p.append("/okd behind off: the go-behind text still shows")
         return p
 
+    @S.test("hud: combo points are shown in a fight (rogue, druid in cat form), not out of it")
+    def _():
+        p = []
+        shown = lambda lua: [str(x) for x in lua_list(lua.eval("STUB.shown or {}"))]
+        lua, ns, errs, fire, tick = class_session("ROGUE", 4, 30, setup='STUB.targetName = "Boar" STUB.targetLevel = 30 STUB.targetClass = "normal"')
+        p += errs
+        lua.execute("STUB.combo = 3")
+        p += lua_list(tick(4, 0.25))
+        if any("CP 3/5" in x for x in shown(lua)):
+            p.append("rogue: combo points shown out of combat")
+        p += in_combat(lua, fire, tick)
+        p += lua_list(tick(4, 0.25))
+        if not any("CP 3/5" in x for x in shown(lua)):
+            p.append("rogue: no 'CP 3/5' on the HUD in a fight: %r" % shown(lua)[-5:])
+        lua.execute("STUB.combo = STUB_secret()")
+        p += lua_list(tick(4, 0.25))
+        # druid in cat form
+        lua = new_lua()
+        set_class(lua, "DRUID", 11, 32, druid_spells(32))
+        lua.execute('STUB.buffs = {} STUB.form = 3 STUB.targetName = "Wolf" STUB.targetLevel = 32 STUB.combo = 4')
+        ns, errs = load_addon(lua)
+        p += errs
+        fire, tick = lua.eval("STUB.fire"), lua.eval("STUB.tick")
+        for e in ("ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD"):
+            p += lua_list(fire(e, "OneKeyDruid"))
+        p += lua_list(tick(4, 0.25))
+        p += lua_list(fire("PLAYER_REGEN_DISABLED"))
+        lua.execute("STUB.combat = true")
+        p += lua_list(tick(6, 0.25))
+        if not any("CP 4/5" in x for x in shown(lua)):
+            p.append("druid: no 'CP 4/5' on the HUD in cat form in a fight: %r" % shown(lua)[-5:])
+        return p
+
     @S.test("rogue: with no combo point and a key that casts nothing the HUD names Gouge")
     def _():
         p = []
