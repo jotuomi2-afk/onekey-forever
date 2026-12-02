@@ -155,6 +155,51 @@ MUTANTS = [
      "\t\t\tlocal label = tr(\"cFight\", db.key or \"F\")\n", "\t\t\tdo hud.cpLabel = nil end\n\t\t\tGetComboPoints = nil\n", "hud: combo points", "rogue: no"),
     ("hud: the druid's combo points are never shown", "Core.lua",
      "\t\tif form == \"cat\" and type(text) == \"string\" and not text:find(\"|c\", 1, true) then\n", "\t\t\tdo return setHud(text) end\n", "hud: combo points", "druid: no"),
+    # scanner doors (review findings of 0.40.0 and 0.41.0): the same automation behind another name
+    ("scan: a slash command called from the game's table", "OneKey.lua", "local function update()\n",
+     '\tif false then SlashCmdList.CAST("Wrath") end\n', "security", "slash command table SlashCmdList"),
+    ("scan: the secure slash command table", "OneKey.lua", "local function update()\n",
+     '\tif false then SecureCmdList.CAST("Wrath") end\n', "security", "slash command table SecureCmdList"),
+    ("scan: the slash command table under another name", "OneKey.lua", "local function update()\n",
+     '\tlocal s = SlashCmdList if false then s["CA" .. "ST"]("Wrath") end\n', "security", "calls a field by a computed name"),
+    ("scan: the slash command hash table", "OneKey.lua", "local function update()\n",
+     '\tif false then hash_SlashCmdList["/CAST"]("Wrath") end\n', "security", "slash command table hash_SlashCmdList"),
+    ("scan: a permanent key binding", "OneKey.lua", "local function update()\n",
+     '\tif false then SetBinding("F", "MOVEFORWARD") end\n', "security", "uses SetBinding"),
+    ("scan: the player's bindings saved", "OneKey.lua", "local function update()\n",
+     '\tif false then SaveBindings(2) end\n', "security", "uses SaveBindings"),
+    ("scan: a slash command typed into the chat box", "OneKey.lua", "local function update()\n",
+     '\tif false then DEFAULT_CHAT_FRAME.editBox:SetText("/cast Wrath") end\n', "security", "chat edit box editBox"),
+    ("scan: a method called by a name put together", "OneKey.lua", "local function update()\n",
+     '\tlocal b = buttons.fight if false then b["Cl" .. "ick"](b) end\n', "security", "strings put together name Click"),
+    ("scan: a method name written backwards", "OneKey.lua", "local function update()\n",
+     '\tlocal n = ("kcilC"):reverse()\n', "security", "names Click backwards"),
+    ("scan: a C_ table indexed with a built key", "OneKey.lua", "local function update()\n",
+     '\tlocal use = C_Container["Use" .. "ContainerItem"]\n', "security", "C_Container indexed with a computed key"),
+    ("scan: an XML handler given by function name", "Bindings.xml", "</Bindings>",
+     '\t<Frame><Scripts><OnUpdate function="X"/></Scripts></Frame>\n', "security", "XML handler given by function"),
+    ("scan: an XML handler given by method name", "Bindings.xml", "</Bindings>",
+     '\t<Frame><Scripts><OnLoad method="Click"/></Scripts></Frame>\n', "security", "XML handler given by method"),
+    ("scan: /run in macro text", "OneKey.lua", "local function update()\n",
+     '\tlocal m = "/cast Wrath\\n/run x()"\n', "security", "clicks a button: /run"),
+    ("scan: /click in macro text", "OneKey.lua", "local function update()\n",
+     '\tlocal m = "/click OneKeyFight"\n', "security", "clicks a button: /click"),
+    ("scan: a secure attribute set from a timer", "OneKey.lua", "local function update()\n",
+     '\tC_Timer.After(1, function() buttons.fight:SetAttribute("macrotext", "") end)\n', "security", "SetAttribute in a timer"),
+    ("scan: an attribute driver", "OneKey.lua", "local function update()\n",
+     '\tif false then RegisterAttributeDriver(buttons.fight, "macrotext", "[combat] a; b") end\n', "security", "uses RegisterAttributeDriver"),
+    ("scan: a state driver", "OneKey.lua", "local function update()\n",
+     '\tif false then RegisterStateDriver(buttons.fight, "x", "[combat] 1; 0") end\n', "security", "uses RegisterStateDriver"),
+    ("scan: secret health kept in a local and compared later", "OneKey.lua", "local function update()\n",
+     '\tlocal h = UnitHealth("player")\n\tif h < 50 then return end\n', "security", "on h, a value from UnitHealth"),
+    ("scan: secret health out of pcall and compared", "OneKey.lua", "local function update()\n",
+     '\tlocal okh, h = pcall(UnitHealth, "player")\n\tif okh and h < 50 then return end\n', "security", "on h, a value from UnitHealth"),
+    ("scan: secret health compared in brackets", "OneKey.lua", "local function update()\n",
+     '\tif (UnitHealth("player")) < 50 then return end\n', "security", "compares or computes on UnitHealth"),
+    ("scan: secret health through math.max", "OneKey.lua", "local function update()\n",
+     '\tlocal h = math.max(UnitHealth("player"), 1)\n', "security", "computes on UnitHealth with max"),
+    ("scan: secret health tested against zero", "OneKey.lua", "local function update()\n",
+     '\tlocal h = UnitHealth("player")\n\tif h == 0 then return end\n', "security", "on h, a value from UnitHealth"),
 ]
 
 
@@ -188,7 +233,7 @@ def main():
         path = os.path.join(dst, "OneKeyDruid", f)
         src = open(path, encoding="utf-8").read()
         if f == "Bindings.xml":
-            src = src.replace(anchor, '\t<Binding name="X">CastSpellByName("Wrath")</Binding>\n' + anchor, 1)
+            src = src.replace(anchor, (insert or '\t<Binding name="X">CastSpellByName("Wrath")</Binding>\n') + anchor, 1)
         elif insert is None and f == "QuestDataNew.lua":
             src = src.replace("All The Things", "someone").replace("MIT", "")
         elif anchor is None:

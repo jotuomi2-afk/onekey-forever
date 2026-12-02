@@ -68,7 +68,7 @@ Likelihood (L) and impact (I) are rated 1–3; their product sets the depth of t
 | RK11 | Quest refresh causes stutter | 1 | 2 | REQ-11 |
 | RK12 | Junk slash input crashes the addon | 2 | 1 | REQ-12 |
 | RK13 | Supply-chain attack through CI actions or Python packages | 1 | 3 | REQ-13, pinned SHAs, hashed requirements |
-| RK14 | Automation creeps in (a button or timer acts without a press) | 1 | 3 | REQ-14, scan R1/R2 (tokenizer, `_G` lookups, XML scripts) |
+| RK14 | Automation creeps in (a button or timer acts without a press) | 1 | 3 | REQ-14, scan R1/R2 (tokenizer, `_G` lookups, XML scripts, slash command tables, edit box, bindings, drivers, built names, timer `SetAttribute`), 22 scan mutants |
 | RK15 | The "find a target" press also pulls, past the elite/+3 guard | 2 | 2 | REQ-20 |
 | RK16 | The AFK alarm stays silent | 2 | 2 | REQ-16 |
 | RK17 | After a /reload in combat the keys do nothing | 1 | 3 | REQ-18 |

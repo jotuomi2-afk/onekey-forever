@@ -8,13 +8,20 @@ What it enforces (see docs/ARCHITECTURE.md, "Security"):
   R1 no automation   - no API that acts without a key press: casting, using,
                        targeting or moving from Lua (CastSpellByName, UseAction,
                        TargetUnit, MoveForwardStart, ...). Everything goes
-                       through secure buttons the player clicks.
+                       through secure buttons the player clicks. The same
+                       behind another door: the slash command tables, the
+                       chat edit box, permanent key bindings, attribute and
+                       state drivers, /run and /click in macro text, a
+                       field called by a name that is put together, and a
+                       secure attribute set from a timer.
   R2 no network      - nothing leaves the computer: no chat/whisper/addon
                        messages, no mail, no guild/channel calls.
   R3 no dynamic code - no loadstring/RunScript/getfenv/setfenv, no
                        executing strings.
   R4 no secret maths - health and power values are never compared or
-                       computed on (WoW: Forever keeps them secret).
+                       computed on (WoW: Forever keeps them secret), under
+                       their own name or a local's, unless secret() was
+                       asked about that local first.
   R5 secrets/PII     - no tokens, keys or e-mail addresses in the code.
   R6 data licence    - QuestData.lua keeps the pfQuest MIT notice, QuestDataNew.lua
                        the All The Things MIT notice; no other source in either.
@@ -35,12 +42,17 @@ FORBIDDEN_CALLS = {
            "C_Timer.NewTimer", "SecureCmdOptionParse", "Click", "securecall", "securecallfunction", "RunBinding",
            "FollowUnit", "TargetLastEnemy", "TargetLastTarget", "ClearTarget", "PetFollow", "PetPassiveMode",
            "DoEmote", "RepopMe", "AcceptResurrect", "AcceptQuest", "CompleteQuest", "GetQuestReward",
-           "SelectGossipOption", "ChatEdit_ParseText", "MoveAndSteerStart", "ToggleRun", "SitStandOrDescendStart"],
+           "SelectGossipOption", "ChatEdit_ParseText", "MoveAndSteerStart", "ToggleRun", "SitStandOrDescendStart",
+           # the player's permanent bindings, and secure state that changes by itself
+           "SetBinding", "SetBindingClick", "SetOverrideBinding", "SaveBindings", "LoadBindings",
+           "RegisterAttributeDriver", "RegisterStateDriver", "SecureHandlerWrapScript", "SecureHandlerExecute",
+           "SecureHandlerSetFrameRef", "WrapScript", "ChatFrame_OpenChat", "ChatEdit_ActivateChat",
+           "ChatEdit_InsertLink", "ChatEdit_GetActiveWindow", "ChatEdit_ChooseBoxForSend", "ChatEdit_OnEnterPressed"],
     "R2": ["SendChatMessage", "SendAddonMessage", "C_ChatInfo.SendAddonMessage", "C_ChatInfo.SendAddonMessageLogged",
            "SendMail", "BNSendWhisper", "BNSendGameData", "GuildInvite", "InviteUnit", "JoinChannelByName",
            "C_ChatInfo.SendChatMessage", "ChatEdit_SendText", "C_Club.SendMessage", "C_BattleNet.SendWhisper"],
     "R3": ["loadstring", "RunScript", "getfenv", "setfenv", "load", "dofile", "loadfile", "require", "getglobal",
-           "setglobal", "rawget", "rawset"],
+           "setglobal", "rawget", "rawset", "string.char", "string.reverse", "strchar", "strrev"],
 }
 # Uses that were reviewed and are allowed, each with its reason. A name that
 # is allowed here is still a finding anywhere else.
@@ -60,6 +72,20 @@ ALLOWED_FINDINGS = {
     ("Core.lua", "R4", "string names UnitHealthPercent"): (1, "/okd probe prints whether the percentage is secret (0.39.0); never compared"),
     ("Core.lua", "R4", "string names UnitPowerPercent"): (1, "/okd probe, as above"),
 }
+# the game's own tables of slash commands: calling an entry is casting from Lua
+SLASH_TABLES = ("SlashCmdList", "SecureCmdList", "hash_SlashCmdList", "hash_SecureCmdList", "hash_EmoteTokenList",
+                "hash_ChatTypeInfoList")
+# the chat edit box, where a typed "/cast ..." would run
+EDIT_BOX = re.compile(r"^(?:ChatFrame\d*EditBox|editBox|ACTIVE_CHAT_EDIT_BOX|LAST_ACTIVE_CHAT_EDIT_BOX)$")
+# macro text that runs Lua or presses another button
+MACRO_CODE = re.compile(r"(?:^|\n|\\n|;)\s*/(run|script|click|console|dump)\b", re.I)
+SLASH_TEXT = re.compile(r"^\s*/[A-Za-z]")
+TIMER_CALLS = ("After", "NewTimer", "NewTicker")
+COMPARE_OPS = ("<", ">", "<=", ">=", "==", "~=", "+", "-", "*", "/", "%", "^", "..")
+COMPUTE_CALLS = ("math", "string", "bit", "tonumber", "tostring", "format", "floor", "ceil", "abs", "min", "max")
+BLOCK_OPEN, BLOCK_CLOSE = ("function", "if", "do", "repeat"), ("end", "until")
+STATEMENT_WORDS = ("then", "do", "end", "else", "elseif", "return", "function", "if", "while", "repeat", "until",
+                   "for", "in")
 SECRET_APIS = ["UnitHealth", "UnitPower", "UnitHealthPercent", "UnitPowerPercent", "UnitHealthMissing"]
 TOKEN_PATTERNS = [r"ghp_[A-Za-z0-9]{20,}", r"github_pat_[A-Za-z0-9_]{20,}", r"sk-[A-Za-z0-9]{20,}",
                   r"AKIA[0-9A-Z]{16}", r"xox[baprs]-[A-Za-z0-9-]{10,}", r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[a-z]{2,}"]
@@ -199,11 +225,214 @@ def scan_lua(name, src, findings):
                 hit(line, ALL_FORBIDDEN[plain], "string names " + plain)
             elif plain in SECRET_APIS:
                 hit(line, "R4", "string names " + plain)
+    scan_doors(name, toks, hit)
+    scan_secret_flow(toks, hit)
     for i, line in blank_code(toks).items():
         for api in SECRET_APIS:
             if re.search(r"(?<![\w.])%s\s*\([^)]*\)\s*(?:[<>]=?|==|~=|[-+*/%%^]|\.\.)" % api, line) or \
                re.search(r"(?:[<>]=?|==|~=|[-+*/%%^]|\.\.)\s*%s\s*\(" % api, line):
                 hit(i, "R4", "compares or computes on " + api)
+
+
+def _tok(toks, k):
+    return toks[k] if 0 <= k < len(toks) else ("op", "", 0)
+
+
+def _close(toks, k, opener="(", closer=")"):
+    """Index of the bracket that closes the one at k (len(toks) if none)."""
+    depth = 0
+    for j in range(k, len(toks)):
+        if toks[j][0] == "op":
+            if toks[j][1] == opener:
+                depth += 1
+            elif toks[j][1] == closer:
+                depth -= 1
+                if depth == 0:
+                    return j
+    return len(toks)
+
+
+def _is_call(toks, k):
+    """Is the "(" at k the start of a call's arguments (and not brackets around a value)?"""
+    before = _tok(toks, k - 1)
+    if before[0] == "name":
+        return before[1] not in STATEMENT_WORDS + ("and", "or", "not")
+    return before[0] == "str" or before[1] in (")", "]")
+
+
+def scan_doors(name, toks, hit):
+    """R1/R3 behind another door: slash command tables, the chat edit box,
+    names put together, macro text that runs code, attributes set on a timer."""
+    blocks, calls = [], []   # open blocks (True = a timer callback), open calls (callee, first argument)
+    for k, (kind, text, line) in enumerate(toks):
+        prev, nxt = _tok(toks, k - 1), _tok(toks, k + 1)
+        if kind == "name":
+            if text in SLASH_TABLES:
+                # only SlashCmdList.NAME = ..., the addon's own command
+                own = text == "SlashCmdList" and prev[1] not in (".", ":") and nxt[1] == "." and \
+                    _tok(toks, k + 2)[0] == "name" and _tok(toks, k + 3)[1] == "="
+                if not own:
+                    hit(line, "R1", "uses the slash command table " + text)
+            if EDIT_BOX.match(text):
+                hit(line, "R1", "uses the chat edit box " + text)
+            if text in ("SetText", "Insert") and nxt[1] == "(" and _tok(toks, k + 2)[0] == "str" and \
+                    re.match(r"\s*/(?:cast|castsequence|use|run|script|click|target|assist|focus|equip|"
+                             r"startattack|stopattack|petattack|cancelaura|cancelform|console)\b", _tok(toks, k + 2)[1], re.I):
+                hit(line, "R1", "writes a slash command into a text box")
+            if text == "SetAttribute" and any(blocks):
+                hit(line, "R1", "SetAttribute in a timer or OnUpdate callback")
+            if text in BLOCK_OPEN:
+                timer = False
+                if text == "function" and calls:
+                    callee, first = calls[-1]
+                    timer = callee in TIMER_CALLS or (callee in ("SetScript", "HookScript") and first == "OnUpdate")
+                blocks.append(timer or (text == "function" and any(blocks)))
+            elif text in BLOCK_CLOSE and blocks:
+                blocks.pop()
+        elif kind == "str":
+            if MACRO_CODE.search(text):
+                hit(line, "R1", "macro text runs code or clicks a button: /" + MACRO_CODE.search(text).group(1).lower())
+            if text == "SetAttribute" and any(blocks):
+                hit(line, "R1", "SetAttribute in a timer or OnUpdate callback")
+            # "Cl" .. "ick", and a name written backwards
+            if prev[1] != "..":
+                parts, j = [text], k
+                while _tok(toks, j + 1)[1] == ".." and _tok(toks, j + 2)[0] == "str":
+                    parts.append(toks[j + 2][1]); j += 2
+                whole = "".join(parts)
+                if len(parts) > 1 and (whole in ALL_FORBIDDEN or whole in FORBIDDEN_FIELDS or whole in SECRET_APIS
+                                       or whole in SLASH_TABLES):
+                    hit(line, "R3", "strings put together name " + whole)
+            back = text[::-1]
+            if len(text) > 3 and back != text and (back in ALL_FORBIDDEN or back in FORBIDDEN_FIELDS or back in SECRET_APIS):
+                hit(line, "R3", "string names " + back + " backwards")
+        elif text == "(":
+            callee = prev[1] if prev[0] == "name" else ""
+            first = nxt[1] if nxt[0] == "str" else ""
+            calls.append((callee, first))
+        elif text == ")" and calls:
+            calls.pop()
+        elif text == "[":
+            # x[...]: a C_ table only with a literal key; any table's field
+            # called by a key that is put together is a hidden call
+            end = _close(toks, k, "[", "]")
+            inner = toks[k + 1:end]
+            literal = len(inner) == 1 and inner[0][0] in ("str", "num")
+            indexed = prev[0] == "name" and prev[1] not in STATEMENT_WORDS + ("and", "or", "not", "local") \
+                or prev[1] in (")", "]")
+            if not indexed:
+                continue
+            if prev[0] == "name" and prev[1].startswith("C_") and _tok(toks, k - 2)[1] not in (".", ":"):
+                if literal and inner[0][0] == "str":
+                    full = prev[1] + "." + inner[0][1]
+                    if full in ALL_FORBIDDEN and (name, full) not in ALLOWED_USES:
+                        hit(line, ALL_FORBIDDEN[full], "uses " + full)
+                elif not literal:
+                    hit(line, "R3", prev[1] + " indexed with a computed key")
+            computed = any(t[1] == ".." or (t[0] == "op" and t[1] in ("(", ":")) for t in inner)
+            if computed and _tok(toks, end + 1)[1] == "(":
+                hit(line, "R3", "calls a field by a computed name")
+
+
+def scan_secret_flow(toks, hit):
+    """R4 past the first line: a health or power value compared in
+    brackets, handed to a function that computes, or kept in a local and
+    compared later without asking secret() about it first."""
+    n = len(toks)
+    # where each function body ends, to keep a local inside its function
+    ends, stack = {}, []
+    for k, (kind, text, _) in enumerate(toks):
+        if kind != "name":
+            continue
+        if text in BLOCK_OPEN:
+            stack.append((k, text))
+        elif text in BLOCK_CLOSE and stack:
+            start, word = stack.pop()
+            if word == "function":
+                ends[start] = k
+
+    def scope_end(k):
+        best = n
+        for start, end in ends.items():
+            if start < k < end and end < best:
+                best = end
+        return best
+
+    tainted = []   # (local name, from token, to token, api)
+    for k, (kind, text, line) in enumerate(toks):
+        if kind != "name" or text not in SECRET_APIS or _tok(toks, k - 1)[1] in (".", ":"):
+            continue
+        called = _tok(toks, k + 1)[1] == "("
+        in_pcall = _tok(toks, k - 1)[1] == "(" and _tok(toks, k - 2)[1] == "pcall"
+        if not (called or in_pcall):
+            continue
+        # the whole value: the call, or the pcall around the name
+        lo = k - 2 if in_pcall else k
+        hi = _close(toks, k - 1 if in_pcall else k + 1)
+        if called and not in_pcall:
+            # (UnitHealth(...)) < 50: brackets around it change nothing
+            a, b = lo, hi
+            while _tok(toks, a - 1)[1] == "(" and _tok(toks, b + 1)[1] == ")" and \
+                    not _is_call(toks, a - 1):
+                a, b = a - 1, b + 1
+            before, after = _tok(toks, a - 1), _tok(toks, b + 1)
+            if after[1] in COMPARE_OPS or (before[0] == "op" and before[1] in COMPARE_OPS):
+                hit(line, "R4", "compares or computes on " + text)
+            # math.max(UnitHealth(...), 1): the innermost call it is an argument of
+            depth = 0
+            for j in range(lo - 1, max(lo - 60, -1), -1):
+                t = toks[j]
+                if t[0] == "name" and t[1] in STATEMENT_WORDS:
+                    break
+                if t[1] == ")":
+                    depth += 1
+                elif t[1] == "(":
+                    if depth:
+                        depth -= 1
+                        continue
+                    callee, base = _tok(toks, j - 1), _tok(toks, j - 3)
+                    if callee[0] == "name" and (callee[1] in COMPUTE_CALLS or
+                                                (_tok(toks, j - 2)[1] in (".", ":") and base[1] in COMPUTE_CALLS)):
+                        hit(line, "R4", "computes on " + text + " with " + callee[1])
+                    break
+        # local h = UnitHealth(...), ok, h = pcall(UnitHealth, ...): h carries it
+        j = lo - 1
+        while _tok(toks, j)[1] == "(" or (_tok(toks, j)[1] == "and" and _tok(toks, j - 1)[1] in SECRET_APIS and j > 1):
+            j -= 2 if _tok(toks, j)[1] == "and" else 1
+        if _tok(toks, j)[1] != "=":
+            continue
+        names, j = [], j - 1
+        while _tok(toks, j)[0] == "name" and _tok(toks, j)[1] not in STATEMENT_WORDS and \
+                _tok(toks, j - 1)[1] not in (".", ":"):
+            names.insert(0, toks[j][1])
+            if _tok(toks, j - 1)[1] != ",":
+                break
+            j -= 2
+        if in_pcall:
+            names = names[1:]
+        for nm in names:
+            if nm != "_":
+                tainted.append((nm, hi, scope_end(k), text))
+    for nm, start, end, api in tainted:
+        asked = False
+        for k in range(start + 1, end):
+            kind, text, line = toks[k]
+            if kind != "name" or text != nm or _tok(toks, k - 1)[1] in (".", ":"):
+                continue
+            if _tok(toks, k - 1)[1] == "(" and _tok(toks, k - 2)[1] in ("secret", "issecretvalue"):
+                asked = True
+                continue
+            if _tok(toks, k + 1)[1] == "=" and _tok(toks, k - 1)[1] not in COMPARE_OPS:
+                break   # the name gets another value
+            if asked:
+                continue
+            a, b = k, k
+            while _tok(toks, a - 1)[1] == "(" and _tok(toks, b + 1)[1] == ")" and \
+                    not _is_call(toks, a - 1):
+                a, b = a - 1, b + 1
+            before, after = _tok(toks, a - 1), _tok(toks, b + 1)
+            if after[1] in COMPARE_OPS or (before[0] == "op" and before[1] in COMPARE_OPS):
+                hit(line, "R4", "compares or computes on %s, a value from %s" % (nm, api))
 
 
 def xml_scripts(src):
@@ -244,6 +473,9 @@ def scan(addon_dir):
                     findings.append((name, line, "R3", "script loaded from a file"))
             for m in re.finditer(r"<Script[^>]*\bfile\s*=", raw):
                 findings.append((name, raw.count("\n", 0, m.start()) + 1, "R3", "XML loads a script file"))
+            # a handler given by name runs code the scan cannot see from here
+            for m in re.finditer(r"<On\w+[^>]*\b(function|method|inherit)\s*=", raw):
+                findings.append((name, raw.count("\n", 0, m.start()) + 1, "R3", "XML handler given by " + m.group(1)))
     # the two data files: each from one named MIT source, by its generator
     for fname, marks, what in (("QuestData.lua", ("pfQuest", "MIT", "extract_pfquest.py"), "pfQuest"),
                                ("QuestDataNew.lua", ("All The Things", "MIT", "extract_att.py"), "All The Things")):

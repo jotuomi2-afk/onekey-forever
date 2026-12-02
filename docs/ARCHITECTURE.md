@@ -31,7 +31,24 @@ reached: a call, a bare reference, `_G.Name`, `_G["Name"]`, a string that
 names the API, or `_G[...]` with a computed key. Inline scripts in XML files
 (`<Script>`, `On…` handlers, `<Binding>` bodies) are scanned the same way.
 Reviewed exceptions (Ranks.lua's `PlaceAction`, `/okd macros`'s
-`CreateMacro`) are listed with their reason in `ALLOWED_USES`. It enforces:
+`CreateMacro`) are listed with their reason in `ALLOWED_USES`.
+
+The same automation behind another door is a finding too (the reviews of
+0.40.0 and 0.41.0): the game's slash command tables (`SlashCmdList.CAST`,
+`SecureCmdList`, the `hash_` tables; only `SlashCmdList.NAME = …` for the
+addon's own command passes), the chat edit box, permanent bindings
+(`SetBinding`, `SaveBindings`), attribute and state drivers, `/run`,
+`/script` and `/click` in macro text, a name put together from pieces
+(`"Cl" .. "ick"`, a name written backwards, `string.char`, a `C_` table
+or a called field with a computed key), `SetAttribute` written inside a
+timer or `OnUpdate` callback, and an XML handler given by `function=` or
+`method=`. R4 follows a secret value one step further: in brackets,
+through `math.max` and the like, and in a local (`local h =
+UnitHealth(…)`, also out of `pcall`) that is compared before `secret(h)`
+was asked in that function. Each has a mutant. Limits: a value handed to
+another function or kept in a table field is not followed, and a callback
+that calls a named function is not looked into; the fake client's taint
+and secret guards (L3) and the reviewer cover those. It enforces:
 
 | Rule | What | Why |
 |---|---|---|
