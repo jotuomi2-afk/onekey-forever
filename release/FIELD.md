@@ -5,6 +5,18 @@ enough to publish it as a release instead of a beta. The rule is in
 docs/RELEASE.md ("From beta to release"). Totals only: the logs stay on
 the owner's computer.
 
+## 0.42.0: stays a beta (0.43.0 follows it)
+
+Read on 3.12.2026. Four sessions carry the stamp: 72 minutes and 72
+fights, the druid 62 and the rogue 10; no death; no fight with the key
+pressed and no cast. Missing: 18 minutes and ten fights of a second class.
+
+The finisher comparison: plan A 29 fights, 73.3 damage a second, 16.9 s a
+fight, 3.0 combo points a finisher; plan B 19 fights, 75.5, 15.9 s, 3.0.
+One fight short of a verdict, and no difference in sight: the extra Claw
+did not bring more points. The owner reported Faerie Fire missing (plan B
+leaves it out), so 0.43.0 holds plan A.
+
 ## 0.38.1: enough for a release
 
 Read on 26.11.2026. Three sessions carry the stamp: 161 minutes and 113

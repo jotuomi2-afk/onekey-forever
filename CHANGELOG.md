@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.43.0
+
+From the logs of 0.42.0 (72 minutes, 72 fights: druid 62, rogue 10, no
+death) and the owner's report of 3.12. ("Faerie Fire does not fire").
+
+- Druid: Faerie Fire opens every fight again. Since 0.41.0 two sequences
+  took turns fight by fight, and the second one (a Claw more before each
+  finisher) left Faerie Fire out: in the logs it was cast in 28 of 30
+  fights on the first plan and missing on the second. The comparison is
+  over: 29 fights against 19, 73 and 76 damage a second, three combo
+  points a finisher on both. No difference worth losing Faerie Fire for.
+  `/okd finisher test` takes turns again, `/okd finisher bite` holds the
+  other plan.
+- The security scan closes the doors the two reviews found (no change in
+  the addon): see docs/ARCHITECTURE.md.
+
 ## 0.42.0
 
 From the logs of 0.40.0 (126 minutes, 72 fights: rogue 34, warlock 33,

@@ -155,6 +155,9 @@ MUTANTS = [
      "\t\t\tlocal label = tr(\"cFight\", db.key or \"F\")\n", "\t\t\tdo hud.cpLabel = nil end\n\t\t\tGetComboPoints = nil\n", "hud: combo points", "rogue: no"),
     ("hud: the druid's combo points are never shown", "Core.lua",
      "\t\tif form == \"cat\" and type(text) == \"string\" and not text:find(\"|c\", 1, true) then\n", "\t\t\tdo return setHud(text) end\n", "hud: combo points", "druid: no"),
+    # 0.43.0: plan A, with Faerie Fire, by default
+    ("druid: the plans take turns without being asked", "Core.lua", "\tlocal mode = db and db.finisher or \"rip\"\n",
+     "\tif not (db and db.finisher) then mode = \"test\" end\n", "druid: the usual sequence", "does not hold plan A"),
     # scanner doors (review findings of 0.40.0 and 0.41.0): the same automation behind another name
     ("scan: a slash command called from the game's table", "OneKey.lua", "local function update()\n",
      '\tif false then SlashCmdList.CAST("Wrath") end\n', "security", "slash command table SlashCmdList"),

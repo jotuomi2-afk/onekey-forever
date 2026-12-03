@@ -898,7 +898,7 @@ def main():
         p += lua_list(tick(6, 0.25))
         main = lambda: macro_attrs(lua).get("OneKeyDruidButton:macrotext", "")
         plan = lambda t: "B" if "Rake, Claw, Claw, Claw, Rip, Claw, Claw, Claw, Claw," in t else "A"
-        # the turns are on by default (owner, 29.11.)
+        # plan A, with Faerie Fire, by default (0.43.0); the turns on request
 
         def fight():
             p.extend(lua_list(tick(2, 0.25)))
@@ -914,11 +914,17 @@ def main():
                 p.append("the pull and the fight hold different sequences (the sequence would start twice): %r / %r" % (seq(before), seq(during)))
             return plan(during)
 
+        notes = lambda: [l.split("|")[6] for l in lua_list(lua.eval("OneKeyDruidDB.lines")) if l.split("|")[1] == "C+"]
+        first = [fight(), fight()]
+        if first != ["A", "A"] or notes() != ["a", "a"]:
+            p.append("without a setting the key does not hold plan A, with Faerie Fire: %r, noted %r" % (first, notes()))
+        if "Faerie Fire" not in main():
+            p.append("the default plan has no Faerie Fire: %r" % main())
+        lua.eval("STUB.slash")("finisher test")
         got = [fight() for _ in range(4)]
         if sorted(got[:2]) != ["A", "B"] or got[:2] != got[2:]:
             p.append("the plans do not take turns: %r" % got)
-        notes = lambda: [l.split("|")[6] for l in lua_list(lua.eval("OneKeyDruidDB.lines")) if l.split("|")[1] == "C+"]
-        if notes() != got:
+        if notes()[2:] != got:
             p.append("the log notes %r, the key held %r" % (notes(), got))
         # no target as the fight starts (a mob came to you): still the turn's plan
         lua.execute("STUB.targetName = nil")
@@ -939,8 +945,8 @@ def main():
         if [fight(), fight()] != ["A", "A"]:
             p.append("/okd finisher rip does not hold Rip")
         # forced plans are noted with a small letter and stay out of the comparison
-        if notes()[6:] != ["a", "a", "a", "a", "b", "b", "a", "a"]:
-            p.append("forced plans are not noted apart: %r" % notes()[6:])
+        if notes()[8:] != ["a", "a", "a", "a", "b", "b", "a", "a"]:
+            p.append("forced plans are not noted apart: %r" % notes()[8:])
         # the analyser
         import importlib.util
         spec = importlib.util.spec_from_file_location("analyze_log", os.path.join(ROOT, "tools", "analyze_log.py"))

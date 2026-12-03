@@ -16,7 +16,7 @@ local Logic = ns.Logic
 local _, CLASS = UnitClass("player")
 if CLASS ~= "DRUID" then return end
 
-local VERSION = "0.42.0"
+local VERSION = "0.43.0"
 local BUTTON = "OneKeyDruidButton"
 -- The buttons of the modifier keys.
 local NAMES = { heal = "OneKeyDruidHeal", cc = "OneKeyDruidStop", behind = "OneKeyDruidBehind",
@@ -508,7 +508,11 @@ local function fightText()
 	-- The Rip-or-Bite comparison ended on 26.11. (no clear difference). From
 	-- 0.41.0 plan B is "more combo points" (Logic.lua), and the turns are on
 	-- by default (owner, 29.11.); /okd finisher rip holds plan A.
-	local mode = db and db.finisher or "test"
+	-- 0.43.0: that comparison ended too (29 fights against 19: 73 and 76
+	-- damage a second, three combo points a finisher on both), and the
+	-- owner missed Faerie Fire in every other fight (3.12.): plan A, with
+	-- Faerie Fire, is the default again. /okd finisher test takes turns.
+	local mode = db and db.finisher or "rip"
 	if not macros.fightBite then return macros.fight, "" end
 	if mode == "rip" then return macros.fight, "a" end
 	if mode == "bite" then return macros.fightBite, "b" end
@@ -2024,7 +2028,7 @@ local function status()
 		tostring(food), tostring(water), tostring(db.key)))
 	say(("fight (%d of 255 characters):\n%s"):format(#macros.fight, macros.fight))
 	if macros.fightBite then
-		say(("fight, plan B, more combo points (%d of 255; /okd finisher %s):\n%s"):format(#macros.fightBite, tostring(db.finisher or "test"), macros.fightBite))
+		say(("fight, plan B, more combo points (%d of 255; /okd finisher %s):\n%s"):format(#macros.fightBite, tostring(db.finisher or "rip"), macros.fightBite))
 	end
 	if macros.nuke then say("weak targets:\n" .. macros.nuke) end
 	say("on the key now:\n" .. tostring(button:GetAttribute("macrotext")))
