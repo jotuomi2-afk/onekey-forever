@@ -16,6 +16,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # (name, file, anchor, text inserted after the anchor, test to run, text the failure must contain)
 MUTANTS = [
+    ("mage: the out-of-range hint is lost", "OneKey.lua", "local function alertText(now)\n",
+     '\tif CL and CL.alert and CL.alert.bolt and locked() then return nil end\n', "mage: in a fight the HUD says when Frostbolt", "Frostbolt out of range in a fight: no hint"),
     ("secret health compared", "Core.lua", "local function update()\n",
      '\tif UnitHealth("player") < 100 then return end\n', "smoke: druid", "compare"),
     ("spell cast from Lua (automation)", "Core.lua", "local function update()\n",

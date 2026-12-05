@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.44.0
+
+From the owner's wish of 5.12.2026 (the mage's opener: after the Fireball,
+a new one when Frostbolt does not reach yet).
+
+- Mage: in a fight the HUD says "OUT OF Frostbolt RANGE: step closer, F
+  waits" while the target is hostile and the client says Frostbolt does not
+  reach. Text only. The exact wish (F casting another Fireball then) cannot
+  be built: the key's macro cannot change in combat, the macro language has
+  no range test, and the client stops a macro at the first failed cast, so
+  Frostbolt first would block the Fireball behind it. The opener count
+  before the pull is as before (`/okd opener 0-3`).
+- Log analyser: `opening` line in every session summary (cat fights with
+  Faerie Fire, seconds to the first melee cast, casts with no key press
+  within 3 s). Tools only, no change for the player.
+- Tests 85, mutants 85.
+
 ## 0.43.0
 
 From the logs of 0.42.0 (72 minutes, 72 fights: druid 62, rogue 10, no

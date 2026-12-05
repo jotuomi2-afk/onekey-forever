@@ -16,7 +16,7 @@ if CLASS == "DRUID" then return end
 local CL = ns.CLASSES and ns.CLASSES[CLASS]
 local Logic = ns.Logic
 
-local VERSION = "0.43.0"
+local VERSION = "0.44.0"
 local PREFIX = "|cff7fd4ffOneKey|r "
 local LIMIT = 255
 local NAMES = { fight = "OneKeyMain", heal = "OneKeyHeal", cc = "OneKeyAlt", behind = "OneKeyCtrl",
@@ -357,7 +357,8 @@ local TEXT = {
 		afk = "Going AFK? Ctrl+%s: hide", noClass = "no list for this class yet",
 		aMelee = "IN MELEE: Ctrl+%s  %s, then step back and %s", aNova = "IN MELEE: Shift+%s  %s", aLance = "FROZEN: step back, Shift+%s x2  %s + %s",
 		aBack = "FROZEN: step back, %s", aCone = "WINTER'S CHILL x%d: close in, Ctrl+%s until %s",
-		aShield = "%s: Ctrl+%s", aKey = "%s: %s%s", aNovaKey = "IN MELEE: %s  %s, then %s", aCast = "CASTING! %s: %s", stun = " (stun lock)", aBehind = "%s!  If it is stunned, get behind it: %s%s  %s" },
+		aShield = "%s: Ctrl+%s", aKey = "%s: %s%s", aNovaKey = "IN MELEE: %s  %s, then %s", aCast = "CASTING! %s: %s", stun = " (stun lock)", aBehind = "%s!  If it is stunned, get behind it: %s%s  %s",
+		aRange = "OUT OF %s RANGE: step closer, %s waits" },
 	fi = { target = "%s: etsi kohde", fight = "%s: hyökkää", buff = "%s: buffaa (%s)", conjure = "%s: loihdi (%s)",
 		hold = "ÄLÄ VEDÄ: liian vahva (%s). /okd brave on", dead = "Olet kuollut", mounted = "Ratsailla",
 		cFight = "%s: taistele", cMany = "%d vihollista: paina %s tai pakene", run = "PAKENE!  %s",
@@ -365,7 +366,8 @@ local TEXT = {
 		afk = "Menossa AFK? Ctrl+%s: piiloon", noClass = "tälle luokalle ei vielä ole listaa",
 		aMelee = "LÄHITAISTELU: Ctrl+%s  %s, sitten taakse ja %s", aNova = "LÄHITAISTELU: Shift+%s  %s", aLance = "JÄÄSSÄ: peräänny, Shift+%s x2  %s + %s",
 		aBack = "JÄÄSSÄ: peräänny, %s", aCone = "WINTER'S CHILL x%d: lähelle, Ctrl+%s kunnes %s",
-		aShield = "%s: Ctrl+%s", aKey = "%s: %s%s", aNovaKey = "LÄHITAISTELU: %s  %s, sitten %s", aCast = "LOITSII! %s: %s", stun = " (stun-lukitus)", aBehind = "%s!  Jos se on tainnutettu, taakse: %s%s  %s" },
+		aShield = "%s: Ctrl+%s", aKey = "%s: %s%s", aNovaKey = "LÄHITAISTELU: %s  %s, sitten %s", aCast = "LOITSII! %s: %s", stun = " (stun-lukitus)", aBehind = "%s!  Jos se on tainnutettu, taakse: %s%s  %s",
+		aRange = "%s EI YLLÄ: mene lähemmäs, %s odottaa" },
 }
 local function tr(key, ...)
 	local t = TEXT[db and db.lang] or TEXT.en
@@ -860,6 +862,12 @@ local function alertText(now)
 		return tr("aMelee", key, N[H.spell], key)
 	end
 	local A = CL and CL.alert
+	-- the slowing bolt does not reach yet (the opener's Fireball goes
+	-- further): F would only fail, so the text says to step closer. Text
+	-- only: the key cannot change in combat.
+	if A and A.bolt and known[A.bolt] and targetKind() == "hostile" and reaches(A.bolt) == false then
+		return tr("aRange", N[A.bolt], key)
+	end
 	if not A or not known[A.freeze] then return keyHint(now) end
 	local frozenAt = lastCast[A.freeze]
 	if frozenAt and now - frozenAt < 8 then

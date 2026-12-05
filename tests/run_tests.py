@@ -1869,6 +1869,32 @@ def main():
             p.append("a power update rebuilt the macros")
         return p
 
+    @S.test("mage: in a fight the HUD says when Frostbolt does not reach yet (text only), and stops when it does")
+    def _():
+        p = []
+        lua, ns, errs, fire, tick = mage_session(10, drop=("water", "food"))
+        p += errs
+        lua.execute('STUB.buffs = { ["Arcane Intellect"] = true, ["Frost Armor"] = true } STUB.targetName = "Wolf" '
+                    'STUB.inRange = { Fireball = true, Frostbolt = false }')
+        p += lua_list(tick(2, 0.25))
+        if "RANGE" in (ns.OneKeyAlert() or ""):
+            p.append("out of a fight the range text shows: %r" % ns.OneKeyAlert())
+        p += lua_list(fire("PLAYER_REGEN_DISABLED"))
+        lua.execute("STUB.combat = true")
+        p += lua_list(tick(2, 0.25))
+        a = ns.OneKeyAlert() or ""
+        if "OUT OF Frostbolt RANGE" not in a or "F waits" not in a:
+            p.append("Frostbolt out of range in a fight: no hint: %r" % a)
+        lua.execute('STUB.inRange = { Fireball = true, Frostbolt = true }')
+        p += lua_list(tick(2, 0.25))
+        if "RANGE" in (ns.OneKeyAlert() or ""):
+            p.append("Frostbolt reaches: the hint stays: %r" % ns.OneKeyAlert())
+        lua.execute('STUB.inRange = nil')
+        p += lua_list(tick(2, 0.25))
+        if "RANGE" in (ns.OneKeyAlert() or ""):
+            p.append("the client gives no answer: the hint is shown: %r" % ns.OneKeyAlert())
+        return p
+
     @S.test("mage: the opener by distance - two Fireballs from far with a short cast, one from the middle, none up close; /okd opener fixes it; G keeps the potion reachable")
     def _():
         p = []

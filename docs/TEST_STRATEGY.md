@@ -158,6 +158,7 @@ point to several tests; names are matched on their beginning.
 | REQ-67 | The druid's plan B is Rake, three Claws, Rip, four Claws, the Bite (no Faerie Fire); plan A, with Faerie Fire, is the default (0.43.0) and the plans take turns on `/okd finisher test`; the analyser compares them from 0.41.0 with each plan's finisher combo points | druid: the usual sequence and the one with more combo points take turns |
 | REQ-68 | In a fight the HUD shows the combo points on the target ("CP n/5") for the rogue and the druid in cat form; not out of combat, nothing when the count is secret or nought | hud: combo points |
 | REQ-69 | The log analyser reads the cat's openings: fights with Faerie Fire, seconds to the first melee cast, casts with no key press within 3 s (`opening`, in every session summary) | log analyser: the cat's openings |
+| REQ-70 | In a fight the mage's HUD says "OUT OF Frostbolt RANGE: step closer, F waits" while the target is hostile and the client says Frostbolt does not reach; nothing when it reaches or the client gives no answer, nothing out of a fight; text only, the macro is not changed (the client stops a macro at the first failed cast, and the key cannot change in combat) | mage: in a fight the HUD says when Frostbolt does not reach |
 
 ## 6. Threat model (STRIDE)
 
