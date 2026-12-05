@@ -128,6 +128,7 @@ function SaveBindings() end
 function GetCurrentBindingSet() return 1 end
 function InCombatLockdown() return STUB.combat end
 function GetTime() return STUB.now end
+function GetUnitSpeed() return STUB.speed or 0 end
 function time() return 1794000000 + math.floor(STUB.now) end
 function date() return "2026-11-18 12:00:00" end
 function GetLocale() return "enUS" end

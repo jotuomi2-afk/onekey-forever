@@ -1895,6 +1895,60 @@ def main():
             p.append("the client gives no answer: the hint is shown: %r" % ns.OneKeyAlert())
         return p
 
+    @S.test("mage: the opener follows the mob's way - away: two Fireballs, standing or coming closer: one, up close and not yet known: as the distance says")
+    def _():
+        p = []
+        lua, ns, errs, fire, tick = mage_session(10, drop=("water", "food"))
+        p += errs
+        lua.execute('STUB.buffs = { ["Arcane Intellect"] = true, ["Frost Armor"] = true } STUB.targetLevel = 10 '
+                    'STUB.castTime = { Fireball = 2000, Frostbolt = 1800 }')
+        main = lambda: macro_attrs(lua).get("OneKeyMain:macrotext", "")
+        far = {"Fireball": True, "Frostbolt": False, "Fire Blast": False}
+        mid = {"Fireball": True, "Frostbolt": True, "Fire Blast": False}
+        near = {"Fireball": True, "Frostbolt": True, "Fire Blast": True}
+        gone = {"Fireball": False, "Frostbolt": False, "Fire Blast": False}
+        n = [0]
+        fast = {"Fireball": 2000, "Frostbolt": 1800}  # the distance alone says two from far
+        slow = {"Fireball": 3000, "Frostbolt": 2500}  # the distance alone says one
+        def walk(name, steps, casts=fast):
+            """steps: the reaches at each half second, the same target throughout"""
+            n[0] += 1
+            lua.execute("STUB.castTime = { %s }" % ", ".join("%s = %d" % kv for kv in casts.items()))
+            lua.execute('STUB.targetName = "%s%d"' % (name, n[0]))
+            for r in steps:
+                lua.execute("STUB.inRange = { %s }" % ", ".join('["%s"] = %s' % (k, "true" if v else "false") for k, v in r.items()))
+                p.extend(lua_list(tick(2, 0.25)))
+            return main()
+        two, one = "Fireball, Fireball, null", "reset=target Fireball, null"
+        m = walk("Away", (mid, mid, mid, far, far), slow)
+        if two not in m:
+            p.append("moving away (middle to far): not two Fireballs: %r" % m)
+        m = walk("Away2", (far, far, far, gone, gone), slow)
+        if two not in m:
+            p.append("moving away (far to out of range): not two Fireballs: %r" % m)
+        m = walk("Still", (far, far, far, far, far))
+        if two in m or one not in m:
+            p.append("standing far: not one Fireball: %r" % m)
+        m = walk("Closer", (far, far, mid, mid, mid))
+        if two in m or one not in m:
+            p.append("coming closer from far: not one Fireball: %r" % m)
+        m = walk("Close", (mid, mid, near, near, near))
+        if "Fireball" in m:
+            p.append("up close: an opener: %r" % m)
+        m = walk("Known", (far,))
+        if two not in m:
+            p.append("not known yet: the distance says two (short casts): %r" % m)
+        m = walk("KnownSlow", (far,), slow)
+        if two in m or one not in m:
+            p.append("not known yet: the distance says one (long casts): %r" % m)
+        # the player's own steps tell nothing of the mob: no way is read while he moves
+        lua.execute("STUB.speed = 7")
+        m = walk("Moving", (mid, mid, mid, far, far), slow)
+        lua.execute("STUB.speed = 0")
+        if two in m or one not in m:
+            p.append("the player moving: no way is read, the distance says one (long casts): %r" % m)
+        return p
+
     @S.test("mage: the opener by distance - two Fireballs from far with a short cast, one from the middle, none up close; /okd opener fixes it; G keeps the potion reachable")
     def _():
         p = []
@@ -1914,7 +1968,11 @@ def main():
                     'STUB.targetName = "Wolf" STUB.targetLevel = 10 '
                     'STUB.castTime = { Fireball = 2000, Frostbolt = 1800 }')
         main = lambda: macro_attrs(lua).get("OneKeyMain:macrotext", "")
+        seen = [0]
         def at(inrange):
+            # a new target each time: the mob's way is not known yet (it is tested apart)
+            seen[0] += 1
+            lua.execute('STUB.targetName = "Wolf%d"' % seen[0])
             lua.execute("STUB.inRange = { %s }" % ", ".join('["%s"] = %s' % (k, "true" if v else "false") for k, v in inrange.items()))
             return lua_list(tick(2, 0.25))
         cases = (("far: only Fireball reaches", {"Fireball": True, "Frostbolt": False, "Fire Blast": False}, "Fireball, Fireball, null"),

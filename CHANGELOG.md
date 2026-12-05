@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.45.0
+
+From the owner's wish of 5.12.2026: before the pull, look at which way the
+mob goes; away gets the opener and a second Fireball, otherwise the opener
+and then Frostbolt.
+
+- Mage: the client gives no position of a hostile unit, so the way is read
+  from the distance classes the opener already uses (Fire Blast reaches /
+  Frostbolt reaches / only Fireball reaches / not yet): the class now against
+  1.2 to 3 s ago, with the same target and the player standing still. Moving
+  away (a farther class): two openers. Standing or coming closer: one, then
+  Frostbolt. Up close (Fire Blast reaches), and while the way is not known
+  yet (a new target, under 1.2 s, the player moving), the count is what the
+  distance and cast times say, as in 0.44.0. `/okd opener N` still fixes the
+  count. Still decided before the pull only: the macro locks when the fight
+  begins.
+- Tests 86, mutants 88.
+
 ## 0.44.0
 
 From the owner's wish of 5.12.2026 (the mage's opener: after the Fireball,

@@ -16,6 +16,12 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # (name, file, anchor, text inserted after the anchor, test to run, text the failure must contain)
 MUTANTS = [
+    ("mage: the mob's way is not read (away gets no second opener)", "OneKey.lua", "\tlocal way = mobWay(d, GetTime and GetTime() or 0)\n",
+     '\tway = nil\n', "mage: the opener follows the mob's way", "moving away"),
+    ("mage: a mob that stands or comes closer keeps two openers", "OneKey.lua", "\tlocal way = mobWay(d, GetTime and GetTime() or 0)\n",
+     '\tif way == "same" or way == "closer" then way = nil end\n', "mage: the opener follows the mob's way", "not one Fireball"),
+    ("mage: the player's own steps are read as the mob's way", "OneKey.lua", "local function mobWay(d, now)\n",
+     '\tif GetUnitSpeed and GetUnitSpeed("player") > 0 then return "away" end\n', "mage: the opener follows the mob's way", "the player moving"),
     ("mage: the out-of-range hint is lost", "OneKey.lua", "local function alertText(now)\n",
      '\tif CL and CL.alert and CL.alert.bolt and locked() then return nil end\n', "mage: in a fight the HUD says when Frostbolt", "Frostbolt out of range in a fight: no hint"),
     ("secret health compared", "Core.lua", "local function update()\n",

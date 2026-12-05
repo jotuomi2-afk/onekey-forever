@@ -16,7 +16,7 @@ if CLASS == "DRUID" then return end
 local CL = ns.CLASSES and ns.CLASSES[CLASS]
 local Logic = ns.Logic
 
-local VERSION = "0.44.0"
+local VERSION = "0.45.0"
 local PREFIX = "|cff7fd4ffOneKey|r "
 local LIMIT = 255
 local NAMES = { fight = "OneKeyMain", heal = "OneKeyHeal", cc = "OneKeyAlt", behind = "OneKeyCtrl",
@@ -489,6 +489,37 @@ local function reaches(key)
 	return r == true or r == 1
 end
 
+-- Which way the mob goes before the pull. The client gives no position of a
+-- hostile unit, only which spells reach it, so the way is read from the
+-- distance class (see openerFor) now against 1.2 to 3 s ago, while the player
+-- stands still and keeps the same target. nil: not enough to tell yet.
+local track = { id = nil, s = {} }
+local function mobWay(d, now)
+	local id
+	if UnitGUID then
+		local ok, g = pcall(UnitGUID, "target")
+		if ok and g ~= nil and not secret(g) then id = g end
+	end
+	if id == nil and UnitName then
+		local ok, nm = pcall(UnitName, "target")
+		if ok and nm ~= nil and not secret(nm) then id = nm end
+	end
+	id = id or ""
+	local speed = GetUnitSpeed and GetUnitSpeed("player") or 0
+	if id ~= track.id or secret(speed) or type(speed) ~= "number" or speed > 0 then
+		track.id, track.s = id, {}
+		if secret(speed) or type(speed) ~= "number" or speed > 0 then return nil end
+	end
+	local s = track.s
+	s[#s + 1] = { t = now, d = d }
+	while #s > 1 and now - s[1].t > 3 do table.remove(s, 1) end
+	if #s < 2 or now - s[1].t < 1.2 then return nil end
+	if d > s[1].d then return "away" end
+	if d < s[1].d then return "closer" end
+	return "same"
+end
+ns.OneKeyMobWay = function() local s = track.s return s[#s] and s[#s].d end -- read by the tests
+
 -- The opener for this pull: /okd opener N when set, else by how far the
 -- target is. The client only says which spells reach: the short one (Fire
 -- Blast, 20 yd) means close, the slow (Frostbolt, 30 yd) the middle, only
@@ -510,7 +541,17 @@ local function openerFor()
 	-- with no short-range spell learned "close" cannot be told from the
 	-- middle: one opener at most
 	if O.near and not known[O.near] then top = math.min(top, 1) end
-	return openerCount(d, castSeconds(N[O[2]], 3), castSeconds(O.slow and N[O.slow], 2.5), math.min(top, O.count or 1)), d
+	local cap = math.min(top, O.count or 1)
+	local n = openerCount(d, castSeconds(N[O[2]], 3), castSeconds(O.slow and N[O.slow], 2.5), cap)
+	-- the owner's rule (5.12.): a mob going away gets the second opener (the
+	-- slow would not reach it soon); one that stands or comes closer gets
+	-- one, then the slow. Up close (Fire Blast reaches) the count stays.
+	local way = mobWay(d, GetTime and GetTime() or 0)
+	if d > 12 then
+		if way == "away" then n = math.min(cap, 2)
+		elseif way then n = math.min(n, 1) end
+	end
+	return n, d
 end
 
 local function decide()
