@@ -5,6 +5,20 @@ enough to publish it as a release instead of a beta. The rule is in
 docs/RELEASE.md ("From beta to release"). Totals only: the logs stay on
 the owner's computer.
 
+## 0.43.0: numbers enough, held as a beta for the owner's word on Faerie Fire
+
+Read on 5.12.2026, every character's log. Twelve sessions carry the stamp:
+355 minutes and 263 fights, the druid 142 and the mage 121; no death; three
+fights with the key pressed and no cast (1.1 %, all level 1-3 mage fights:
+wand or melee, not the macro). `--field` says enough.
+
+Faerie Fire: cast in every one of 75 cat fights of the latest druid sessions
+(`opening`), at the pull; the first melee cast follows after 2.2-3.4 s. The
+owner's report of 3.12. (Faerie Fire not firing) fits 0.42.0 (plan B has none)
+and is not seen in 0.43.0. Casts with no key press near them: 9 of 381, 8 of
+42 and 34 of 204 in the three latest druid sessions. Held until the owner
+confirms Faerie Fire works for him.
+
 ## 0.42.0: stays a beta (0.43.0 follows it)
 
 Read on 3.12.2026. Four sessions carry the stamp: 72 minutes and 72

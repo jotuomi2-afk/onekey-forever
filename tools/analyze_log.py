@@ -18,6 +18,10 @@ Log line format, "t|code|fields...", t = seconds since the session started:
   W   a warning shown on screen, or "afk alarm" (from 0.39.0)
   Y   damage by spell after a fight, from the game's meter: name=amount ... (from 0.39.0)
   A   a finisher (Rip, Ferocious Bite) carries the combo points it was spent on (from 0.39.0)
+
+The summary's `opening` line: cat fights, those with a Faerie Fire, the median
+seconds from the fight line to the first melee cast, and the attack casts with
+no logged key press within 3 s (a press batch is logged just after its casts).
 """
 import argparse, collections, re, statistics, sys
 
@@ -169,6 +173,50 @@ def finisher_cp(e):
     return {k: dict(sorted(v.items())) for k, v in out.items()} or None
 
 
+def opening(e):
+    """The cat's pulls, from fights with the form "cat" (C+ line): how many
+    carried a Faerie Fire (cast up to 2 s before the fight line, or in it),
+    the seconds from the fight line to the first damaging cast, and the
+    attack casts with no key press logged within 3 s of them either way (the
+    game logs a press batch after its casts: a cast the player made with his
+    own buttons, or a log that lost a press).
+    None when the session has no cat fight."""
+    spells = ("Faerie Fire", "Rake", "Claw", "Rip", "Shred", "Ravage", "Ferocious Bite", "Maul")
+    melee = spells[1:]
+    fights = ff = unkeyed = casts = 0
+    firsts = []
+    presses = [num(x[0]) for x in e if x[1] == "P"]
+    last_ff, t0, first, got_ff = -99.0, None, None, False
+    for x in e:
+        t = num(x[0])
+        if x[1] == "A" and x[2] in spells:
+            if x[2] == "Faerie Fire":
+                last_ff = t
+                if t0 is not None and not got_ff:
+                    ff, got_ff = ff + 1, True
+            if t0 is not None:
+                casts += 1
+                if not any(abs(t - q) <= 3.0 for q in presses):
+                    unkeyed += 1
+                if first is None and x[2] in melee:
+                    first = t - t0
+        if x[1] == "C+":
+            t0, first = (t, None) if len(x) > 5 and x[5] == "cat" else (None, None)
+            if t0 is not None:
+                fights += 1
+                got_ff = t - last_ff <= 2.0
+                ff += got_ff
+        elif x[1] == "C-":
+            if t0 is not None and first is not None:
+                firsts.append(first)
+            t0 = None
+    if not fights:
+        return None
+    return {"cat_fights": fights, "faerie_fire_fights": ff,
+            "first_melee_cast_s": round(statistics.median(firsts), 1) if firsts else None,
+            "unkeyed_casts": "%d of %d" % (unkeyed, casts)}
+
+
 def summary(e):
     s = e[0]
     t = max(num(x[0]) for x in e) or 1
@@ -196,6 +244,7 @@ def summary(e):
         "warnings": collections.Counter("|".join(x[2:])[:60] for x in e if x[1] == "W").most_common(8),
         "spell_damage": spell_damage(e),
         "finisher_cp": finisher_cp(e),
+        "opening": opening(e),
         "death_context": [],
     }
     for k, x in enumerate(e):

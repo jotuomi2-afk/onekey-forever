@@ -2790,6 +2790,38 @@ def main():
             p.append("a session with no Y or finisher lines is not None")
         return p
 
+    @S.test("log analyser: the cat's openings (Faerie Fire, first melee cast, casts with no key press)")
+    def _():
+        import importlib.util
+        p = []
+        spec = importlib.util.spec_from_file_location("analyze_log", os.path.join(ROOT, "tools", "analyze_log.py"))
+        al = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(al)
+        e = [l.split("|") for l in (
+            "0.0|S|1|30|0|100|0|Duskwood|1|2|0.43.0",
+            # fight 1: Faerie Fire cast just before the fight line, presses logged after the casts
+            "10.0|A|Faerie Fire", "10.0|C+|Wolf|30|normal|cat|A", "10.1|P|fight|6", "12.5|A|Rake", "12.6|P|fight|6",
+            "20.0|C-|10|10|1|1",
+            # fight 2: Faerie Fire inside the fight; two Claws more than 3 s from a press
+            "30.0|C+|Boar|30|normal|cat|A", "30.5|A|Faerie Fire", "30.6|P|fight|6", "34.0|A|Claw", "90.0|A|Claw",
+            "95.0|C-|10|10|1|1",
+            # fight 3: a bear fight, left out; fight 4: no Faerie Fire
+            "100.0|C+|Bear|30|normal|bear|A", "101.0|A|Maul", "105.0|C-|5|10|1|1",
+            "200.0|C+|Rat|30|normal|cat|A", "200.1|P|fight|6", "201.0|A|Claw", "205.0|C-|5|10|1|1",
+        )]
+        o = al.opening(e)
+        if not o or o["cat_fights"] != 3 or o["faerie_fire_fights"] != 2:
+            p.append("fights with Faerie Fire: %r" % o)
+        if o and o["first_melee_cast_s"] != 2.5:
+            p.append("first melee cast (median of 2.5, 4.0, 1.0): %r" % o["first_melee_cast_s"])
+        if o and o["unkeyed_casts"] != "2 of 5":
+            p.append("casts with no key press near them: %r" % o["unkeyed_casts"])
+        if al.opening([x for x in e if x[1] != "C+" and x[1] != "C-"]) is not None:
+            p.append("a session with no fight lines is not None")
+        if al.summary(e)["opening"] != o:
+            p.append("summary does not carry the opening")
+        return p
+
     @S.test("release: the log analyser counts the play behind a version (stamped sessions only)")
     def _():
         import importlib.util, tempfile
