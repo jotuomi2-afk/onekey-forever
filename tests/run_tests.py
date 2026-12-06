@@ -2826,8 +2826,10 @@ def main():
         lua.execute('STUB.buffs["Seal of Righteousness"] = nil STUB.buffLeft = nil')
         p += lua_list(tick(2, 0.25))
         p += lua_list(fire("PLAYER_REGEN_DISABLED"))
-        if not main().endswith("reset=target Seal of Righteousness, Judgement, Holy Strike, Judgement, Holy Strike"):
-            p.append("attacked first with no seal, F does not put the seal on first: %r" % main())
+        bare = main().split("\n")
+        if len(bare) < 2 or not bare[-2].endswith("reset=combat Seal of Righteousness, null") \
+                or not bare[-1].endswith("reset=target Judgement, Holy Strike, Judgement, Holy Strike, Seal of Righteousness"):
+            p.append("attacked first with no seal, F does not put the seal on first (once a fight): %r" % main())
         p += lua_list(fire("PLAYER_REGEN_ENABLED"))
         # a long ride: the seal on when mounting runs out on the way, and a
         # mob knocks you off and attacks first
@@ -2837,7 +2839,7 @@ def main():
         p += lua_list(tick(4, 0.25))
         lua.execute('STUB.mounted = false')
         p += lua_list(fire("PLAYER_REGEN_DISABLED"))
-        if not main().endswith("reset=target Seal of Righteousness, Judgement, Holy Strike, Judgement, Holy Strike"):
+        if "reset=combat Seal of Righteousness, null" not in main():
             p.append("knocked off the mount with the seal run out, F does not put the seal on first: %r" % main())
         p += lua_list(fire("PLAYER_REGEN_ENABLED"))
         lua, ns, errs, fire, tick = class_session("PALADIN", 2, 40)
@@ -2851,6 +2853,29 @@ def main():
         f = ns.OneKeyMacros.fight or ""
         if not f.endswith("reset=target Judgement, Judgement, Seal of Righteousness"):
             p.append("level 4: %r" % f)
+        # a long locale: no room for the seal line, so the chain with the
+        # seal first; never a chain that starts at Judgement with no seal
+        probe, _ = load_addon(new_lua(), ["Classes.lua"])
+        sp = {v[1]: v[2] for v in probe.CLASSES["PALADIN"].spells.values() if v[2] != "Seal of Command"}
+        seal = "Siegel der Rechtschaffenheit des Lichts Rang"
+        sp[21084], sp[20271] = seal, "Richturteil des Lichts"
+        lua = new_lua()
+        set_class(lua, "PALADIN", 2, 30, sp)
+        lua.execute("STUB.buffs = {}")
+        ns, errs = load_addon(lua)
+        p += errs
+        for e in ("ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD"):
+            p += lua_list(lua.eval("STUB.fire")(e, "OneKeyDruid"))
+        p += lua_list(lua.eval("STUB.tick")(4, 0.25))
+        b = str(ns.OneKeyMacros.fightBare or "")
+        if len(b) > 255 or seal not in b or not ("reset=combat " + seal) in b and ("reset=target " + seal + ", Richturteil") not in b:
+            p.append("long locale: the no-seal chain lost its seal or is too long: %r" % b)
+        # levels 1-3: the seal alone, once a target (not on every press)
+        lua, ns, errs, fire, tick = class_session("PALADIN", 2, 2, drop=("Seal of Command", "Holy Strike", "Retribution Aura", "Judgement"))
+        p += errs
+        f = ns.OneKeyMacros.fight or ""
+        if not f.endswith("reset=target Seal of Righteousness, null"):
+            p.append("level 2: the seal is not cast once a target: %r" % f)
         return p
 
     @S.test("shaman: the weapon imbue out of combat (Windfury over Rockbiter); F is Flame Shock, Stormstrike, Earth Shock")

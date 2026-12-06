@@ -16,7 +16,7 @@ if CLASS == "DRUID" then return end
 local CL = ns.CLASSES and ns.CLASSES[CLASS]
 local Logic = ns.Logic
 
-local VERSION = "0.46.3"
+local VERSION = "0.46.4"
 local PREFIX = "|cff7fd4ffOneKey|r "
 local LIMIT = 255
 local NAMES = { fight = "OneKeyMain", heal = "OneKeyHeal", cc = "OneKeyAlt", behind = "OneKeyCtrl",
@@ -334,6 +334,15 @@ local function rebuild()
 		for _, e in ipairs(CL.pull or {}) do bare[#bare + 1] = e end
 		for _, e in ipairs(CL.fightBare) do bare[#bare + 1] = e end
 		local t = build(bare, head)
+		-- only whole: a long locale (German) could push the seal line out,
+		-- and the chain would then start at Judgement with no seal; then the
+		-- one-line chain with the seal first (CL.fightBareShort)
+		if CL.bareLine and not t:find(CL.bareLine, 1, true) and CL.fightBareShort then
+			bare = {}
+			for _, e in ipairs(CL.pull or {}) do bare[#bare + 1] = e end
+			for _, e in ipairs(CL.fightBareShort) do bare[#bare + 1] = e end
+			t = build(bare, head)
+		end
 		if t:find("/castsequence", 1, true) then macros.fightBare = t end
 	end
 	-- a pull from stealth: the class's own chain (the rogue's stun lock)

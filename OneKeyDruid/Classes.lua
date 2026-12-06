@@ -389,15 +389,29 @@ C.PALADIN = {
 		-- Judgement and Holy Strike, each when it is ready: in one sequence
 		-- a press waits for the one that is next. The seal again after two
 		-- rounds, for a long fight. A new target starts at Judgement.
-		{ "seq", { "judge", "strike", "judge", "strike", "soc" }, H, "target", need = "soc" },
-		{ "seq", { "judge", "strike", "judge", "strike", "seal" }, H, "target", without = "soc" },
+		-- once: before Judgement is learned (levels 1-3) the seal alone is
+		-- cast once a target, not on every press (log of 6.12.2026)
+		{ "seq", { "judge", "strike", "judge", "strike", "soc" }, H, "target", need = "soc", once = true },
+		{ "seq", { "judge", "strike", "judge", "strike", "seal" }, H, "target", without = "soc", once = true },
 	},
 	-- The same with no seal on before the fight (or less than 20 s of it):
 	-- the seal first. Judgement unleashes a seal, so without one it would
 	-- fail and hold the sequence, Holy Strike and the seal behind it, for
 	-- the whole fight. Chosen out of combat, and when attacked first by the
 	-- last look before the fight.
+	-- The seal is its own line, once a fight: with the next mob of a pull
+	-- (a new target restarts the chain) it is still on (log of 6.12.2026:
+	-- the seal again on every add). The chain keeps it in a long fight.
 	fightBare = {
+		{ "seq", { "soc" }, H, "combat", stop = true, need = "soc" },
+		{ "seq", { "seal" }, H, "combat", stop = true, without = "soc" },
+		{ "seq", { "judge", "strike", "judge", "strike", "soc" }, H, "target", need = "soc", once = true },
+		{ "seq", { "judge", "strike", "judge", "strike", "seal" }, H, "target", without = "soc", once = true },
+	},
+	-- the seal line must be there (see rebuild); if a long locale leaves no
+	-- room, the chain with the seal first in it (0.46.3)
+	bareLine = "reset=combat ",
+	fightBareShort = {
 		{ "seq", { "soc", "judge", "strike", "judge", "strike" }, H, "target", need = "soc" },
 		{ "seq", { "seal", "judge", "strike", "judge", "strike" }, H, "target", without = "soc" },
 	},

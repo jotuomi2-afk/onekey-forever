@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.46.4
+
+From the paladin's log of 6.12.2026 (0.46.3, 51 fights): the seal holds
+through the fights, and attacked first the chain put it on first as it
+should. Two wastes seen in the log:
+
+- Paladin: the seal-first chain cast the seal again on every add of a
+  pull (a new target starts the chain over). The seal is now its own line,
+  once a fight; the chain keeps it up in a long fight as before.
+- Paladin, levels 1-3 (before Judgement): F cast the seal again on every
+  press of the fight. Now once a target.
+- If a long client language leaves no room for the seal line, the chain
+  with the seal first in it (as in 0.46.3) is used instead.
+
 ## 0.46.3
 
 From the owner's note of 6.12.2026: F did not always put Seal of
