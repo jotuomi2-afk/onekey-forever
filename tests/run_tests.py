@@ -396,6 +396,35 @@ def main():
                 p.append("%s: /okd bind G (the emergency key) moved the fight key off F" % cls)
         return p
 
+    @S.test("keys: a new druid (no key saved) gets F at login; /okd unbind keeps it unbound")
+    def _():
+        p = []
+        lua = new_lua()
+        set_class(lua, "DRUID", 11, 5, druid_spells(5))
+        lua.execute("STUB.buffs = {}")
+        ns, e2 = load_addon(lua)
+        p += e2
+        fire, slash = lua.eval("STUB.fire"), lua.eval("STUB.slash")
+        for e in ("ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD"):
+            p += lua_list(fire(e, "OneKeyDruid"))
+        b = lua.eval("STUB.bindings")
+        if not b["F"]:
+            p.append("a new druid: F is not bound after login")
+        if not b["SHIFT-F"]:
+            p.append("a new druid: Shift+F is not bound after login")
+        if not any("bound to F" in str(x) for x in lua.eval("STUB.printed").values()):
+            p.append("a new druid: no word that F is bound: %r" % list(lua.eval("STUB.printed").values())[:3])
+        # the owner's own choice stays: unbound, then a new login
+        e = slash("unbind")
+        if e:
+            p.append("/okd unbind: %s" % e)
+        lua.execute("STUB.bindings = {}")
+        for ev in ("PLAYER_LOGIN",):
+            p += lua_list(fire(ev, "OneKeyDruid"))
+        if lua.eval("STUB.bindings")["F"]:
+            p.append("unbound by the owner: a new login bound F again")
+        return p
+
     for cls, cid in (("DRUID", 11), ("MAGE", 8)):
         @S.test("reload in combat: %s keys work once the fight ends" % cls.lower())
         def _(cls=cls, cid=cid):

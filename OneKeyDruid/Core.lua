@@ -16,7 +16,7 @@ local Logic = ns.Logic
 local _, CLASS = UnitClass("player")
 if CLASS ~= "DRUID" then return end
 
-local VERSION = "0.45.0"
+local VERSION = "0.45.1"
 local BUTTON = "OneKeyDruidButton"
 -- The buttons of the modifier keys.
 local NAMES = { heal = "OneKeyDruidHeal", cc = "OneKeyDruidStop", behind = "OneKeyDruidBehind",
@@ -2516,13 +2516,13 @@ SlashCmdList.ONEKEYDRUID = function(msg)
 		local k, why = Logic.KeyName(rest)
 		if not k then say(why) return end
 		if k == db.sos then say(k .. " is the emergency key. Choose another key, or move it with /okd sos <key>.") return end
-		db.key = k
+		db.key, db.unbound = k, nil
 		bindKey()
 		buildWarnings()
 		say("bound to " .. db.key .. " (Shift+" .. db.key .. " heals, Alt+" .. db.key .. " stops the mob or eats and drinks, Ctrl+" .. db.key .. " leaves the form).")
 	elseif cmd == "unbind" then
 		if locked() then say("Not in combat.") return end
-		db.key = nil
+		db.key, db.unbound = nil, true
 		bindKey()
 		say("key removed.")
 	elseif cmd == "mode" and Logic.DEFAULTS.mode and (rest == "auto" or rest == "cat" or rest == "bear" or rest == "caster") then
@@ -2746,7 +2746,17 @@ driver:SetScript("OnEvent", function(_, event, arg1)
 		createButton()
 		createHud()
 		createDps()
+		-- The settings are per character, so a new druid has no key yet and
+		-- F did nothing (5.12.2026, Morgan-Ashfang: 73 fights, no press).
+		-- It gets F as the other classes do; /okd unbind keeps it unbound.
+		local fresh = false
+		if not db.key and not db.unbound and not (GetBindingKey and GetBindingKey("CLICK " .. BUTTON .. ":LeftButton")) then
+			db.key, fresh = "F", true
+		end
 		bindKey()
+		if fresh then
+			say("bound to F (Shift+F heals, Alt+F stops the mob or eats and drinks, Ctrl+F leaves the form). Another key: /okd bind KEY")
+		end
 		startLog()
 		ready = true
 		if C_Timer and C_Timer.After then C_Timer.After(3, trackHerbs) else trackHerbs() end

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.45.1
+
+A new druid character (made 5.12.2026) had a dead F: the settings are per
+character and the druid, unlike the other classes, had no default key, so
+nothing was bound and the log showed 73 fights without one press.
+
+- Druid: a character with no saved key gets F at login and says so in chat;
+  `/okd unbind` is remembered (`unbound`) so a deliberate choice stays. A druid that ran `/okd unbind` before
+  0.45.1 gets F once more (the settings cannot tell it from the new druid
+  that needs it); `/okd unbind` again keeps it off.
+
 ## 0.45.0
 
 From the owner's wish of 5.12.2026: before the pull, look at which way the

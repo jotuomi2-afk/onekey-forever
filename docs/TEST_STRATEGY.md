@@ -160,6 +160,7 @@ point to several tests; names are matched on their beginning.
 | REQ-69 | The log analyser reads the cat's openings: fights with Faerie Fire, seconds to the first melee cast, casts with no key press within 3 s (`opening`, in every session summary) | log analyser: the cat's openings |
 | REQ-70 | In a fight the mage's HUD says "OUT OF Frostbolt RANGE: step closer, F waits" while the target is hostile and the client says Frostbolt does not reach; nothing when it reaches or the client gives no answer, nothing out of a fight; text only, the macro is not changed (the client stops a macro at the first failed cast, and the key cannot change in combat) | mage: in a fight the HUD says when Frostbolt does not reach |
 | REQ-71 | The mage's opener follows the mob's way before the pull, read from the distance classes over 1.2-3 s with the same target and the player standing: away gets two openers, standing or closer one, up close and unknown the distance's count; the player's own steps tell nothing | mage: the opener follows the mob's way |
+| REQ-72 | A druid character with no saved key gets F bound at login (settings are per character; before 0.45.1 F did nothing on a new druid); `/okd unbind` is remembered and a later login does not bind it again | keys: a new druid (no key saved) |
 
 ## 6. Threat model (STRIDE)
 

@@ -16,6 +16,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # (name, file, anchor, text inserted after the anchor, test to run, text the failure must contain)
 MUTANTS = [
+    ("druid: a new druid gets no default key (F does nothing)", "Core.lua", "\t\tlocal fresh = false\n",
+     '\t\tdb.unbound = true\n', "keys: a new druid (no key saved)", "F is not bound after login"),
+    ("druid: /okd unbind is forgotten at the next login", "Core.lua", "db.key, db.unbound = nil, true\n",
+     '\t\tdb.unbound = nil\n', "keys: a new druid (no key saved)", "bound F again"),
     ("mage: the mob's way is not read (away gets no second opener)", "OneKey.lua", "\tlocal way = mobWay(d, GetTime and GetTime() or 0)\n",
      '\tway = nil\n', "mage: the opener follows the mob's way", "moving away"),
     ("mage: a mob that stands or comes closer keeps two openers", "OneKey.lua", "\tlocal way = mobWay(d, GetTime and GetTime() or 0)\n",
