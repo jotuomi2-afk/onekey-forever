@@ -16,7 +16,7 @@ local Logic = ns.Logic
 local _, CLASS = UnitClass("player")
 if CLASS ~= "DRUID" then return end
 
-local VERSION = "0.45.3"
+local VERSION = "0.46.0"
 local BUTTON = "OneKeyDruidButton"
 -- The buttons of the modifier keys.
 local NAMES = { heal = "OneKeyDruidHeal", cc = "OneKeyDruidStop", behind = "OneKeyDruidBehind",
@@ -513,6 +513,25 @@ local function fightText()
 	-- owner missed Faerie Fire in every other fight (3.12.): plan A, with
 	-- Faerie Fire, is the default again. /okd finisher test takes turns.
 	local mode = db and db.finisher or "rip"
+	if not macros.fightBite and not macros.pvp then return macros.fight, "" end
+	-- Another player as the target (6.12.2026): the PvP text (Pounce out of
+	-- stealth, no Faerie Fire, more combo points; plan B before Pounce). The macro
+	-- is chosen here, before the fight, because it locks when combat starts.
+	local okP, player = pcall(function()
+		local v = UnitIsPlayer and UnitIsPlayer("target")
+		if secret(v) then return false end
+		return v and targetKind() == "hostile"
+	end)
+	if okP and player then
+		-- a class that stealths (rogue, druid): Faerie Fire and the bleeds first
+		local okC, stealthy = pcall(function()
+			local _, file = UnitClass("target")
+			if secret(file) then return false end
+			return file == "ROGUE" or file == "DRUID"
+		end)
+		if okC and stealthy and macros.pvpStealth then return macros.pvpStealth, "s" end
+		return macros.pvp or macros.fightBite or macros.fight, "p"
+	end
 	if not macros.fightBite then return macros.fight, "" end
 	if mode == "rip" then return macros.fight, "a" end
 	if mode == "bite" then return macros.fightBite, "b" end

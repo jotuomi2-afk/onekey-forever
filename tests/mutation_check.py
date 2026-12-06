@@ -16,6 +16,12 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # (name, file, anchor, text inserted after the anchor, test to run, text the failure must contain)
 MUTANTS = [
+    ("druid: the macro against stealth classes has no Faerie Fire", "Logic.lua", "\t\t\tv[4] = { withFF, 1 }\n",
+     '\t\t\tv[4] = { biteLine, 1 }\n', "druid: the usual sequence and the one with more combo points take turns", "against stealth classes is wrong"),
+    ("druid: a player as the target gets the ordinary plan", "Core.lua", "\tlocal okP, player = pcall(function()\n",
+     '\t\tif true then return false end\n', "druid: the usual sequence and the one with more combo points take turns", "does not get the PvP plan"),
+    ("druid: the PvP macro has no Pounce", "Logic.lua", "\t\tlocal text = fit(v)\n",
+     '\t\ttext = text:gsub("Pounce", "")\n', "druid: the usual sequence and the one with more combo points take turns", "the PvP macro is wrong"),
     ("druid: the low-level opener is lost (Moonfire first again)", "Logic.lua", "\t\tlocal open = cfg.pull and known.wrath and known.moonfire\n",
      '\t\topen = false\n', "a druid with no form opens with Wrath", "no Wrath opener before the fight"),
     ("druid: a new druid gets no default key (F does nothing)", "Core.lua", "\t\tlocal fresh = false\n",

@@ -548,6 +548,39 @@ function Logic.BuildMacros(known, N, forms, mode, cfg, items)
 
 	local out = { fight = fight, fightBite = fightBite }
 
+	-- Another player as the target (owner, 6.12.2026): Pounce out of stealth
+	-- (it stuns and starts a bleed; in the two plans above it is the first
+	-- line to go when space runs out), no Faerie Fire, no caster pull, then
+	-- Rake, Claws, Rip, Claws and the Bite. Core puts this on the key when
+	-- the target is a player before the fight starts.
+	if mode == "cat" and F and known.pounce and biteLine then
+		-- reset=target/combat: against a player the same target can start a
+		-- new fight (a vanish, a duel again) and the sequence starts over
+		local pvpLine = biteLine:gsub("reset=target ", "reset=target/combat ", 1)
+		local v = {
+			{ TARGET, 1 },
+			{ "/cast [noform,harm,nodead] " .. formName, 2 },
+			{ ("/cast [form:%d,stealth] %s"):format(F, M(N.pounce)), 1 },
+			{ pvpLine, 1 },
+		}
+		local text = fit(v)
+		local function whole(t)
+			return t:find(N.pounce, 1, true) and t:find(N.fb, 1, true) and t:find("/castsequence", 1, true)
+				and #t <= Logic.MACRO_LIMIT
+		end
+		if whole(text) then out.pvp = text end
+		-- Against a class that stealths (rogue, druid; owner, 6.12.2026):
+		-- Faerie Fire first in the sequence, as the rogue's opener does
+		-- with its bleeds: it shows the target if it vanishes and it does
+		-- not break our own stealth, because Pounce comes before it.
+		if out.pvp and known.ff then
+			local withFF = pvpLine:gsub("reset=target/combat ", function(m) return m .. M(N.ff) .. ", " end, 1)
+			v[4] = { withFF, 1 }
+			local t2 = fit(v)
+			if whole(t2) and t2:find(N.ff, 1, true) then out.pvpStealth = t2 end
+		end
+	end
+
 	-- For a mob with little health: stay in caster form and cast. It dies
 	-- before it does much, and no time goes into shifting. The lines for the
 	-- form keep the key working if you shift anyway.

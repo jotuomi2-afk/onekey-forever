@@ -149,7 +149,10 @@ SlashCmdList = {}
 hooksecurefunc = function() end
 
 -- player ----------------------------------------------------------------------
-function UnitClass(u) if u == "player" then return STUB.class, STUB.class, STUB.classId end end
+function UnitClass(u)
+	if u == "player" then return STUB.class, STUB.class, STUB.classId end
+	if u == "target" and STUB.targetClassFile then return STUB.targetClassFile, STUB.targetClassFile end
+end
 function UnitRace(u) return STUB.race, STUB.race, STUB.raceId end
 function UnitFactionGroup() return STUB.faction end
 function UnitLevel(u) if u == "player" then return STUB.level end return STUB.targetLevel or STUB.level end

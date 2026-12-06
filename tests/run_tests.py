@@ -940,6 +940,16 @@ def main():
                     p.append("level %d: the Bite plan has no Swipe for the bear" % lvl)
         if "[form:1] !Maul" not in druid_macros(lua, nsl, 12, "cat").fight and druid_macros(lua, nsl, 12, "cat").fight.count("Maul"):
             p.append("level 12: Maul for the bear is not bound to the bear form")
+        for lvl in (36, 45, 60):
+            o = druid_macros(lua, nsl, lvl, "cat")
+            v = str(o.pvp or "")
+            if "[form:3,stealth] Pounce" not in v or "reset=target/combat Rake" not in v or "Faerie Fire" in v or "Ferocious Bite" not in v or len(v) > 255:
+                p.append("level %d: the PvP macro is wrong (Pounce from stealth, no Faerie Fire, the Bite, 255): %r" % (lvl, v))
+            w = str(o.pvpStealth or "")
+            if "Pounce" not in w or "reset=target/combat Faerie Fire (Feral)(), Rake" not in w or len(w) > 255 or w.index("Pounce") > w.index("Faerie Fire"):
+                p.append("level %d: the macro against stealth classes is wrong (Pounce, then Faerie Fire and Rake first, 255): %r" % (lvl, w))
+        if druid_macros(lua, nsl, 30, "cat").pvp or druid_macros(lua, nsl, 45, "bear").pvp:
+            p.append("a PvP macro before Pounce is learned, or for the bear")
         if druid_macros(lua, nsl, 22, "cat").fightBite or druid_macros(lua, nsl, 30, "bear").fightBite:
             p.append("a second plan without both finishers, or for the bear")
         # in the client
@@ -1004,6 +1014,19 @@ def main():
         # forced plans are noted with a small letter and stay out of the comparison
         if notes()[8:] != ["a", "a", "a", "a", "b", "b", "a", "a"]:
             p.append("forced plans are not noted apart: %r" % notes()[8:])
+        # another player as the target: the plan with no Faerie Fire and more combo points
+        lua.execute('STUB.targetIsPlayer = true')
+        if [fight(), fight()] != ["B", "B"] or notes()[-2:] != ["p", "p"]:
+            p.append("a player as the target does not get the PvP plan: %r, noted %r" % (plan(main()), notes()[-2:]))
+        if "Faerie Fire" in main():
+            p.append("PvP: Faerie Fire is on the key (it breaks nothing but costs a global): %r" % main())
+        lua.execute('STUB.targetClassFile = "ROGUE"')
+        fight(); fight()
+        if notes()[-1] not in ("s", "p"):
+            p.append("a rogue as the target: the fight is not noted as PvP: %r" % notes()[-1])
+        lua.execute('STUB.targetClassFile = nil STUB.targetIsPlayer = false')
+        if [fight(), fight()] != ["A", "A"]:
+            p.append("the PvP plan stays on after the player is gone")
         # the analyser
         import importlib.util
         spec = importlib.util.spec_from_file_location("analyze_log", os.path.join(ROOT, "tools", "analyze_log.py"))

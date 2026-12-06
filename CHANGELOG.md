@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.46.0
+
+From the owner's wish of 6.12.2026: the F presses should be tuned for PvP.
+
+- Cat druid: when the target is another player before the fight starts, F
+  uses a PvP macro (the macro is chosen before combat because it locks when
+  combat starts): Pounce out of stealth (3 s stun and a bleed; in the usual
+  plans it did not fit in 255 characters), no Faerie Fire, Rake, Claws, Rip,
+  Claws, Ferocious Bite. Against a rogue or a druid (classes that stealth)
+  Faerie Fire comes first in the sequence, after Pounce (noted "s" in the
+  log), so a target that vanishes shows again. Before Pounce is learned, the plan with more combo
+  points. The log notes these fights with a small "p". There is no stun
+  lock to chain: Pounce is stealth-only and Bash is the bear's, so Bash stays
+  on Alt+F, and the hint "CASTING! Alt+F" already comes when the target
+  casts. Whether Pounce and Bash share diminishing returns on Forever is not
+  known.
+
 ## 0.45.3
 
 From the owner's wish of 6.12.2026: for the low-level druid (no form yet)

@@ -162,6 +162,7 @@ point to several tests; names are matched on their beginning.
 | REQ-71 | The mage's opener follows the mob's way before the pull, read from the distance classes over 1.2-3 s with the same target and the player standing: away gets two openers, standing or closer one, up close and unknown the distance's count; the player's own steps tell nothing | mage: the opener follows the mob's way |
 | REQ-72 | A druid character with no saved key gets F bound at login (settings are per character; before 0.45.1 F did nothing on a new druid); `/okd unbind` is remembered and a later login does not bind it again | keys: a new druid (no key saved) |
 | REQ-73 | A druid who has not learned a form opens with Wrath from range; Moonfire comes only in combat (once the mob has aggroed), then Wrath | macro: a druid with no form opens with Wrath |
+| REQ-74 | A cat druid with Pounce who targets another player before the fight gets a PvP macro on F: Pounce from stealth, no Faerie Fire, Rake, Claws, Rip, the Bite, within 255 characters; before Pounce the plan B text; the log notes the fight with "p"; against a rogue or druid Faerie Fire comes first after Pounce ("s"); an ordinary mob gets the usual plan again | druid: the usual sequence and the one with more combo points take turns |
 
 ## 6. Threat model (STRIDE)
 
