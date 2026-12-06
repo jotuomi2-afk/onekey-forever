@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.46.1
+
+From the owner's note of 6.12.2026: the druid that has no form yet never put
+a heal on itself.
+
+- Druid, before the forms: once the mob has aggroed (in combat) F casts
+  Rejuvenation on yourself first (`/okd prehot off` leaves it out), then
+  Moonfire and Wrath as before. With the game's auto self cast on it is the
+  first step of the sequence, else its own `[@player]` line. Costs one global
+  and some mana at the start of the fight. Only proven low mana (the estimate below Rejuvenation and a
+  Wrath, as for the forms) leaves it out, because the client stops a macro
+  at the first cast that fails. With the pull setting off and auto self cast
+  on it is left out too (it would go before the mob has come).
+
 ## 0.46.0
 
 From the owner's wish of 6.12.2026: the F presses should be tuned for PvP.

@@ -379,6 +379,41 @@ def main():
                     p.append("the in-combat sequence does not start with Moonfire: %r" % seq)
             elif "nocombat" in m:
                 p.append("without Moonfire there should be no opener line: %r" % m)
+        # Rejuvenation on yourself once the mob has come (owner, 6.12.2026)
+        N2 = lua.eval('{wrath="Wrath",moonfire="Moonfire",rejuv="Rejuvenation"}')
+        k2 = lua.eval("{wrath=true,moonfire=true,rejuv=true}")
+        for sc in (False, True):
+            items = lua.eval("{selfcast=%s}" % ("true" if sc else "false"))
+            m = str(ns.Logic.BuildMacros(k2, N2, lua.eval("{}"), "nuke", ns.Logic.DEFAULTS, items).fight)
+            if m.count("Rejuvenation") != 1 or len(m) > 255:
+                p.append("selfcast %s: Rejuvenation is not in the low-level macro exactly once: %r" % (sc, m))
+            elif sc and "reset=target/combat Rejuvenation, Moonfire" not in m:
+                p.append("selfcast: the sequence does not start with Rejuvenation, Moonfire: %r" % m)
+            elif not sc and ("[noform,combat,@player] reset=target/combat Rejuvenation" not in m or m.index("Rejuvenation") > m.index("Moonfire")):
+                p.append("no selfcast: Rejuvenation on yourself is missing or after Moonfire: %r" % m)
+            if "[noform,nocombat,harm] Wrath" not in m:
+                p.append("the Wrath opener is gone: %r" % m)
+        # mana proven low (an upper bound below the cost): no Rejuvenation, the damage spells stay
+        low = lua.eval("{selfcast=true, mana={cost={rejuv=30, wrath=20}, est=25, ub=30}}")
+        m = str(ns.Logic.BuildMacros(k2, N2, lua.eval("{}"), "nuke", ns.Logic.DEFAULTS, low).fight)
+        if "Rejuvenation" in m or "Moonfire" not in m:
+            p.append("Rejuvenation with too little mana, or the damage spells lost: %r" % m)
+        enough = lua.eval("{selfcast=true, mana={cost={rejuv=30, wrath=20}, est=60, ub=90}}")
+        if "Rejuvenation" not in str(ns.Logic.BuildMacros(k2, N2, lua.eval("{}"), "nuke", ns.Logic.DEFAULTS, enough).fight):
+            p.append("enough mana, but no Rejuvenation")
+        # pull off with the sequence in one: Rejuvenation must not go before the mob has come
+        nopull = lua.eval("{}")
+        for k, v in ns.Logic.DEFAULTS.items():
+            nopull[k] = v
+        nopull.pull = False
+        if "Rejuvenation" in str(ns.Logic.BuildMacros(k2, N2, lua.eval("{}"), "nuke", nopull, lua.eval("{selfcast=true}")).fight):
+            p.append("pull off with auto self cast: Rejuvenation could be cast before the fight")
+        no_hot = lua.eval("{}")
+        for k, v in ns.Logic.DEFAULTS.items():
+            no_hot[k] = v
+        no_hot.prehot = False
+        if "Rejuvenation" in str(ns.Logic.BuildMacros(k2, N2, lua.eval("{}"), "nuke", no_hot, lua.eval("{}")).fight):
+            p.append("prehot off: Rejuvenation is still on the key")
         # the pull setting off: no opener from range, the old sequence
         lua.execute("NOPULL = {}; for k, v in pairs(...) do NOPULL[k] = v end; NOPULL.pull = false", ns.Logic.DEFAULTS)
         o = ns.Logic.BuildMacros(lua.eval("{wrath=true,moonfire=true}"), N, lua.eval("{}"), "nuke", lua.eval("NOPULL"), lua.eval("{}"))

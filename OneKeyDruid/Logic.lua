@@ -520,12 +520,33 @@ function Logic.BuildMacros(known, N, forms, mode, cfg, items)
 		end
 	else
 		L[#L + 1] = { "/startattack [harm]", 1 }
-		-- Before the form is learned: Wrath opens from range, and Moonfire
-		-- waits until the mob has aggroed (we are in combat), then Wrath
-		-- carries on (owner, 6.12.2026).
+		-- Before the form is learned: Wrath opens from range; once the mob
+		-- has aggroed (we are in combat) Rejuvenation goes on yourself, then
+		-- Moonfire, and Wrath carries on (owner, 6.12.2026).
 		local nukes = {}
-		local open = cfg.pull and known.wrath and known.moonfire
+		-- Rejuvenation only while the mana estimate covers it and a Wrath
+		-- after it: the client stops a macro at the first cast that fails,
+		-- so one with no mana for it would keep every damage spell from
+		-- being cast. Only proven low mana (an upper bound) holds it back,
+		-- as in room().
+		local m = items.mana
+		local manaOk = true
+		if m and m.est and m.ub then manaOk = m.est >= (mc.rejuv or 0) + (mc.wrath or 0) end
+		local wantHot = cfg.prehot and known.rejuv and manaOk
+		local open = cfg.pull and known.wrath and (known.moonfire or wantHot)
+		-- in the sequence itself Rejuvenation needs the combat condition,
+		-- which only the opener line makes safe
+		local hot = wantHot and (open or not items.selfcast)
 		if open then L[#L + 1] = { "/cast [noform,nocombat,harm] " .. N.wrath, 2 } end
+		if hot then
+			if items.selfcast then
+				-- with the game's auto self cast on, a heal cast with an
+				-- enemy targeted lands on you, so one sequence does it all
+				nukes[#nukes + 1] = N.rejuv
+			else
+				L[#L + 1] = { ("/castsequence [noform,combat,@player] reset=target/combat %s, null"):format(N.rejuv), 3 }
+			end
+		end
 		if known.moonfire then nukes[#nukes + 1] = N.moonfire end
 		if known.wrath then
 			for _ = 1, known.moonfire and 3 or 1 do nukes[#nukes + 1] = N.wrath end

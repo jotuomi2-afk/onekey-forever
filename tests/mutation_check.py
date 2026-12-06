@@ -16,13 +16,17 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # (name, file, anchor, text inserted after the anchor, test to run, text the failure must contain)
 MUTANTS = [
+    ("druid: Rejuvenation is cast with proven low mana", "Logic.lua", "\t\tlocal wantHot = cfg.prehot and known.rejuv and manaOk\n",
+     '\t\twantHot = cfg.prehot and known.rejuv\n', "a druid with no form opens with Wrath", "Rejuvenation with too little mana"),
+    ("druid: the low-level druid gets no Rejuvenation on the pull", "Logic.lua", "\t\tlocal hot = wantHot and (open or not items.selfcast)\n",
+     '\t\thot = nil\n', "a druid with no form opens with Wrath", "Rejuvenation is not in the low-level macro"),
     ("druid: the macro against stealth classes has no Faerie Fire", "Logic.lua", "\t\t\tv[4] = { withFF, 1 }\n",
      '\t\t\tv[4] = { biteLine, 1 }\n', "druid: the usual sequence and the one with more combo points take turns", "against stealth classes is wrong"),
     ("druid: a player as the target gets the ordinary plan", "Core.lua", "\tlocal okP, player = pcall(function()\n",
      '\t\tif true then return false end\n', "druid: the usual sequence and the one with more combo points take turns", "does not get the PvP plan"),
     ("druid: the PvP macro has no Pounce", "Logic.lua", "\t\tlocal text = fit(v)\n",
      '\t\ttext = text:gsub("Pounce", "")\n', "druid: the usual sequence and the one with more combo points take turns", "the PvP macro is wrong"),
-    ("druid: the low-level opener is lost (Moonfire first again)", "Logic.lua", "\t\tlocal open = cfg.pull and known.wrath and known.moonfire\n",
+    ("druid: the low-level opener is lost (Moonfire first again)", "Logic.lua", "\t\tlocal open = cfg.pull and known.wrath and (known.moonfire or wantHot)\n",
      '\t\topen = false\n', "a druid with no form opens with Wrath", "no Wrath opener before the fight"),
     ("druid: a new druid gets no default key (F does nothing)", "Core.lua", "\t\tlocal fresh = false\n",
      '\t\tdb.unbound = true\n', "keys: a new druid (no key saved)", "F is not bound after login"),
