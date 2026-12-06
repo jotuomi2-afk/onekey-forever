@@ -358,6 +358,34 @@ def main():
         if o.nuke and "Cat Form" not in o.nuke:
             return ["nuke macro never shifts into a form: a fight could stay in caster form"]
 
+    @S.test("macro: a druid with no form opens with Wrath and casts Moonfire only once the mob has aggroed")
+    def _():
+        p = []
+        lua = new_lua()
+        ns, errs = load_addon(lua, ["Logic.lua"])
+        N = lua.eval('{wrath="Wrath",moonfire="Moonfire"}')
+        for kn_s, has_moon in (("{wrath=true,moonfire=true}", True), ("{wrath=true}", False)):
+            o = ns.Logic.BuildMacros(lua.eval(kn_s), N, lua.eval("{}"), "nuke", ns.Logic.DEFAULTS, lua.eval("{}"))
+            m = str(o.fight)
+            if len(m) > 255:
+                p.append("macro is %d characters" % len(m))
+            if has_moon:
+                if "[noform,nocombat,harm] Wrath" not in m:
+                    p.append("no Wrath opener before the fight: %r" % m)
+                if "[noform,combat]" not in m or m.index("Moonfire") < m.index("[noform,combat]"):
+                    p.append("Moonfire is not limited to combat: %r" % m)
+                seq = [l for l in m.split("\n") if "castsequence" in l]
+                if not seq or seq[0].split("reset=target/combat")[1].split(",")[0].strip() != "Moonfire":
+                    p.append("the in-combat sequence does not start with Moonfire: %r" % seq)
+            elif "nocombat" in m:
+                p.append("without Moonfire there should be no opener line: %r" % m)
+        # the pull setting off: no opener from range, the old sequence
+        lua.execute("NOPULL = {}; for k, v in pairs(...) do NOPULL[k] = v end; NOPULL.pull = false", ns.Logic.DEFAULTS)
+        o = ns.Logic.BuildMacros(lua.eval("{wrath=true,moonfire=true}"), N, lua.eval("{}"), "nuke", lua.eval("NOPULL"), lua.eval("{}"))
+        if "nocombat" in str(o.fight):
+            p.append("pull off: the Wrath opener is still there: %r" % str(o.fight))
+        return p
+
     @S.test("keys: /okd bind takes only real keys and never the emergency key")
     def _():
         p = []

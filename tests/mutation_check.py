@@ -16,6 +16,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # (name, file, anchor, text inserted after the anchor, test to run, text the failure must contain)
 MUTANTS = [
+    ("druid: the low-level opener is lost (Moonfire first again)", "Logic.lua", "\t\tlocal open = known.wrath and known.moonfire\n",
+     '\t\topen = false\n', "a druid with no form opens with Wrath", "no Wrath opener before the fight"),
     ("druid: a new druid gets no default key (F does nothing)", "Core.lua", "\t\tlocal fresh = false\n",
      '\t\tdb.unbound = true\n', "keys: a new druid (no key saved)", "F is not bound after login"),
     ("druid: /okd unbind is forgotten at the next login", "Core.lua", "db.key, db.unbound = nil, true\n",

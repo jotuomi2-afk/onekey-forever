@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.45.2
+
+From the owner's wish of 6.12.2026: for the low-level druid (no form yet)
+Moonfire is cast only after the mob has aggroed.
+
+- Druid, before the forms: out of combat F casts Wrath from range; in combat
+  the sequence starts with Moonfire, then Wrath three times. Without
+  Moonfire learned, or with the pull setting off (`/okd pull`), nothing changes.
+  "Aggroed" means the player is in combat.
+
 ## 0.45.1
 
 A new druid character (made 5.12.2026) had a dead F: the settings are per

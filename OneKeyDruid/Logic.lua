@@ -520,12 +520,19 @@ function Logic.BuildMacros(known, N, forms, mode, cfg, items)
 		end
 	else
 		L[#L + 1] = { "/startattack [harm]", 1 }
+		-- Before the form is learned: Wrath opens from range, and Moonfire
+		-- waits until the mob has aggroed (we are in combat), then Wrath
+		-- carries on (owner, 6.12.2026).
 		local nukes = {}
+		local open = cfg.pull and known.wrath and known.moonfire
+		if open then L[#L + 1] = { "/cast [noform,nocombat,harm] " .. N.wrath, 2 } end
 		if known.moonfire then nukes[#nukes + 1] = N.moonfire end
 		if known.wrath then
 			for _ = 1, known.moonfire and 3 or 1 do nukes[#nukes + 1] = N.wrath end
 		end
-		if #nukes > 0 then L[#L + 1] = { seq("[noform] ", "target/combat", nukes), 1 } end
+		if #nukes > 0 then
+			L[#L + 1] = { seq(open and "[noform,combat] " or "[noform] ", "target/combat", nukes), 1 }
+		end
 	end
 	local fight = fit(L)
 	local fightBite
