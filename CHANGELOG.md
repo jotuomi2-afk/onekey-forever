@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.45.2
+## 0.45.3
 
 From the owner's wish of 6.12.2026: for the low-level druid (no form yet)
 Moonfire is cast only after the mob has aggroed.
