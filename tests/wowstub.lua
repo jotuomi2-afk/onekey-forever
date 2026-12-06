@@ -302,7 +302,9 @@ C_UnitAuras = {
 	-- buffs in STUB.buffs, debuffs in STUB.debuffs: the filter decides
 	GetAuraDataBySpellName = function(unit, name, filter)
 		local from = filter == "HARMFUL" and (STUB.debuffs or {}) or STUB.buffs
-		if from[name] then return { name = name, expirationTime = 0 } end
+		-- STUB.buffLeft[name] = seconds: the buff ends then (0: no end)
+		local left = filter ~= "HARMFUL" and STUB.buffLeft and STUB.buffLeft[name]
+		if from[name] then return { name = name, expirationTime = left and (GetTime() + left) or 0 } end
 		return nil
 	end,
 	GetAuraDataByIndex = function() return nil end,

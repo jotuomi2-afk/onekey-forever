@@ -2794,6 +2794,52 @@ def main():
                 p.append("F does not put %s up: %r" % (name, main()))
             lua.execute('STUB.buffs["%s"] = true' % name)
             p += lua_list(tick(2, 0.25))
+        # the seal lasts 30 s: with 10 s left F puts it on again before the
+        # pull (it would run out in the fight), with 25 s left it does not
+        lua.execute('STUB.buffLeft = { ["Seal of Righteousness"] = 10 }')
+        p += lua_list(tick(2, 0.25))
+        # no enemy targeted (walking, looting): the key is not taken for it
+        if main() == "/cast [@player] Seal of Righteousness":
+            p.append("a seal with 10 s left takes the key with no enemy targeted: %r" % main())
+        lua.execute('STUB.targetName = "Wolf" STUB.targetLevel = 30 STUB.targetClass = "normal"')
+        p += lua_list(tick(2, 0.25))
+        if main() != "/cast [@player] Seal of Righteousness":
+            p.append("a seal with 10 s left is not put on again before the pull: %r" % main())
+        # a press that does not take: tried again after 20 s, not 5 minutes
+        p += lua_list(lua.eval("STUB.click")("OneKeyMain", True))
+        p += lua_list(tick(20, 0.25))
+        if main() == "/cast [@player] Seal of Righteousness":
+            p.append("a seal press that did not take is offered again at once: %r" % main())
+        p += lua_list(tick(80, 0.25))
+        if main() != "/cast [@player] Seal of Righteousness":
+            p.append("a seal press that did not take is not tried again after 20 s: %r" % main())
+        lua.execute('STUB.buffLeft = { ["Seal of Righteousness"] = 25 }')
+        p += lua_list(tick(2, 0.25))
+        if main() == "/cast [@player] Seal of Righteousness":
+            p.append("a seal with 25 s left is put on again: %r" % main())
+        # attacked first with the seal on: the usual chain
+        p += lua_list(fire("PLAYER_REGEN_DISABLED"))
+        if main() != f:
+            p.append("attacked first with the seal on, F is not the usual chain: %r" % main())
+        p += lua_list(fire("PLAYER_REGEN_ENABLED"))
+        # attacked first with no seal: Judgement needs one, so the seal first
+        lua.execute('STUB.buffs["Seal of Righteousness"] = nil STUB.buffLeft = nil')
+        p += lua_list(tick(2, 0.25))
+        p += lua_list(fire("PLAYER_REGEN_DISABLED"))
+        if not main().endswith("reset=target Seal of Righteousness, Judgement, Holy Strike, Judgement, Holy Strike"):
+            p.append("attacked first with no seal, F does not put the seal on first: %r" % main())
+        p += lua_list(fire("PLAYER_REGEN_ENABLED"))
+        # a long ride: the seal on when mounting runs out on the way, and a
+        # mob knocks you off and attacks first
+        lua.execute('STUB.buffs["Seal of Righteousness"] = true STUB.buffLeft = { ["Seal of Righteousness"] = 25 }')
+        p += lua_list(tick(2, 0.25))
+        lua.execute('STUB.mounted = true STUB.buffs["Seal of Righteousness"] = nil STUB.buffLeft = nil')
+        p += lua_list(tick(4, 0.25))
+        lua.execute('STUB.mounted = false')
+        p += lua_list(fire("PLAYER_REGEN_DISABLED"))
+        if not main().endswith("reset=target Seal of Righteousness, Judgement, Holy Strike, Judgement, Holy Strike"):
+            p.append("knocked off the mount with the seal run out, F does not put the seal on first: %r" % main())
+        p += lua_list(fire("PLAYER_REGEN_ENABLED"))
         lua, ns, errs, fire, tick = class_session("PALADIN", 2, 40)
         p += errs
         f = ns.OneKeyMacros.fight or ""

@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.46.3
+
+From the owner's note of 6.12.2026: F did not always put Seal of
+Righteousness up when it was not on.
+
+- Paladin: in Forever a seal lasts 30 s and Judgement no longer uses it
+  up, so it runs out with time. Before, F put it on before the pull only
+  when it was gone; a seal from the last fight ran out early in the next,
+  and in the fight it came back only after Judgement, Holy Strike,
+  Judgement, Holy Strike. Now F casts it again before the pull when less
+  than 20 s of it are left and an enemy is targeted (Seal of Command the
+  same). Between fights, with nothing targeted, the key stays free.
+- Paladin: a seal press that did not take (a global cooldown, the
+  stream's delay) is tried again after 20 s, twice, before the usual five
+  minutes.
+- Paladin: with no seal on when the fight starts (attacked first, knocked
+  off the mount after a long ride, or the seal press passed over), F's chain is now the seal first, then
+  Judgement, Holy Strike, Judgement, Holy Strike. Judgement unleashes a
+  seal; without one it failed and held the whole chain, so the fight was
+  white swings only.
+
 ## 0.46.2
 
 The PvP open question of 0.46.0, left to us by the owner on 6.12.2026.

@@ -377,8 +377,13 @@ C.PALADIN = {
 	-- The guides: a blessing, Retribution Aura (level 16) and a seal up;
 	-- Seal of Command once it is learned, Seal of Righteousness before.
 	-- In Forever Judgement no longer uses the seal up, so the seal is kept
-	-- up like a buff, out of combat.
-	buffs = { { "retaura", "devotion" }, { "might" }, { "soc", "seal" } },
+	-- up like a buff, out of combat. It lasts 30 s (theforeverera.com), so
+	-- before the pull F casts it again when less than 20 s are left: a
+	-- seal from the last fight would run out early in this one, and in the
+	-- fight it comes back only at the end of the sequence (owner, 6.12.2026:
+	-- F did not always put Righteousness up). A press that did not take
+	-- tries again after 20 s, not five minutes.
+	buffs = { { "retaura", "devotion" }, { "might" }, { "soc", "seal", refresh = 20 } },
 	pull = {},
 	fight = {
 		-- Judgement and Holy Strike, each when it is ready: in one sequence
@@ -386,6 +391,15 @@ C.PALADIN = {
 		-- rounds, for a long fight. A new target starts at Judgement.
 		{ "seq", { "judge", "strike", "judge", "strike", "soc" }, H, "target", need = "soc" },
 		{ "seq", { "judge", "strike", "judge", "strike", "seal" }, H, "target", without = "soc" },
+	},
+	-- The same with no seal on before the fight (or less than 20 s of it):
+	-- the seal first. Judgement unleashes a seal, so without one it would
+	-- fail and hold the sequence, Holy Strike and the seal behind it, for
+	-- the whole fight. Chosen out of combat, and when attacked first by the
+	-- last look before the fight.
+	fightBare = {
+		{ "seq", { "soc", "judge", "strike", "judge", "strike" }, H, "target", need = "soc" },
+		{ "seq", { "seal", "judge", "strike", "judge", "strike" }, H, "target", without = "soc" },
 	},
 	heal = { { "cast", "fol", "[@player]" }, { "cast", "hl", "[@player]" } },
 	cc = { { "cast", "hoj", H } },

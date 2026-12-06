@@ -16,7 +16,7 @@ if CLASS == "DRUID" then return end
 local CL = ns.CLASSES and ns.CLASSES[CLASS]
 local Logic = ns.Logic
 
-local VERSION = "0.46.2"
+local VERSION = "0.46.3"
 local PREFIX = "|cff7fd4ffOneKey|r "
 local LIMIT = 255
 local NAMES = { fight = "OneKeyMain", heal = "OneKeyHeal", cc = "OneKeyAlt", behind = "OneKeyCtrl",
@@ -61,6 +61,19 @@ local function isKnown(id, name)
 		return true
 	end
 	return false
+end
+
+-- seconds left on a buff of the player's, or nil when the client will not
+-- say (no such buff, a secret value, or a buff with no end)
+local function secondsLeft(name, now)
+	if not (name and C_UnitAuras and C_UnitAuras.GetAuraDataBySpellName) then return nil end
+	local ok, left = pcall(function()
+		local a = C_UnitAuras.GetAuraDataBySpellName("player", name, "HELPFUL")
+		local x = a and a.expirationTime
+		if x == nil or secret(x) or type(x) ~= "number" or x <= 0 then return nil end
+		return x - now
+	end)
+	if ok then return left end
 end
 
 local function hasBuff(name)
@@ -313,6 +326,16 @@ local function rebuild()
 	openerN = nil
 	-- the fight macro when nothing was chosen (attacked first): no opener
 	macros.fight = fightBy[0]
+	-- the fight without a buff it needs (paladin: no seal, and Judgement
+	-- needs one): the class's other list, which puts the buff on first
+	macros.fightBare = nil
+	if CL.fightBare then
+		local bare = {}
+		for _, e in ipairs(CL.pull or {}) do bare[#bare + 1] = e end
+		for _, e in ipairs(CL.fightBare) do bare[#bare + 1] = e end
+		local t = build(bare, head)
+		if t:find("/castsequence", 1, true) then macros.fightBare = t end
+	end
 	-- a pull from stealth: the class's own chain (the rogue's stun lock)
 	macros.fightStealth = nil
 	if CL.stealthFight and (not CL.stealthNeed or known[CL.stealthNeed]) then
@@ -400,7 +423,8 @@ local cooldownLeft
 
 local onKey, pressedOffer -- the offer on the fight key now; the one its last press met
 
-local function mayTry(tag, now)
+local fails = {} -- presses on an offer that did not take, by tag
+local function mayTry(tag, now, rest)
 	local t = tries[tag]
 	if t and t.skip and now >= t.skip then t = nil end
 	if not t then t = { offered = now } tries[tag] = t end
@@ -408,21 +432,61 @@ local function mayTry(tag, now)
 	if not t.pressed and pressedOffer == tag and fightPress > t.offered then t.pressed = fightPress end
 	-- given up: not again for five minutes (a buff someone else's stronger
 	-- one keeps off would otherwise cost two seconds after every fight)
-	if t.pressed and now - t.pressed > 2 then t.skip = now + 300 return false end
+	-- rest: a shorter wait for what the fight needs back soon (the seal),
+	-- twice; a buff that never shows (another name) then waits as the rest
+	if t.pressed and now - t.pressed > 2 then
+		fails[tag] = (fails[tag] or 0) + 1
+		t.skip = now + ((rest and fails[tag] <= 2) and rest or 300)
+		return false
+	end
 	return true
 end
 
 -- buffs the class keeps up; the first learned of each group
-local function missingBuff(now)
+local function missingBuff(now, pull)
 	for _, group in ipairs(CL.buffs or {}) do
 		for _, k in ipairs(group) do
 			if known[k] then
-				if hasBuff(N[k]) then tries["buff:" .. k] = nil
-				elseif castable(N[k]) and mayTry("buff:" .. k, now) then return k end
+				-- refresh: a buff that runs out soon is put on again before
+				-- the pull, so it lasts the fight (paladin: the seal)
+				-- only with an enemy targeted: between fights (walking,
+				-- looting) the key is not taken every 10 s for the seal
+				local left = pull and group.refresh and secondsLeft(N[k], now)
+				local short = left and left < group.refresh
+				if hasBuff(N[k]) and not short then
+					tries["buff:" .. k], fails["buff:" .. k] = nil, nil
+				elseif castable(N[k]) and mayTry("buff:" .. k, now, group.refresh) then return k end
 				break
 			end
 		end
 	end
+end
+
+-- When the buff the fight needs (a group with refresh: the paladin's seal)
+-- runs out: 0 with none on, math.huge with no end. Read out of combat only
+-- (auras are secret in a fight), on every look, mounted or dead too; the
+-- start of a fight compares it with the clock (attacked first after a long
+-- ride: the seal ran out on the way).
+local bareUntil, bareRefresh = math.huge, 0
+local function readBare(now)
+	bareUntil, bareRefresh = math.huge, 0
+	if not CL or not CL.fightBare then return end
+	for _, group in ipairs(CL.buffs or {}) do
+		if group.refresh then
+			for _, k in ipairs(group) do
+				if known[k] then
+					bareRefresh = group.refresh
+					if not hasBuff(N[k]) then bareUntil = 0 return end
+					local left = secondsLeft(N[k], now)
+					if left ~= nil then bareUntil = now + left end
+					return
+				end
+			end
+		end
+	end
+end
+local function bareAt(now)
+	return now > bareUntil - bareRefresh
 end
 
 -- the weapon imbue (shaman): the first learned of the list, when the main
@@ -556,6 +620,7 @@ end
 
 local function decide()
 	local key = db.key or "F"
+	readBare(GetTime())
 	if UnitIsDeadOrGhost("player") then return "", tr("dead") end
 	if IsMounted and IsMounted() then return "", tr("mounted") end
 	local tk = targetKind()
@@ -569,7 +634,7 @@ local function decide()
 		end
 	end
 	local now = GetTime()
-	local b = missingBuff(now)
+	local b = missingBuff(now, tk == "hostile")
 	if b then return "/cast [@player] " .. N[b], tr("buff", key, N[b]), "buff:" .. b end
 	b = missingImbue(now)
 	if b then return "/cast " .. N[b], tr("buff", key, N[b]), "imbue" end
@@ -600,6 +665,7 @@ local function decide()
 			for _, e in ipairs(CL.fight or {}) do if e[1] == "opener" then O = e end end
 			return fightBy[n], tr("fight", key) .. (" (%dx %s)"):format(n, N[O[2]])
 		end
+		if macros.fightBare and bareAt(now) then return macros.fightBare, tr("fight", key) end
 		return macros.fight, tr("fight", key)
 	end
 	-- No enemy: the press only picks one. The next update checks its level
@@ -1236,13 +1302,17 @@ local function enterCombat()
 		-- anything else on the key (a buff, the target line) gives way
 		local chosen = false
 		for _, t in pairs(fightBy) do if t == current.text then chosen = true end end
+		if macros.fightBare and current.text == macros.fightBare then chosen = true end
 		-- the stun lock put on the key in stealth stays, if F opened the
 		-- fight (Cheap Shot); attacked first, or opened with Ctrl+F, the
 		-- usual chain (Kidney Shot at one point would waste its cooldown)
 		if current.text and current.text == macros.fightStealth and GetTime() - fightPress <= 1.5 then chosen = true end
 		if not chosen then
-			current.text = macros.fight
-			buttons.fight:SetAttribute("macrotext", macros.fight or "")
+			-- attacked first: with the seal gone before the fight (the
+			-- last look out of combat), the chain that puts it on first
+			local t = macros.fightBare and bareAt(GetTime()) and macros.fightBare or macros.fight
+			current.text = t
+			buttons.fight:SetAttribute("macrotext", t or "")
 		end
 	end
 	if hud then hud.text:SetText(tr("cFight", db.key or "F")) end
