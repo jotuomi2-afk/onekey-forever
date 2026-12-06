@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.46.2
+
+The PvP open question of 0.46.0, left to us by the owner on 6.12.2026.
+
+- Druid, PvP: the sequence after Pounce (Rake, Claws, Rip, the Bite, and
+  Faerie Fire first against rogues and druids) now waits until you are out
+  of stealth. Before, with too little energy for Pounce (50; Rake costs 40)
+  a press in stealth could Rake or Faerie Fire and break your own stealth
+  with no stun. Now a press in stealth is Pounce only; Pounce breaks
+  stealth, and the next press starts the sequence.
+
 ## 0.46.1
 
 From the owner's note of 6.12.2026: the druid that has no form yet never put

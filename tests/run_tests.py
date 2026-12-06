@@ -978,6 +978,8 @@ def main():
         for lvl in (36, 45, 60):
             o = druid_macros(lua, nsl, lvl, "cat")
             v = str(o.pvp or "")
+            if "[form:3,nostealth] reset=target/combat" not in v or "[form:3,nostealth] reset=target/combat" not in str(o.pvpStealth or ""):
+                p.append("level %d: the PvP sequence can fire out of our own stealth (no [nostealth]): %r" % (lvl, v))
             if "[form:3,stealth] Pounce" not in v or "reset=target/combat Rake" not in v or "Faerie Fire" in v or "Ferocious Bite" not in v or len(v) > 255:
                 p.append("level %d: the PvP macro is wrong (Pounce from stealth, no Faerie Fire, the Bite, 255): %r" % (lvl, v))
             w = str(o.pvpStealth or "")

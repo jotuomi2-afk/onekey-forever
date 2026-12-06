@@ -164,6 +164,7 @@ point to several tests; names are matched on their beginning.
 | REQ-73 | A druid who has not learned a form opens with Wrath from range; Moonfire comes only in combat (once the mob has aggroed), then Wrath | macro: a druid with no form opens with Wrath |
 | REQ-74 | A cat druid with Pounce who targets another player before the fight gets a PvP macro on F: Pounce from stealth, no Faerie Fire, Rake, Claws, Rip, the Bite, within 255 characters; before Pounce the plan B text; the log notes the fight with "p"; against a rogue or druid Faerie Fire comes first after Pounce ("s"); an ordinary mob gets the usual plan again | druid: the usual sequence and the one with more combo points take turns |
 | REQ-75 | A druid with no form who knows Rejuvenation casts it on herself first once in combat (in the sequence with auto self cast, else its own @player line), and not with `/okd prehot off` | macro: a druid with no form opens with Wrath |
+| REQ-76 | The druid's PvP sequence (after Pounce) carries `[nostealth]`, so with too little energy for Pounce no Rake or Faerie Fire breaks our own stealth; a press in stealth is Pounce only | druid: the usual sequence and the one with more combo points take turns |
 
 ## 6. Threat model (STRIDE)
 

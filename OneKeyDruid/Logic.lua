@@ -578,6 +578,15 @@ function Logic.BuildMacros(known, N, forms, mode, cfg, items)
 		-- reset=target/combat: against a player the same target can start a
 		-- new fight (a vanish, a duel again) and the sequence starts over
 		local pvpLine = biteLine:gsub("reset=target ", "reset=target/combat ", 1)
+		-- [nostealth] (owner left it to us, 6.12.2026): with too little
+		-- energy for Pounce (50; Rake 40) the sequence would Rake or Faerie
+		-- Fire out of our own stealth. Now a press in stealth is Pounce only;
+		-- Pounce breaks stealth and the next press starts the sequence.
+		local formCond = ("[form:%d]"):format(F)
+		local at = pvpLine:find(formCond, 1, true)
+		if at then
+			pvpLine = pvpLine:sub(1, at - 1) .. ("[form:%d,nostealth]"):format(F) .. pvpLine:sub(at + #formCond)
+		end
 		local v = {
 			{ TARGET, 1 },
 			{ "/cast [noform,harm,nodead] " .. formName, 2 },
@@ -587,6 +596,7 @@ function Logic.BuildMacros(known, N, forms, mode, cfg, items)
 		local text = fit(v)
 		local function whole(t)
 			return t:find(N.pounce, 1, true) and t:find(N.fb, 1, true) and t:find("/castsequence", 1, true)
+				and t:find(",nostealth]", 1, true)
 				and #t <= Logic.MACRO_LIMIT
 		end
 		if whole(text) then out.pvp = text end

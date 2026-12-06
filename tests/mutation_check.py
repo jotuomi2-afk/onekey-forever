@@ -24,6 +24,8 @@ MUTANTS = [
      '\t\t\tv[4] = { biteLine, 1 }\n', "druid: the usual sequence and the one with more combo points take turns", "against stealth classes is wrong"),
     ("druid: a player as the target gets the ordinary plan", "Core.lua", "\tlocal okP, player = pcall(function()\n",
      '\t\tif true then return false end\n', "druid: the usual sequence and the one with more combo points take turns", "does not get the PvP plan"),
+    ("druid: the PvP sequence fires out of our own stealth", "Logic.lua", "\t\tlocal at = pvpLine:find(formCond, 1, true)\n",
+     '\t\tat = nil\n', "druid: the usual sequence and the one with more combo points take turns", "no [nostealth]"),
     ("druid: the PvP macro has no Pounce", "Logic.lua", "\t\tlocal text = fit(v)\n",
      '\t\ttext = text:gsub("Pounce", "")\n', "druid: the usual sequence and the one with more combo points take turns", "the PvP macro is wrong"),
     ("druid: the low-level opener is lost (Moonfire first again)", "Logic.lua", "\t\tlocal open = cfg.pull and known.wrath and (known.moonfire or wantHot)\n",
