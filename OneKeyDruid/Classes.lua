@@ -383,7 +383,18 @@ C.PALADIN = {
 	-- fight it comes back only at the end of the sequence (owner, 6.12.2026:
 	-- F did not always put Righteousness up). A press that did not take
 	-- tries again after 20 s, not five minutes.
-	buffs = { { "retaura", "devotion" }, { "might" }, { "soc", "seal", refresh = 20 } },
+	-- From level 6 to Seal of Command (Icy Veins, Mobalytics, Forever
+	-- leveling): Seal of the Crusader before the pull, Judgement on it (the
+	-- Judgement of the Crusader debuff: more Holy damage taken, 40 s in
+	-- Forever), then Seal of Righteousness for the fight. Holy Strike, the
+	-- seal's hits and the next Judgements are Holy damage. It was never
+	-- cast before 0.46.5 (owner, 7.12.2026). /okd crusader off skips it
+	-- (a seal less a fight, for the mana).
+	-- onTarget: Seal of the Crusader only with an enemy targeted, not
+	-- between fights (it is gone after every fight by design); the other
+	-- seals are kept up as before
+	buffs = { { "retaura", "devotion" }, { "might" }, { "soc", "sotc", "seal", refresh = 20, onTarget = "sotc" } },
+	optional = { crusader = "sotc" },
 	pull = {},
 	fight = {
 		-- Judgement and Holy Strike, each when it is ready: in one sequence
@@ -392,7 +403,15 @@ C.PALADIN = {
 		-- once: before Judgement is learned (levels 1-3) the seal alone is
 		-- cast once a target, not on every press (log of 6.12.2026)
 		{ "seq", { "judge", "strike", "judge", "strike", "soc" }, H, "target", need = "soc", once = true },
-		{ "seq", { "judge", "strike", "judge", "strike", "seal" }, H, "target", without = "soc", once = true },
+		-- Crusader on: Judgement (of the Crusader) and Righteousness once a
+		-- fight, their own line (a new target does not cast the seal again);
+		-- then Holy Strike and Judgement, Righteousness again before the
+		-- second Judgement (about every 25 s of its 30 s, and for an add
+		-- that lives two Holy Strikes, so a pull of several mobs does not
+		-- run out of it: Judgement with no seal would hold the chain)
+		{ "seq", { "judge", "seal" }, H, "combat", stop = true, need = "sotc", without = "soc" },
+		{ "seq", { "strike", "judge", "strike", "seal", "judge" }, H, "target", need = "sotc", without = "soc" },
+		{ "seq", { "judge", "strike", "judge", "strike", "seal" }, H, "target", without = { "soc", "sotc" }, once = true },
 	},
 	-- The same with no seal on before the fight (or less than 20 s of it):
 	-- the seal first. Judgement unleashes a seal, so without one it would
@@ -402,11 +421,22 @@ C.PALADIN = {
 	-- The seal is its own line, once a fight: with the next mob of a pull
 	-- (a new target restarts the chain) it is still on (log of 6.12.2026:
 	-- the seal again on every add). The chain keeps it in a long fight.
+	-- With Crusader on, attacked first: Righteousness first (no room for
+	-- the Crusader and Judgement in the same 255 characters).
 	fightBare = {
 		{ "seq", { "soc" }, H, "combat", stop = true, need = "soc" },
 		{ "seq", { "seal" }, H, "combat", stop = true, without = "soc" },
 		{ "seq", { "judge", "strike", "judge", "strike", "soc" }, H, "target", need = "soc", once = true },
-		{ "seq", { "judge", "strike", "judge", "strike", "seal" }, H, "target", without = "soc", once = true },
+		{ "seq", { "strike", "judge", "strike", "seal", "judge" }, H, "target", need = "sotc", without = "soc" },
+		{ "seq", { "judge", "strike", "judge", "strike", "seal" }, H, "target", without = { "soc", "sotc" }, once = true },
+	},
+	-- the same for the fight macro with the Crusader on: a long locale
+	-- (German) leaves no room for the once-a-fight line, and the chain
+	-- would reach Righteousness only at its fourth step; then one chain
+	-- with Righteousness at its second (again for every add)
+	fightLine = { "reset=combat ", need = "sotc" },
+	fightShort = {
+		{ "seq", { "judge", "seal", "strike", "judge", "strike" }, H, "target", need = "sotc", without = "soc" },
 	},
 	-- the seal line must be there (see rebuild); if a long locale leaves no
 	-- room, the chain with the seal first in it (0.46.3)

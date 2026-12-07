@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.46.5
+
+From the owner's note of 7.12.2026: the paladin never cast Seal of the
+Crusader. It was in the spell list but in no rotation.
+
+- Paladin, from level 6 until Seal of Command (as the Forever leveling
+  guides of Icy Veins and Mobalytics play it): before the pull F puts Seal
+  of the Crusader on; the fight opens with Judgement on it (Judgement of
+  the Crusader: the target takes more Holy damage, 40 s in Forever) and
+  Seal of Righteousness, once a fight (not again for every add), then
+  Holy Strike and Judgement, Righteousness again before the second
+  Judgement of each target (about every 25 s).
+- Attacked first without the Crusader seal: Righteousness once, then the
+  same chain (the Crusader line does not fit in the 255 characters).
+- Seal of the Crusader is offered only with an enemy targeted, so with
+  it on no seal is put up between fights; Seal of Command (and
+  Righteousness with the Crusader off) is kept up as before.
+- In a long client language (German) the fight macro falls back to one
+  chain with Righteousness second, if the once-a-fight line does not fit.
+- `/okd crusader off` keeps the Righteousness-only rotation (a seal less
+  each fight, for the mana); `/okd crusader on` brings it back.
+- With Seal of Command learned, Command alone as before.
+
 ## 0.46.4
 
 From the paladin's log of 6.12.2026 (0.46.3, 51 fights): the seal holds

@@ -2781,7 +2781,8 @@ def main():
     @S.test("paladin: aura, blessing and seal are kept up out of combat; F is Judgement and Holy Strike in one sequence")
     def _():
         p = []
-        lua, ns, errs, fire, tick = class_session("PALADIN", 2, 30, drop=("Seal of Command",))
+        # no Seal of the Crusader (levels 1-5, or /okd crusader off): Righteousness
+        lua, ns, errs, fire, tick = class_session("PALADIN", 2, 30, drop=("Seal of Command", "Seal of the Crusader"))
         p += errs
         main = lambda: macro_attrs(lua).get("OneKeyMain:macrotext", "")
         f = ns.OneKeyMacros.fight or ""
@@ -2848,7 +2849,7 @@ def main():
         if not f.endswith("Holy Strike, Seal of Command"):
             p.append("with Seal of Command learned it is not the seal: %r" % f)
         # level 4: no Holy Strike yet
-        lua, ns, errs, fire, tick = class_session("PALADIN", 2, 4, drop=("Seal of Command", "Holy Strike", "Retribution Aura"))
+        lua, ns, errs, fire, tick = class_session("PALADIN", 2, 4, drop=("Seal of Command", "Holy Strike", "Retribution Aura", "Seal of the Crusader"))
         p += errs
         f = ns.OneKeyMacros.fight or ""
         if not f.endswith("reset=target Judgement, Judgement, Seal of Righteousness"):
@@ -2856,7 +2857,7 @@ def main():
         # a long locale: no room for the seal line, so the chain with the
         # seal first; never a chain that starts at Judgement with no seal
         probe, _ = load_addon(new_lua(), ["Classes.lua"])
-        sp = {v[1]: v[2] for v in probe.CLASSES["PALADIN"].spells.values() if v[2] != "Seal of Command"}
+        sp = {v[1]: v[2] for v in probe.CLASSES["PALADIN"].spells.values() if v[2] not in ("Seal of Command", "Seal of the Crusader")}
         seal = "Siegel der Rechtschaffenheit des Lichts Rang"
         sp[21084], sp[20271] = seal, "Richturteil des Lichts"
         lua = new_lua()
@@ -2871,11 +2872,103 @@ def main():
         if len(b) > 255 or seal not in b or not ("reset=combat " + seal) in b and ("reset=target " + seal + ", Richturteil") not in b:
             p.append("long locale: the no-seal chain lost its seal or is too long: %r" % b)
         # levels 1-3: the seal alone, once a target (not on every press)
-        lua, ns, errs, fire, tick = class_session("PALADIN", 2, 2, drop=("Seal of Command", "Holy Strike", "Retribution Aura", "Judgement"))
+        lua, ns, errs, fire, tick = class_session("PALADIN", 2, 2, drop=("Seal of Command", "Holy Strike", "Retribution Aura", "Judgement", "Seal of the Crusader"))
         p += errs
         f = ns.OneKeyMacros.fight or ""
         if not f.endswith("reset=target Seal of Righteousness, null"):
             p.append("level 2: the seal is not cast once a target: %r" % f)
+        return p
+
+    @S.test("paladin: Seal of the Crusader before the pull, Judgement on it, then Righteousness; /okd crusader off skips it")
+    def _():
+        p = []
+        lua, ns, errs, fire, tick = class_session("PALADIN", 2, 12, drop=("Seal of Command",),
+                                                  setup='STUB.buffs = { ["Retribution Aura"] = true, ["Blessing of Might"] = true }')
+        p += errs
+        main = lambda: macro_attrs(lua).get("OneKeyMain:macrotext", "")
+        M = ns.OneKeyMacros
+        f = M.fight or ""
+        lines = f.split("\n")
+        # Judgement (of the Crusader) and Righteousness once a fight (an add
+        # does not cast the seal again), then Holy Strike and Judgement with
+        # Righteousness every two rounds (it lasts 30 s)
+        if len(lines) < 2 or not lines[-2].endswith("reset=combat Judgement, Seal of Righteousness, null") \
+                or not lines[-1].endswith("reset=target Holy Strike, Judgement, Holy Strike, Seal of Righteousness, Judgement") \
+                or "Crusader" in f:
+            p.append("F is not Judgement (of the Crusader), Righteousness, then Holy Strike and Judgement: %r" % f)
+        if len(f) > MACRO_LIMIT:
+            p.append("F: %d chars" % len(f))
+        # between fights the Crusader seal (gone after every fight) does not take the key
+        if "Crusader" in main():
+            p.append("Seal of the Crusader takes the key with no enemy targeted: %r" % main())
+        lua.execute('STUB.targetName = "Wolf" STUB.targetLevel = 12 STUB.targetClass = "normal"')
+        p += lua_list(tick(2, 0.25))
+        if main() != "/cast [@player] Seal of the Crusader":
+            p.append("before the pull F is not Seal of the Crusader: %r" % main())
+        lua.execute('STUB.buffs["Seal of the Crusader"] = true')
+        p += lua_list(tick(2, 0.25))
+        if main() != f:
+            p.append("with the Crusader seal on F is not the chain: %r" % main())
+        # after a fight Righteousness is on, the Crusader seal is not: a mob
+        # that attacks first gets Righteousness once (no room for the
+        # Crusader line too), then the chain
+        lua.execute('STUB.buffs["Seal of the Crusader"] = nil STUB.buffs["Seal of Righteousness"] = true')
+        p += lua_list(tick(2, 0.25))
+        p += lua_list(fire("PLAYER_REGEN_DISABLED"))
+        bare = main().split("\n")
+        if len(bare) < 2 or not bare[-2].endswith("reset=combat Seal of Righteousness, null") \
+                or not bare[-1].endswith("reset=target Holy Strike, Judgement, Holy Strike, Seal of Righteousness, Judgement"):
+            p.append("attacked first, F does not put the seal on once, then the chain: %r" % main())
+        if len(main()) > MACRO_LIMIT:
+            p.append("the no-seal F: %d chars" % len(main()))
+        p += lua_list(fire("PLAYER_REGEN_ENABLED"))
+        # /okd crusader off: Righteousness only, as before 0.46.5
+        e = lua.eval("STUB.slash")("crusader off")
+        p += lua_list(tick(2, 0.25))
+        f = ns.OneKeyMacros.fight or ""
+        if e or not f.endswith("reset=target Judgement, Holy Strike, Judgement, Holy Strike, Seal of Righteousness"):
+            p.append("crusader off: F is not the Righteousness chain: %r %r" % (e, f))
+        lua.execute('STUB.buffs["Seal of Righteousness"] = nil')
+        p += lua_list(tick(2, 0.25))
+        if main() != "/cast [@player] Seal of Righteousness":
+            p.append("crusader off: the seal before the pull is not Righteousness: %r" % main())
+        lua.eval("STUB.slash")("crusader on")
+        p += lua_list(tick(2, 0.25))
+        if "Crusader" not in main():
+            p.append("crusader on: the Crusader seal does not come back: %r" % main())
+        # Seal of Command learned: the Crusader seal is not used
+        lua, ns, errs, fire, tick = class_session("PALADIN", 2, 40)
+        p += errs
+        f = ns.OneKeyMacros.fight or ""
+        if "Crusader" in f or "Righteousness" in f or not f.endswith("Holy Strike, Seal of Command"):
+            p.append("with Seal of Command one seal only: %r" % f)
+        # a long locale: the no-seal F stays whole or falls back to the short chain
+        probe, _ = load_addon(new_lua(), ["Classes.lua"])
+        sp = {v[1]: v[2] for v in probe.CLASSES["PALADIN"].spells.values() if v[2] != "Seal of Command"}
+        sp[21082], sp[21084], sp[20271] = "Siegel des Kreuzfahrers Rang", "Siegel der Rechtschaffenheit Rang", "Richturteil des Lichts"
+        lua = new_lua()
+        set_class(lua, "PALADIN", 2, 30, sp)
+        lua.execute("STUB.buffs = {}")
+        ns, errs = load_addon(lua)
+        p += errs
+        for ev in ("ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD"):
+            p += lua_list(lua.eval("STUB.fire")(ev, "OneKeyDruid"))
+        p += lua_list(lua.eval("STUB.tick")(4, 0.25))
+        for name in ("fight", "fightBare"):
+            t = str(ns.OneKeyMacros[name] or "")
+            if len(t) > MACRO_LIMIT or "Siegel der Rechtschaffenheit Rang" not in t:
+                p.append("long locale %s: %d chars %r" % (name, len(t), t))
+        # the once-a-fight line or the short chain with the seal second, never
+        # a chain that reaches Righteousness only at its fourth step
+        t = str(ns.OneKeyMacros.fight or "")
+        if "reset=combat " not in t and "reset=target Richturteil des Lichts, Siegel der Rechtschaffenheit Rang, " not in t:
+            p.append("long locale: the fight lost the once-a-fight seal line with no short chain: %r" % t)
+        # Seal of Command between fights: kept up as before (no enemy targeted)
+        lua, ns, errs, fire, tick = class_session("PALADIN", 2, 40,
+                                                  setup='STUB.buffs = { ["Retribution Aura"] = true, ["Blessing of Might"] = true }')
+        p += errs
+        if macro_attrs(lua).get("OneKeyMain:macrotext", "") != "/cast [@player] Seal of Command":
+            p.append("Seal of Command is not kept up between fights: %r" % macro_attrs(lua).get("OneKeyMain:macrotext", ""))
         return p
 
     @S.test("shaman: the weapon imbue out of combat (Windfury over Rockbiter); F is Flame Shock, Stormstrike, Earth Shock")

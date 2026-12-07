@@ -55,7 +55,8 @@ arrow point the way.
 
 `/okd` lists them all. The most used: `bind KEY`, `status`, `quests`, `go`,
 `skip`, `where`, `mode cat|bear|auto`, `brave on|off`, `prowl on|off`,
-`alarm on|off`, `herbs on|off`, `log on|off|clear`, `lang en|fi` (English by default).
+`alarm on|off`, `herbs on|off`, `crusader on|off` (paladin), `log on|off|clear`,
+`lang en|fi` (English by default).
 
 ## Feedback and bugs
 

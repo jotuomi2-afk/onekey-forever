@@ -16,6 +16,17 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # (name, file, anchor, text inserted after the anchor, test to run, text the failure must contain)
 MUTANTS = [
+    ("paladin: onTarget keeps every seal of the group off between fights", "OneKey.lua", "\t\t\t-- the Crusader)\n",
+     '\t\t\tif known[k] and group.onTarget and not pull then break end\n', "Seal of the Crusader before the pull", "Seal of Command is not kept up between fights"),
+    ("paladin: a long locale drops the once-a-fight seal line from the fight", "OneKey.lua", "\tlocal FL = CL.fightLine\n",
+     '\tFL = nil\n', "Seal of the Crusader before the pull", "lost the once-a-fight seal line"),
+    ("paladin: the Crusader seal takes the key between fights", "OneKey.lua", "\t\t\t-- the Crusader)\n",
+     '\t\t\tpull = true\n', "Seal of the Crusader before the pull", "with no enemy targeted"),
+    ("paladin: /okd crusader off does nothing", "OneKey.lua", "\tfor opt, k in pairs(CL.optional or {}) do\n",
+     '\t\tif true then break end\n', "Seal of the Crusader before the pull", "crusader off: F is not the Righteousness chain"),
+    ("paladin: a line's without list is read as its first spell only", "OneKey.lua", "\tif e.without then\n",
+     '\t\tif type(e.without) == "table" then return line({ e[1], e[2], e[3], e[4], once = e.once, stop = e.stop, need = e.need, without = e.without[1] }) end\n',
+     "Seal of the Crusader before the pull", "F is not Judgement (of the Crusader)"),
     ("druid: Rejuvenation is cast with proven low mana", "Logic.lua", "\t\tlocal wantHot = cfg.prehot and known.rejuv and manaOk\n",
      '\t\twantHot = cfg.prehot and known.rejuv\n', "a druid with no form opens with Wrath", "Rejuvenation with too little mana"),
     ("druid: the low-level druid gets no Rejuvenation on the pull", "Logic.lua", "\t\tlocal hot = wantHot and (open or not items.selfcast)\n",

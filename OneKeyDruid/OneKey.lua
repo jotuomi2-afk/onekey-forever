@@ -16,7 +16,7 @@ if CLASS == "DRUID" then return end
 local CL = ns.CLASSES and ns.CLASSES[CLASS]
 local Logic = ns.Logic
 
-local VERSION = "0.46.4"
+local VERSION = "0.46.5"
 local PREFIX = "|cff7fd4ffOneKey|r "
 local LIMIT = 255
 local NAMES = { fight = "OneKeyMain", heal = "OneKeyHeal", cc = "OneKeyAlt", behind = "OneKeyCtrl",
@@ -131,6 +131,11 @@ local function readSpells()
 		local name = spellName(s[1]) or s[2]
 		N[key], known[key] = name, isKnown(s[1], name) or nil
 	end
+	-- spells the player turned off (/okd crusader off: the paladin's Seal
+	-- of the Crusader)
+	for opt, k in pairs(CL.optional or {}) do
+		if db and db[opt] == false then known[k] = nil end
+	end
 	-- a name for "one of these is learned" (warrior: a strike talent)
 	for name, list in pairs(CL.either or {}) do
 		known[name] = nil
@@ -221,7 +226,11 @@ local function line(e)
 	-- need / without: the line only when a spell is (not) known, for
 	-- chains that change shape as the class learns spells
 	if e.need and not known[e.need] then return nil end
-	if e.without and known[e.without] then return nil end
+	if e.without then
+		for _, k in ipairs(type(e.without) == "table" and e.without or { e.without }) do
+			if known[k] then return nil end
+		end
+	end
 	local kind = e[1]
 	if e.below or e.from then
 		local lvl = UnitLevel("player")
@@ -326,6 +335,16 @@ local function rebuild()
 	openerN = nil
 	-- the fight macro when nothing was chosen (attacked first): no opener
 	macros.fight = fightBy[0]
+	-- only whole: a line the fight needs (the paladin's once-a-fight seal)
+	-- pushed out by a long locale: the class's short chain instead
+	local FL = CL.fightLine
+	if FL and CL.fightShort and (not FL.need or known[FL.need]) and not macros.fight:find(FL[1], 1, true) then
+		local short = {}
+		for _, e in ipairs(CL.pull or {}) do short[#short + 1] = e end
+		for _, e in ipairs(CL.fightShort) do short[#short + 1] = e end
+		local t = build(short, head)
+		if t:find("/castsequence", 1, true) then macros.fight, fightBy[0] = t, t end
+	end
 	-- the fight without a buff it needs (paladin: no seal, and Judgement
 	-- needs one): the class's other list, which puts the buff on first
 	macros.fightBare = nil
@@ -455,6 +474,9 @@ end
 local function missingBuff(now, pull)
 	for _, group in ipairs(CL.buffs or {}) do
 		for _, k in ipairs(group) do
+			-- onTarget: this one only before a pull (the paladin's Seal of
+			-- the Crusader)
+			if known[k] and group.onTarget == k and not pull then break end
 			if known[k] then
 				-- refresh: a buff that runs out soon is put on again before
 				-- the pull, so it lasts the fight (paladin: the seal)
@@ -1559,6 +1581,11 @@ SlashCmdList.ONEKEYDRUID = function(msg)
 		else say("opener 0-3 — how many times the opening spell is cast before the filler; auto — by the distance to the target.") return end
 		dirty = true
 		say("opener: " .. (db.opener and tostring(db.opener) or "auto") .. ".")
+	elseif cmd == "crusader" and (rest == "on" or rest == "off") then
+		if locked() then say("not in combat.") return end
+		db.crusader = rest == "on"
+		dirty = true
+		say("Seal of the Crusader before the pull (paladin): " .. rest .. ".")
 	elseif cmd == "behind" and (rest == "on" or rest == "off") then
 		db.behind = rest == "on"
 		say("the go-behind text after Gouge and the stuns: " .. rest .. ".")
@@ -1601,7 +1628,7 @@ SlashCmdList.ONEKEYDRUID = function(msg)
 		end
 	else
 		say(VERSION .. " — " .. CLASS:lower())
-		print("  bind KEY · sos KEY|off · lang en|fi · brave on|off · alarm on|off · herbs on|off · cone on|off · opener 0-3|auto")
+		print("  bind KEY · sos KEY|off · lang en|fi · brave on|off · alarm on|off · herbs on|off · cone on|off · opener 0-3|auto · crusader on|off")
 		print("  solo [print|button] · quests · go · skip [clear] · where · status · ranks [on|off] · log on|off|clear")
 	end
 end
