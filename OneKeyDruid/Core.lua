@@ -16,7 +16,7 @@ local Logic = ns.Logic
 local _, CLASS = UnitClass("player")
 if CLASS ~= "DRUID" then return end
 
-local VERSION = "0.46.5"
+local VERSION = "0.46.6"
 local BUTTON = "OneKeyDruidButton"
 -- The buttons of the modifier keys.
 local NAMES = { heal = "OneKeyDruidHeal", cc = "OneKeyDruidStop", behind = "OneKeyDruidBehind",
@@ -513,6 +513,21 @@ local function fightText()
 	-- owner missed Faerie Fire in every other fight (3.12.): plan A, with
 	-- Faerie Fire, is the default again. /okd finisher test takes turns.
 	local mode = db and db.finisher or "rip"
+	-- A bear and an ordinary mob two or more levels under it: no
+	-- Rejuvenation before the form (Logic.lua, fightEasy). "e" on the
+	-- fight line of the log.
+	if macros.fightEasy then
+		local okE, easy = pcall(function()
+			if targetKind() ~= "hostile" then return false end
+			local lvl, mine = UnitLevel("target"), UnitLevel("player")
+			local class = UnitClassification and UnitClassification("target")
+			local player = UnitIsPlayer and UnitIsPlayer("target")
+			if secret(lvl) or secret(mine) or secret(class) or secret(player) then return false end
+			if type(lvl) ~= "number" or type(mine) ~= "number" or player then return false end
+			return lvl > 0 and mine - lvl >= 2 and (class == "normal" or class == nil)
+		end)
+		if okE and easy then return macros.fightEasy, "e" end
+	end
 	if not macros.fightBite and not macros.pvp then return macros.fight, "" end
 	-- Another player as the target (6.12.2026): the PvP text (Pounce out of
 	-- stealth, no Faerie Fire, more combo points; plan B before Pounce). The macro
@@ -2050,6 +2065,7 @@ local function status()
 		say(("fight, plan B, more combo points (%d of 255; /okd finisher %s):\n%s"):format(#macros.fightBite, tostring(db.finisher or "rip"), macros.fightBite))
 	end
 	if macros.nuke then say("weak targets:\n" .. macros.nuke) end
+	if macros.fightEasy then say("mobs 2+ levels under you:\n" .. macros.fightEasy) end
 	say("on the key now:\n" .. tostring(button:GetAttribute("macrotext")))
 	if macros.heal then say("Shift:\n" .. macros.heal) end
 	if macros.cc then say("Alt:\n" .. macros.cc) end
@@ -2310,7 +2326,8 @@ logger:SetScript("OnEvent", function(_, event, a1, a2, a3)
 		lg.cp = nil
 		local name, lvl, class = targetInfo()
 		if name then lg.lastName, lg.lastLevel = name, lvl end
-		logEvent("C+", name, lvl, class, formNow(), (select(2, fightText())))
+		-- "n": the spells-only macro for a weak mob was on the key
+		logEvent("C+", name, lvl, class, formNow(), current.what == "nuke" and "n" or (select(2, fightText())))
 	elseif event == "PLAYER_REGEN_ENABLED" then
 		if lg.inFight then
 			local secs = GetTime() - (lg.fightAt or GetTime())

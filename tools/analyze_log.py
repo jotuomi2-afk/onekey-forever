@@ -7,7 +7,7 @@
 
 Log line format, "t|code|fields...", t = seconds since the session started:
   S   session start: epoch, level, xp, xpMax, rested, zone, ..., addon version (last, from 0.35.2)
-  C+  fight start: target, level, classification, form, finisher plan (A Rip, B the Bite; a small letter = forced, not its turn; cat, from 0.37.0)
+  C+  fight start: target, level, classification, form, finisher plan (A Rip, B the Bite; a small letter = forced, not its turn; cat, from 0.37.0; e = a bear without Rejuvenation before the form, mob 2+ levels under, n = the spells-only macro for a weak mob, from 0.46.6)
   C-  fight end: seconds, xp, hits taken, most attackers at once
   M   damage meter after a fight: done, taken, healed, max health
   X   xp gained: amount, kind (kill/quest/...), mob, mob level
@@ -62,20 +62,27 @@ def stamp(s):
 
 def dead_fights(e):
     """Fights in which the fight key was pressed five times or more and no
-    spell of the player went off: the sign of a macro that does nothing."""
-    dead, presses, casts, inside = 0, 0, 0, False
+    spell of the player went off: the sign of a macro that does nothing.
+    A bear from the start of a short fight is counted apart (the second
+    number): Maul waits for rage, and a mob two levels under dies to the
+    white hits first (8.12.2026: 11 such fights of 118, none a macro fault)."""
+    dead, starved, presses, casts, inside, bear = 0, 0, 0, 0, False, False
     for x in e:
         if x[1] == "C+":
             inside, presses, casts = True, 0, 0
+            bear = len(x) > 5 and x[5] == "bear"
         elif x[1] == "C-":
             if inside and presses >= 5 and casts == 0:
-                dead += 1
+                if bear and num(x[2]) < 20:
+                    starved += 1
+                else:
+                    dead += 1
             inside = False
         elif inside and x[1] == "P" and len(x) > 3 and x[2] == "fight":
             presses += int(num(x[3]))
         elif inside and x[1] == "A":
             casts += 1
-    return dead
+    return dead, starved
 
 
 def version_of(e):
@@ -227,7 +234,7 @@ def summary(e):
     buckets = [x for x in e if x[1] == "B"]
     cls, ver = stamp(s)
     out = {
-        "class": cls, "version": ver, "dead_key_fights": dead_fights(e),
+        "class": cls, "version": ver, "dead_key_fights": dead_fights(e)[0], "bear_no_rage_fights": dead_fights(e)[1],
         "seconds": t,
         "start": int(num(s[2])), "level": s[3], "minutes": round(t / 60, 1),
         "xp_per_hour": round(xp / t * 3600), "kill_xp_per_hour": round(kill / t * 3600),

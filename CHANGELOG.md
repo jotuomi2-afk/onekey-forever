@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.46.6
+
+From the play logs of 7. and 8.12.2026 (paladin 46 min on 0.46.5, a level
+10-11 druid 110 min) and a comparison of the rotations with the Forever
+leveling guides (Icy Veins, Method, Warcraft Tavern, Mobalytics, Wowhead).
+
+- Druid, bear: against an ordinary mob two or more levels under you the
+  key skips Rejuvenation before the form (Wrath pull, Moonfire, Bear
+  Form, Maul). In the log the fights begun in caster form took 12.1 s
+  against 7.7 s as a bear from the start, with three hits taken either
+  way. One level under you or higher, an elite or a player: the heal stays;
+  `/okd prehot off` drops it everywhere, as before. The log notes these
+  fights with an `e`.
+- Quest guide: a quest whose data record is a placeholder ("<UNUSED>",
+  "<NYI>", "<TXT>": ids the old game never used, which Forever gives to
+  new quests) showed as "Hand in: <UNUSED>", 52 times in one session.
+  Such a record is no longer trusted: the quest shows under the game's
+  own title and point, and it is never offered. The same holds for
+  records titled "REUSE" or with "<...>" anywhere in the title.
+- Rogue, from Slice and Dice until Kidney Shot (levels 10-29): three
+  Sinister Strikes before the first Eviscerate instead of two, and Gouge
+  with two strikes before the second, so both have three combo points
+  (the guides spend three to five). The macro is as long as before;
+  below level 10 nothing changes.
+- Log analyser: a bear's short fight with no Maul (no rage before the mob
+  died) is counted apart from a dead key (`bear_no_rage_fights`).
+- A druid's fight on the spells-only macro for weak mobs is noted with
+  an `n` in the log.
+- Paladin on 0.46.5, nothing changed: Seal of the Crusader went on in 36
+  of 42 fights, Judgement 78 and Holy Strike 69 casts, no stalled chain,
+  no deaths, and fewer Holy Lights than on 0.46.4 (15 in 46 min against
+  32 in 39 min).
+
+Tests 91, requirements REQ-79 to REQ-81, mutants 114.
+
 ## 0.46.5
 
 From the owner's note of 7.12.2026: the paladin never cast Seal of the

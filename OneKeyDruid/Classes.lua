@@ -189,8 +189,17 @@ C.ROGUE = {
 	fight = {
 		{ "seq", { "ss", "ss", "snd", "ss", "ss", "kidney", "ss", "gouge", "ss", "ss", "evis" },
 			"", "target", need = "kidney" },
-		{ "seq", { "ss", "ss", "snd", "ss", "ss", "evis", "gouge", "ss", "ss", "ss", "evis" },
-			"", "target", without = "kidney" },
+		-- 0.46.6: three Sinister Strikes before the first Eviscerate, not two
+		-- (the Forever guides spend three to five points; with Slice and
+		-- Dice taking the first two, the old chain's first Eviscerate had
+		-- two). The same number of steps: Gouge's point and two strikes
+		-- give the second one three as well.
+		{ "seq", { "ss", "ss", "snd", "ss", "ss", "ss", "evis", "gouge", "ss", "ss", "evis" },
+			"", "target", need = "snd", without = "kidney" },
+		-- before Slice and Dice (level 10) the old order: four points, Gouge,
+		-- three more strikes
+		{ "seq", { "ss", "ss", "ss", "ss", "evis", "gouge", "ss", "ss", "ss", "evis" },
+			"", "target", without = { "kidney", "snd" } },
 	},
 	-- The stun lock (owner, 29.11.), for a pull from stealth. In the chain
 	-- above Kidney Shot comes four strikes after Cheap Shot, long after its

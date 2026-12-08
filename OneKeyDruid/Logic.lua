@@ -569,6 +569,21 @@ function Logic.BuildMacros(known, N, forms, mode, cfg, items)
 
 	local out = { fight = fight, fightBite = fightBite }
 
+	-- A bear against a mob well under its level: the same macro without
+	-- Rejuvenation before the form. In the log of 8.12. (level 10-11, mobs
+	-- of 7 and 8, one attacker) the fights that began in caster form took
+	-- 12.1 s against 7.7 s as a bear from the start, with three hits taken
+	-- either way: the heal costs a global cooldown and mana and heals
+	-- next to nothing. Core picks this text before the pull, by the
+	-- target's level; Moonfire stays, its damage runs under the Mauls.
+	if F and mode == "bear" and (known.bear or known.direbear) and cfg.prehot and not cfg.easyBuild then
+		local c2 = {}
+		for k, v in pairs(cfg) do c2[k] = v end
+		c2.prehot, c2.easyBuild = false, true
+		local easy = Logic.BuildMacros(known, N, forms, mode, c2, items).fight
+		if easy ~= fight then out.fightEasy = easy end
+	end
+
 	-- Another player as the target (owner, 6.12.2026): Pounce out of stealth
 	-- (it stuns and starts a bleed; in the two plans above it is the first
 	-- line to go when space runs out), no Faerie Fire, no caster pull, then

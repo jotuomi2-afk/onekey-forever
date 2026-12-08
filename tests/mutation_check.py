@@ -16,6 +16,14 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # (name, file, anchor, text inserted after the anchor, test to run, text the failure must contain)
 MUTANTS = [
+    ("rogue: the first Eviscerate comes after two strikes", "Classes.lua", '\t\t{ "seq", { "ss", "ss", "snd", "ss", "ss", "ss", "evis", "gouge", "ss", "ss", "evis" },\n',
+     '\t\t\t"", "target", need = "nothing" },\n\t\t{ "seq", { "ss", "ss", "snd", "ss", "ss", "evis", "gouge", "ss", "ss", "ss", "evis" },\n', "rogue chains", "fewer than three combo points"),
+    ("druid: the bear's macro for low mobs goes to every mob", "Core.lua", "\t\t\tif type(lvl) ~= \"number\" or type(mine) ~= \"number\" or player then return false end\n",
+     '\t\t\tif true then return true end\n', "a bear skips Rejuvenation before the form", "Rejuvenation before the form is missing"),
+    ("druid: the bear's macro for low mobs keeps Rejuvenation", "Logic.lua", "\t\tc2.prehot, c2.easyBuild = false, true\n",
+     '\t\tc2.prehot = true\n', "a bear skips Rejuvenation before the form", "the macro for low mobs is wrong"),
+    ("solo: a placeholder quest record is trusted", "QuestHelp.lua", "\t-- (seen 8.12.: \"Hand in: <UNUSED>\" 52 times in one session).\n",
+     '\tc.title = "x"\n', "a placeholder record is not trusted", "does not use the game's title"),
     ("paladin: onTarget keeps every seal of the group off between fights", "OneKey.lua", "\t\t\t-- the Crusader)\n",
      '\t\t\tif known[k] and group.onTarget and not pull then break end\n', "Seal of the Crusader before the pull", "Seal of Command is not kept up between fights"),
     ("paladin: a long locale drops the once-a-fight seal line from the fight", "OneKey.lua", "\tlocal FL = CL.fightLine\n",

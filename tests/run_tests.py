@@ -1868,7 +1868,7 @@ def main():
         allspells = {v[1]: (v[2], k) for k, v in CL.spells.items()}
         trained = {"ss": 1, "evis": 1, "stealth": 1, "cs": 26, "gouge": 6, "kick": 12, "evasion": 8,
                    "sprint": 10, "vanish": 22, "kidney": 30, "ambush": 18, "snd": 10, "throw": 1}
-        for level in (6, 26, 30, 40):
+        for level in (6, 10, 26, 30, 40):
             spells = {sid: name for sid, (name, k) in allspells.items() if trained.get(k, 99) <= level}
             lua = new_lua()
             set_class(lua, "ROGUE", 4, level, spells)
@@ -1892,6 +1892,15 @@ def main():
                     p.append("level %d: the stun chain is wrong: %r" % (level, seq))
             elif "Gouge" not in seq or "Eviscerate" not in seq:
                 p.append("level %d: no Gouge and finisher in the chain: %r" % (level, seq))
+            elif level >= 10:
+                # three points for each Eviscerate: three strikes after Slice
+                # and Dice, then Gouge's point and two strikes (0.46.6)
+                tail_ = "Slice and Dice, " + "Sinister Strike, " * 3 + "Eviscerate, Gouge, Sinister Strike, Sinister Strike, Eviscerate"
+                if not seq.endswith(tail_):
+                    p.append("level %d: an Eviscerate with fewer than three combo points in the chain: %r" % (level, seq))
+            elif not seq.endswith("reset=target " + "Sinister Strike, " * 4 + "Eviscerate, Gouge, " + "Sinister Strike, " * 3 + "Eviscerate"):
+                # before Slice and Dice: four points, Gouge, three strikes
+                p.append("level %d: the chain before Slice and Dice changed: %r" % (level, seq))
             if len(fight) > MACRO_LIMIT:
                 p.append("level %d: %d chars" % (level, len(fight)))
         return p
@@ -3504,6 +3513,100 @@ def main():
         best = ns.QH.Refresh(14)
         if best and best[2].kind != "hand" and best[2].rate in ("group", "hard"):
             p.append("the hint names a %s quest: %s" % (best[2].rate, ns.QH.Hint(False)))
+        return p
+
+    @S.test("druid: a bear skips Rejuvenation before the form against a mob two levels under")
+    def _():
+        p = []
+        lua = new_lua()
+        nsl, _e = load_addon(lua, ["Logic.lua"])
+        o = druid_macros(lua, nsl, 11, "bear")
+        full, easy = str(o.fight), str(o.fightEasy or "")
+        if "Rejuvenation" not in full:
+            return ["the bear's fight macro has no Rejuvenation before the form: %r" % full]
+        if not easy or "Rejuvenation" in easy or "Moonfire" not in easy or "Bear Form" not in easy or "!Maul" not in easy or "Wrath" not in easy:
+            p.append("the macro for low mobs is wrong (no Rejuvenation; Wrath, Moonfire, the form and Maul stay): %r" % easy)
+        if len(easy) > 255:
+            p.append("the macro for low mobs is %d characters" % len(easy))
+        # building it leaves the settings alone (they are the saved table)
+        if nsl.Logic.DEFAULTS.prehot is not True or nsl.Logic.DEFAULTS.easyBuild is not None:
+            p.append("building the macro for low mobs changed the settings")
+        for lvl, mode in ((8, "bear"), (30, "cat"), (45, "cat")):
+            if druid_macros(lua, nsl, lvl, mode).fightEasy:
+                p.append("level %d %s: a macro for low mobs without a bear to fight as" % (lvl, mode))
+        # in the client: chosen before the pull by the target's level
+        lua = new_lua()
+        set_class(lua, "DRUID", 11, 11, druid_spells(11))
+        lua.execute('STUB.buffs = { ["Mark of the Wild"] = true, ["Thorns"] = true } STUB.form = 0 '
+                    'STUB.targetName = "Gnarlpine Shaman" STUB.targetLevel = 8 STUB.targetClass = "normal"')
+        ns, errs = load_addon(lua)
+        p += errs
+        fire, tick = lua.eval("STUB.fire"), lua.eval("STUB.tick")
+        for e in ("ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD"):
+            p += lua_list(fire(e, "OneKeyDruid"))
+        lua.eval("STUB.slash")("log on")
+        main = lambda: macro_attrs(lua).get("OneKeyDruidButton:macrotext", "")
+        notes = lambda: [l.split("|")[6] for l in lua_list(lua.eval("OneKeyDruidDB.lines")) if l.split("|")[1] == "C+"]
+
+        def fight():
+            p.extend(lua_list(tick(6, 0.25)))
+            before = main()
+            p.extend(lua_list(fire("PLAYER_REGEN_DISABLED")))
+            lua.execute("STUB.combat = true")
+            during = main()
+            lua.execute("STUB.combat = false")
+            p.extend(lua_list(fire("PLAYER_REGEN_ENABLED")))
+            if before and before != during:
+                p.append("the pull and the fight hold different macros: %r / %r" % (before, during))
+            return during
+
+        cases = [(8, "normal", False, False, "three levels under"), (9, "normal", False, False, "two levels under"),
+                 (10, "normal", False, True, "one level under"), (11, "normal", False, True, "its own level"),
+                 (8, "elite", False, True, "an elite"), (8, "normal", True, True, "a player")]
+        for lvl, cls, player, hot, what in cases:
+            lua.execute('STUB.targetLevel = %d STUB.targetClass = "%s" STUB.targetIsPlayer = %s' % (lvl, cls, "true" if player else "false"))
+            t = fight()
+            if "Bear Form" not in t:
+                p.append("%s: the key holds no fight macro: %r" % (what, t))
+            elif ("Rejuvenation" in t) != hot:
+                p.append("%s: Rejuvenation before the form is %s: %r" % (what, "missing" if hot else "still there", t))
+        if lua.eval("OneKeyDruidDB.easyBuild") is not None or lua.eval("OneKeyDruidDB.prehot") is not True:
+            p.append("the saved settings were changed by the macro for low mobs")
+        if notes()[:2] != ["e", "e"] or "e" in notes()[2:]:
+            p.append("the log does not note the fights without Rejuvenation with an e: %r" % notes())
+        # /okd prehot off: one macro, nothing to choose
+        lua.eval("STUB.slash")("prehot off")
+        lua.execute('STUB.targetLevel = 8 STUB.targetClass = "normal" STUB.targetIsPlayer = false')
+        t = fight()
+        if "Rejuvenation" in t or notes()[-1] == "e":
+            p.append("prehot off: Rejuvenation on the key, or the fight noted as e: %r, %r" % (t, notes()[-1]))
+        return p
+
+    @S.test("solo: a placeholder record is not trusted - the game's title for a quest in the log, never offered")
+    def _():
+        p = []
+        # Forever reuses ids the old game left unused: 490 is "<UNUSED>" in
+        # the data and a real quest in the player's log (Teldrassil, 8.12.)
+        setup = ('STUB.quests = { { questID = 490, title = "The Glowing Fruit", level = 8 } } '
+                 'STUB.questDone = { [490] = true }')
+        lua, ns, errs = quest_session(10, 1438, 45, 50, setup)
+        p += errs
+        ns.QH.Refresh(10)
+        heads = [str(r.sep or r.head) for r in ns.QH.Plan(False).values()]
+        if not any("Hand in: The Glowing Fruit" in h for h in heads):
+            p.append("the hand-in does not use the game's title: %r" % heads[:3])
+        bad = [h for h in heads if "<UNUSED>" in h or "<NYI>" in h.upper() or "<TXT>" in h]
+        if bad:
+            p.append("a placeholder record is in the plan: %r" % bad[:3])
+        # not in the log: no level fits an offer of such a record
+        for lvl in (1, 7, 22, 30):
+            lua2, ns2, errs2 = quest_session(lvl, 1438, 45, 50)
+            p += errs2
+            ns2.QH.Refresh(lvl)
+            for r in ns2.QH.Plan(False).values():
+                h = str(r.sep or r.head)
+                if "<" in h:
+                    p.append("level %d: a placeholder title is offered: %s" % (lvl, h))
         return p
 
     @S.test("solo: a finished quest handed in on another map does not break the list; no quest of the other side is offered")

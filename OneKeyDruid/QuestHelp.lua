@@ -76,6 +76,16 @@ local function quest(id)
 		local kind, oid, n = o:match("^(%a)(%d+)x?(%d*)$")
 		if kind then c.obj[#c.obj + 1] = { kind = kind, id = tonumber(oid), n = tonumber(n) } end
 	end
+	-- A placeholder title ("<UNUSED>", "<NYI> ...", "<TXT>...") marks a
+	-- record the old game never used. Forever gives some of these ids to
+	-- new quests, so nothing in the record can be trusted: it is never
+	-- offered, and in the log the game's own title and point stand in
+	-- (seen 8.12.: "Hand in: <UNUSED>" 52 times in one session).
+	-- "REUSE" and "... <CHANGE TO GOSSIP>" are the same kind of leftover.
+	if c.title:find("<", 1, true) or c.title:upper() == "REUSE" then
+		c = { id = id, level = 0, min = 0, starts = {}, ends = {}, pre = {}, preAll = {}, excl = {}, obj = {},
+			flags = "", mob = 0, opens = 0, unknown = true }
+	end
 	cache.q[id] = c
 	return c
 end
