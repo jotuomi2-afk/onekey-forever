@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.46.7
+
+The owner's decision of 8.12.2026: the rogue's stun lock is for the pull
+from stealth only.
+
+- Rogue with Kidney Shot (level 30+), fight not begun from stealth: F is
+  the chain of levels 10-29 (two Sinister Strikes, Slice and Dice, three
+  strikes, Eviscerate, Gouge, two strikes, Eviscerate). The old chain put
+  Kidney Shot on two points and Gouge before its one Eviscerate, about
+  400 energy away, and an open fight rarely got there.
+- Kidney Shot is on no OneKey key in a fight that did not begin from
+  stealth with F (attacked first, or opened with Ctrl+F).
+- From stealth nothing changes: Cheap Shot, a strike, Gouge, Kidney Shot,
+  then strikes, Slice and Dice and Eviscerate.
+
+Tests 91, mutants 115.
+
 ## 0.46.6
 
 From the play logs of 7. and 8.12.2026 (paladin 46 min on 0.46.5, a level

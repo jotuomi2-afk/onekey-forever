@@ -16,6 +16,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # (name, file, anchor, text inserted after the anchor, test to run, text the failure must contain)
 MUTANTS = [
+    ("rogue: Kidney Shot is back in the open fight", "Classes.lua", '\t\t{ "seq", { "ss", "ss", "snd", "ss", "ss", "ss", "evis", "gouge", "ss", "ss", "evis" },\n',
+     '\t\t\t"", "target", need = "nothing" },\n\t\t{ "seq", { "ss", "ss", "snd", "ss", "ss", "kidney", "ss", "gouge", "ss", "ss", "evis" },\n', "rogue chains", "Kidney Shot is in the open fight"),
     ("rogue: the first Eviscerate comes after two strikes", "Classes.lua", '\t\t{ "seq", { "ss", "ss", "snd", "ss", "ss", "ss", "evis", "gouge", "ss", "ss", "evis" },\n',
      '\t\t\t"", "target", need = "nothing" },\n\t\t{ "seq", { "ss", "ss", "snd", "ss", "ss", "evis", "gouge", "ss", "ss", "ss", "evis" },\n', "rogue chains", "fewer than three combo points"),
     ("druid: the bear's macro for low mobs goes to every mob", "Core.lua", "\t\t\tif type(lvl) ~= \"number\" or type(mine) ~= \"number\" or player then return false end\n",

@@ -173,37 +173,38 @@ C.ROGUE = {
 	-- So Slice and Dice is the first finisher, after two Sinister Strikes:
 	-- a strike that misses still moves the sequence on, and a finisher with
 	-- no combo point would hold the key, so one strike before it is too
-	-- few. Then the stun chain: two more Sinister Strikes, Kidney Shot, one
-	-- more Sinister Strike
-	-- while it is stunned, Gouge as the stun ends (it breaks on damage, so
-	-- the energy comes back while it holds), then Sinister Strike and
-	-- Eviscerate. In one /castsequence: Kidney Shot and Gouge have
-	-- cooldowns, and in a line of their own a cooldown would stop the
-	-- macro; in the sequence the press waits for them. A spell without
-	-- energy is skipped and the sequence waits. Before Kidney Shot (level
-	-- 30): Slice and Dice, Sinister Strike, Eviscerate, Gouge in between.
+	-- few. Then three strikes and Eviscerate, Gouge (it breaks on damage,
+	-- so the energy comes back while it holds; its point and two strikes
+	-- give the second Eviscerate three), in one /castsequence: Gouge has a
+	-- cooldown, and in a line of its own a cooldown would stop the macro;
+	-- in the sequence the press waits for it. A spell without energy is
+	-- skipped and the sequence waits.
+	-- Until 0.46.6 a rogue with Kidney Shot (level 30) had a stun chain
+	-- here too (two strikes, Kidney Shot on two points, a strike, Gouge,
+	-- two strikes, Eviscerate): about 400 energy before the one
+	-- Eviscerate, which an open fight rarely reached. The stun lock is for
+	-- the pull from stealth (stealthFight below; owner, 8.12.2026); in the
+	-- open the chain of levels 10-29 stays, with no Kidney Shot in it.
 	-- Short conditions: the chain must fit 255 characters with Cheap Shot.
 	-- In stealth Cheap Shot goes first and its global cooldown holds the
 	-- sequence back, so the sequence needs no [nostealth].
 	pull = { { "cast", "cs", "[stealth] " } },
 	fight = {
-		{ "seq", { "ss", "ss", "snd", "ss", "ss", "kidney", "ss", "gouge", "ss", "ss", "evis" },
-			"", "target", need = "kidney" },
 		-- 0.46.6: three Sinister Strikes before the first Eviscerate, not two
 		-- (the Forever guides spend three to five points; with Slice and
 		-- Dice taking the first two, the old chain's first Eviscerate had
 		-- two). The same number of steps: Gouge's point and two strikes
 		-- give the second one three as well.
 		{ "seq", { "ss", "ss", "snd", "ss", "ss", "ss", "evis", "gouge", "ss", "ss", "evis" },
-			"", "target", need = "snd", without = "kidney" },
+			"", "target", need = "snd" },
 		-- before Slice and Dice (level 10) the old order: four points, Gouge,
 		-- three more strikes
 		{ "seq", { "ss", "ss", "ss", "ss", "evis", "gouge", "ss", "ss", "ss", "evis" },
-			"", "target", without = { "kidney", "snd" } },
+			"", "target", without = "snd" },
 	},
-	-- The stun lock (owner, 29.11.), for a pull from stealth. In the chain
-	-- above Kidney Shot comes four strikes after Cheap Shot, long after its
-	-- four seconds are over. From stealth the addon knows Cheap Shot opens
+	-- The stun lock (owner, 29.11.), for a pull from stealth. In the open
+	-- fight's chain Kidney Shot came four strikes after Cheap Shot, long
+	-- after its four seconds were over (and from 0.46.7 it is not there). From stealth the addon knows Cheap Shot opens
 	-- (it puts this macro on the key out of combat, while you are in
 	-- stealth, and keeps it when the fight starts only if F was pressed
 	-- then). The order is the "base" opener of the Forever rogue guides

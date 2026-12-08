@@ -1860,7 +1860,7 @@ def main():
             p.append("no Ice Barrier hint a minute after the cast: %r" % a)
         return p
 
-    @S.test("macro: rogue chains the stuns (Cheap Shot, Kidney Shot, Gouge)")
+    @S.test("macro: rogue chains its strikes, finishers and Gouge; Kidney Shot only from stealth")
     def _():
         p = []
         probe, _ = load_addon(new_lua(), ["Classes.lua"])
@@ -1868,7 +1868,7 @@ def main():
         allspells = {v[1]: (v[2], k) for k, v in CL.spells.items()}
         trained = {"ss": 1, "evis": 1, "stealth": 1, "cs": 26, "gouge": 6, "kick": 12, "evasion": 8,
                    "sprint": 10, "vanish": 22, "kidney": 30, "ambush": 18, "snd": 10, "throw": 1}
-        for level in (6, 10, 26, 30, 40):
+        for level in (6, 10, 26, 30, 40, 60):
             spells = {sid: name for sid, (name, k) in allspells.items() if trained.get(k, 99) <= level}
             lua = new_lua()
             set_class(lua, "ROGUE", 4, level, spells)
@@ -1887,10 +1887,11 @@ def main():
                 p.append("level %d: Slice and Dice is not the first finisher, after two strikes: %r" % (level, seq))
             if level >= 26 and "/cast [stealth] Cheap Shot\n" not in fight:
                 p.append("level %d: no Cheap Shot opener from stealth" % level)
-            if level >= 30:
-                if not re.search(r"Sinister Strike, Kidney Shot, Sinister Strike, Gouge, .*Eviscerate$", seq):
-                    p.append("level %d: the stun chain is wrong: %r" % (level, seq))
-            elif "Gouge" not in seq or "Eviscerate" not in seq:
+            # the stun lock is for the pull from stealth only (owner,
+            # 8.12.2026): no Kidney Shot in the open fight at any level
+            if "Kidney Shot" in fight:
+                p.append("level %d: Kidney Shot is in the open fight's chain: %r" % (level, seq))
+            if "Gouge" not in seq or "Eviscerate" not in seq:
                 p.append("level %d: no Gouge and finisher in the chain: %r" % (level, seq))
             elif level >= 10:
                 # three points for each Eviscerate: three strikes after Slice
