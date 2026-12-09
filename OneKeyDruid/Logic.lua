@@ -589,7 +589,11 @@ function Logic.BuildMacros(known, N, forms, mode, cfg, items)
 	-- line to go when space runs out), no Faerie Fire, no caster pull, then
 	-- Rake, Claws, Rip, Claws and the Bite. Core puts this on the key when
 	-- the target is a player before the fight starts.
-	if mode == "cat" and F and known.pounce and biteLine then
+	-- From 0.47.0 also before Pounce (level 36; owner, 9.12.2026: the PvP
+	-- chains at their best): the same chain with more combo points, a new
+	-- start each fight, Faerie Fire first against a class that stealths.
+	-- The main druid (level 33) had no PvP chain at all before.
+	if mode == "cat" and F and biteLine then
 		-- reset=target/combat: against a player the same target can start a
 		-- new fight (a vanish, a duel again) and the sequence starts over
 		local pvpLine = biteLine:gsub("reset=target ", "reset=target/combat ", 1)
@@ -597,21 +601,24 @@ function Logic.BuildMacros(known, N, forms, mode, cfg, items)
 		-- energy for Pounce (50; Rake 40) the sequence would Rake or Faerie
 		-- Fire out of our own stealth. Now a press in stealth is Pounce only;
 		-- Pounce breaks stealth and the next press starts the sequence.
+		-- Before Pounce the press in stealth opens with the chain (Rake or
+		-- Faerie Fire from the front; Ravage from behind stays on Ctrl+F).
 		local formCond = ("[form:%d]"):format(F)
-		local at = pvpLine:find(formCond, 1, true)
+		local at = known.pounce and pvpLine:find(formCond, 1, true)
 		if at then
 			pvpLine = pvpLine:sub(1, at - 1) .. ("[form:%d,nostealth]"):format(F) .. pvpLine:sub(at + #formCond)
 		end
 		local v = {
 			{ TARGET, 1 },
 			{ "/cast [noform,harm,nodead] " .. formName, 2 },
-			{ ("/cast [form:%d,stealth] %s"):format(F, M(N.pounce)), 1 },
-			{ pvpLine, 1 },
 		}
+		if known.pounce then v[#v + 1] = { ("/cast [form:%d,stealth] %s"):format(F, M(N.pounce)), 1 } end
+		v[#v + 1] = { pvpLine, 1 }
+		local last = #v
 		local text = fit(v)
 		local function whole(t)
-			return t:find(N.pounce, 1, true) and t:find(N.fb, 1, true) and t:find("/castsequence", 1, true)
-				and t:find(",nostealth]", 1, true)
+			return (not known.pounce or t:find(N.pounce, 1, true)) and t:find(N.fb, 1, true) and t:find("/castsequence", 1, true)
+				and (not known.pounce or t:find(",nostealth]", 1, true))
 				and #t <= Logic.MACRO_LIMIT
 		end
 		if whole(text) then out.pvp = text end
@@ -621,7 +628,7 @@ function Logic.BuildMacros(known, N, forms, mode, cfg, items)
 		-- not break our own stealth, because Pounce comes before it.
 		if out.pvp and known.ff then
 			local withFF = pvpLine:gsub("reset=target/combat ", function(m) return m .. M(N.ff) .. ", " end, 1)
-			v[4] = { withFF, 1 }
+			v[last] = { withFF, 1 }
 			local t2 = fit(v)
 			if whole(t2) and t2:find(N.ff, 1, true) then out.pvpStealth = t2 end
 		end

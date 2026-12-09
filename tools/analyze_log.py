@@ -7,7 +7,9 @@
 
 Log line format, "t|code|fields...", t = seconds since the session started:
   S   session start: epoch, level, xp, xpMax, rested, zone, ..., addon version (last, from 0.35.2)
-  C+  fight start: target, level, classification, form, finisher plan (A Rip, B the Bite; a small letter = forced, not its turn; cat, from 0.37.0; e = a bear without Rejuvenation before the form, mob 2+ levels under, n = the spells-only macro for a weak mob, from 0.46.6)
+  C+  fight start: target ("player" for another player), level, classification, form, finisher plan (A Rip, B the Bite; a small letter = forced, not its turn; cat, from 0.37.0; e = a bear without Rejuvenation before the form, mob 2+ levels under, n = the spells-only macro for a weak mob, from 0.46.6; p = the PvP chain, s = the
+      PvP chain against a class that stealths (druid) or the stealth chain (other classes):
+      every class from 0.47.0, the form field empty but for the druid)
   C-  fight end: seconds, xp, hits taken, most attackers at once
   M   damage meter after a fight: done, taken, healed, max health
   X   xp gained: amount, kind (kill/quest/...), mob, mob level
@@ -224,6 +226,49 @@ def opening(e):
             "unkeyed_casts": "%d of %d" % (unkeyed, casts)}
 
 
+# The spells that stop a player (stuns, the slow, the roots, the interrupt):
+# how often each landed in a PvP fight is how well a chain locks.
+PVP_CONTROL = ("Cheap Shot", "Kidney Shot", "Gouge", "Kick", "Blind", "Pounce", "Bash", "Feral Charge",
+               "Entangling Roots", "Hibernate", "Frost Nova", "Polymorph", "Counterspell", "Cone of Cold",
+               "Hammer of Justice", "Hamstring", "Intimidating Shout", "Pummel", "Shield Bash",
+               "Concussive Shot", "Wing Clip", "Scatter Shot", "Psychic Scream", "Mind Flay", "Fear",
+               "Death Coil", "Earth Shock", "Frost Shock", "Earthbind Totem")
+
+
+def pvp(e):
+    """The fights against another player (from 0.47.0 every class notes the
+    chain on its fight line: p = the PvP chain, s = from stealth; the druid
+    from 0.46.0). The target is logged as "player". Fights, wins (a kill or
+    the fight over with no death), deaths, the median seconds, and how many
+    times each stun, slow or interrupt went off in them. None without one."""
+    fights = wins = deaths = 0
+    secs, control, chains = [], collections.Counter(), collections.Counter()
+    inside, died, start = False, False, 0.0
+    for x in e:
+        if x[1] == "C+":
+            inside = len(x) > 2 and x[2] == "player"
+            died, start = False, num(x[0])
+            if inside:
+                fights += 1
+                chains[x[6] if len(x) > 6 and x[6] else "-"] += 1
+        elif not inside:
+            continue
+        elif x[1] == "A" and x[2] in PVP_CONTROL:
+            control[x[2]] += 1
+        elif x[1] == "D+":
+            died = True
+            deaths += 1
+        elif x[1] == "C-":
+            secs.append(num(x[2]))
+            wins += not died
+            inside = False
+    if not fights:
+        return None
+    return {"fights": fights, "won_or_left": wins, "deaths": deaths, "chains": dict(chains),
+            "median_s": round(statistics.median(secs), 1) if secs else None,
+            "control": dict(control.most_common(8))}
+
+
 def summary(e):
     s = e[0]
     t = max(num(x[0]) for x in e) or 1
@@ -252,6 +297,7 @@ def summary(e):
         "spell_damage": spell_damage(e),
         "finisher_cp": finisher_cp(e),
         "opening": opening(e),
+        "pvp": pvp(e),
         "death_context": [],
     }
     for k, x in enumerate(e):

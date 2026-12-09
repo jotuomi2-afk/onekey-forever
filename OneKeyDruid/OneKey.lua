@@ -16,7 +16,7 @@ if CLASS == "DRUID" then return end
 local CL = ns.CLASSES and ns.CLASSES[CLASS]
 local Logic = ns.Logic
 
-local VERSION = "0.46.7"
+local VERSION = "0.47.0"
 local PREFIX = "|cff7fd4ffOneKey|r "
 local LIMIT = 255
 local NAMES = { fight = "OneKeyMain", heal = "OneKeyHeal", cc = "OneKeyAlt", behind = "OneKeyCtrl",
@@ -201,6 +201,15 @@ local function targetKind()
 	return "friendly"
 end
 
+-- Another player, hostile, as the target. UnitIsPlayer is readable in a
+-- fight on Forever; a secret answer counts as no.
+local function playerTarget()
+	if targetKind() ~= "hostile" then return false end
+	local ok, v = pcall(function() return UnitIsPlayer and UnitIsPlayer("target") end)
+	if not ok or secret(v) then return false end
+	return v and true or false
+end
+
 ---------------------------------------------------------------------------
 -- Macros from the class's lists
 ---------------------------------------------------------------------------
@@ -372,6 +381,35 @@ local function rebuild()
 		local cs = N[CL.stealthNeed or ""]
 		if s:find("/castsequence", 1, true) and (not cs or s:find(cs, 1, true)) then macros.fightStealth = s end
 	end
+	-- another player as the target (owner, 9.12.2026: the chains at their
+	-- best in PvP): the class's own list, chosen before the fight like the
+	-- stealth chain. No opener variants: a player does not walk in like a
+	-- mob, and the slow or the stun goes first.
+	macros.pvp = nil
+	if CL.pvp then
+		local list = {}
+		for _, e in ipairs(CL.pvpPull or CL.pull or {}) do list[#list + 1] = e end
+		for _, e in ipairs(CL.pvp) do list[#list + 1] = e end
+		local t = build(list, head)
+		-- a long locale (German) can push a line the chain needs out: the
+		-- paladin's seal once a fight (without it Judgement holds the chain
+		-- when attacked first with no seal on); then the class's short chain
+		-- with the seal first (CL.pvpShort)
+		if CL.pvpLine and not t:find(CL.pvpLine, 1, true) and CL.pvpShort then
+			list = {}
+			for _, e in ipairs(CL.pvpPull or CL.pull or {}) do list[#list + 1] = e end
+			for _, e in ipairs(CL.pvpShort) do list[#list + 1] = e end
+			t = build(list, head)
+		end
+		-- only whole: every must-have spell (the slow, the stun, the hunter's
+		-- Auto Shot) that is learned is in it; else F keeps the mob's chain
+		local whole = t ~= "" and t ~= build({}, head)
+		local need = CL.pvpNeed
+		for _, k in ipairs(type(need) == "table" and need or { need }) do
+			if known[k] and N[k] and not t:find(N[k], 1, true) then whole = false end
+		end
+		if whole then macros.pvp = t end
+	end
 	macros.heal = build(CL.heal)
 	-- Alt: the class's stop, and out of combat with no enemy: eat and drink
 	local REST = "[nocombat,noharm][nocombat,dead]"
@@ -408,7 +446,7 @@ local TEXT = {
 		afk = "Going AFK? Ctrl+%s: hide", noClass = "no list for this class yet",
 		aMelee = "IN MELEE: Ctrl+%s  %s, then step back and %s", aNova = "IN MELEE: Shift+%s  %s", aLance = "FROZEN: step back, Shift+%s x2  %s + %s",
 		aBack = "FROZEN: step back, %s", aCone = "WINTER'S CHILL x%d: close in, Ctrl+%s until %s",
-		aShield = "%s: Ctrl+%s", aKey = "%s: %s%s", aNovaKey = "IN MELEE: %s  %s, then %s", aCast = "CASTING! %s: %s", stun = " (stun lock)", aBehind = "%s!  If it is stunned, get behind it: %s%s  %s",
+		aShield = "%s: Ctrl+%s", aKey = "%s: %s%s", aNovaKey = "IN MELEE: %s  %s, then %s", aCast = "CASTING! %s: %s", stun = " (stun lock)", pvp = " (PvP)", aBehind = "%s!  If it is stunned, get behind it: %s%s  %s",
 		aRange = "OUT OF %s RANGE: step closer, %s waits" },
 	fi = { target = "%s: etsi kohde", fight = "%s: hyökkää", buff = "%s: buffaa (%s)", conjure = "%s: loihdi (%s)",
 		hold = "ÄLÄ VEDÄ: liian vahva (%s). /okd brave on", dead = "Olet kuollut", mounted = "Ratsailla",
@@ -417,7 +455,7 @@ local TEXT = {
 		afk = "Menossa AFK? Ctrl+%s: piiloon", noClass = "tälle luokalle ei vielä ole listaa",
 		aMelee = "LÄHITAISTELU: Ctrl+%s  %s, sitten taakse ja %s", aNova = "LÄHITAISTELU: Shift+%s  %s", aLance = "JÄÄSSÄ: peräänny, Shift+%s x2  %s + %s",
 		aBack = "JÄÄSSÄ: peräänny, %s", aCone = "WINTER'S CHILL x%d: lähelle, Ctrl+%s kunnes %s",
-		aShield = "%s: Ctrl+%s", aKey = "%s: %s%s", aNovaKey = "LÄHITAISTELU: %s  %s, sitten %s", aCast = "LOITSII! %s: %s", stun = " (stun-lukitus)", aBehind = "%s!  Jos se on tainnutettu, taakse: %s%s  %s",
+		aShield = "%s: Ctrl+%s", aKey = "%s: %s%s", aNovaKey = "LÄHITAISTELU: %s  %s, sitten %s", aCast = "LOITSII! %s: %s", stun = " (stun-lukitus)", pvp = " (PvP)", aBehind = "%s!  Jos se on tainnutettu, taakse: %s%s  %s",
 		aRange = "%s EI YLLÄ: mene lähemmäs, %s odottaa" },
 }
 local function tr(key, ...)
@@ -477,7 +515,11 @@ local function missingBuff(now, pull)
 			-- onTarget: this one only before a pull (the paladin's Seal of
 			-- the Crusader)
 			if known[k] and group.onTarget == k and not pull then break end
-			if known[k] then
+			-- against a player the class's PvP chain has no use for it (the
+			-- guides: judging the Crusader is no gain in a duel), so the
+			-- next of the group (Righteousness)
+			local pass = pull and group.onTarget == k and CL.pvp and playerTarget()
+			if known[k] and not pass then
 				-- refresh: a buff that runs out soon is put on again before
 				-- the pull, so it lasts the fight (paladin: the seal)
 				-- only with an enemy targeted: between fights (walking,
@@ -690,6 +732,7 @@ local function decide()
 		if macros.fightStealth and not secret(hidden) and hidden == true then
 			return macros.fightStealth, tr("fight", key) .. tr("stun")
 		end
+		if macros.pvp and playerTarget() then return macros.pvp, tr("fight", key) .. tr("pvp") end
 		local n = openerFor()
 		if n > 0 and fightBy[n] then
 			local O
@@ -1259,13 +1302,14 @@ local function logStart()
 		GetXPExhaustion and GetXPExhaustion() or 0, GetRealZoneText and GetRealZoneText() or "?", CLASS, VERSION)
 end
 
-local function logCombat(on)
+local function logCombat(on, letter)
 	if on then
 		local name, lvl, class = logTarget()
 		if name then lg.lastName, lg.lastLevel = name, lvl end
 		lg.inFight, lg.fightAt, lg.fightXp, lg.hits, lg.most = true, GetTime(), 0, 0, 0
 		lg.cp = nil
-		logEvent("C+", name, lvl, class)
+		if letter and letter ~= "" then logEvent("C+", name, lvl, class, "", letter)
+		else logEvent("C+", name, lvl, class) end
 	elseif lg.inFight then
 		lg.inFight, lg.fightEnd = false, GetTime()
 		logEvent("C-", ("%.1f"):format(GetTime() - lg.fightAt), lg.fightXp, lg.hits, lg.most)
@@ -1319,7 +1363,6 @@ end
 
 local function enterCombat()
 	onKey, pressedOffer = nil, nil
-	logCombat(true)
 	lastCast = {}
 	if readCooldowns then readCooldowns() end
 	live.start, live.times = GetTime(), {}
@@ -1334,18 +1377,36 @@ local function enterCombat()
 		local chosen = false
 		for _, t in pairs(fightBy) do if t == current.text then chosen = true end end
 		if macros.fightBare and current.text == macros.fightBare then chosen = true end
+		if macros.pvp and current.text == macros.pvp then chosen = true end
 		-- the stun lock put on the key in stealth stays, if F opened the
 		-- fight (Cheap Shot); attacked first, or opened with Ctrl+F, the
 		-- usual chain (Kidney Shot at one point would waste its cooldown)
 		if current.text and current.text == macros.fightStealth and GetTime() - fightPress <= 1.5 then chosen = true end
+		-- a player in the target as the fight starts: the PvP chain, also
+		-- over a mob's chain put on the key before (he turned up between
+		-- the last look and the fight); the stun lock from stealth stays
+		local isPlayer = playerTarget()
+		if macros.pvp and current.text ~= macros.fightStealth and current.text ~= macros.pvp and isPlayer then
+			chosen = false
+		end
+		-- and the other way: the PvP chain from the last look, a mob now
+		if macros.pvp and current.text == macros.pvp and not isPlayer then chosen = false end
 		if not chosen then
 			-- attacked first: with the seal gone before the fight (the
 			-- last look out of combat), the chain that puts it on first
 			local t = macros.fightBare and bareAt(GetTime()) and macros.fightBare or macros.fight
+			-- attacked first by a player: the PvP chain
+			if macros.pvp and isPlayer then t = macros.pvp end
 			current.text = t
 			buttons.fight:SetAttribute("macrotext", t or "")
 		end
 	end
+	-- the log notes which chain the fight runs on: p = PvP, s = the
+	-- stealth chain (the fifth field is the druid's form, empty here)
+	local letter = ""
+	if current.text and current.text == macros.pvp then letter = "p"
+	elseif current.text and current.text == macros.fightStealth then letter = "s" end
+	logCombat(true, letter)
 	if hud then hud.text:SetText(tr("cFight", db.key or "F")) end
 end
 

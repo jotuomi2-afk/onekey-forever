@@ -1,5 +1,42 @@
 # Changelog
 
+## 0.47.0
+
+The owner asked on 9.12.2026 for the chains at their best in PvP. Every
+class now has a chain of its own for a fight against another player
+(Mobalytics' Forever rogue PvP guide, Warcraft Tavern's Forever class
+changes, the classic-era duel play the Forever guides keep).
+
+- The key puts the PvP chain on F out of combat when a hostile player is
+  the target (the HUD says "(PvP)"), and at the start of a fight when a
+  player is the target then (attacked first, or a player turned up after
+  the last look). A mob gets the usual chain.
+- Mage: Frostbolt from the first cast, no Fireball opener.
+- Warrior: Hamstring and Rend once a target, then the strike.
+- Rogue, out of stealth: three Sinister Strikes, Kidney Shot on three
+  points, three strikes, Eviscerate, Gouge, two strikes, Eviscerate; no
+  Slice and Dice. Before Kidney Shot the same without it. From stealth the
+  stun lock stays.
+- Hunter: Concussive Shot and Serpent Sting once, Auto Shot, Arcane Shot
+  and Aimed Shot; no Hunter's Mark, the hawks on your own bar.
+- Priest: Shadow Word: Pain once, Mind Flay (Smite before it), no wand.
+- Warlock: Corruption and the curse once, Shadow Bolt, no wand.
+- Paladin: no Seal of the Crusader against a player (Righteousness before
+  the pull instead), the seal once a fight, Judgement and Holy Strike.
+- Druid, cat: the PvP chain from both finishers (level 24), not only from
+  Pounce (36): more combo points, a new start each fight, Faerie Fire
+  first against a rogue or a druid.
+- The chains and the once-a-target lines start over with each fight too:
+  the same player comes back (a vanish, a second duel).
+- The log notes a PvP fight with "p" for every class; the analyser has a
+  `pvp` line: fights, wins, deaths and the stuns and slows that landed.
+
+- A long locale (German): the paladin's PvP chain puts the seal first
+  when the once-a-fight seal line does not fit; a hunter chain that lost
+  Auto Shot or Concussive Shot is not used.
+
+Tests 93, mutants 122.
+
 ## 0.46.7
 
 The owner's decision of 8.12.2026: the rogue's stun lock is for the pull

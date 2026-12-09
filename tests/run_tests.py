@@ -985,8 +985,18 @@ def main():
             w = str(o.pvpStealth or "")
             if "Pounce" not in w or "reset=target/combat Faerie Fire (Feral)(), Rake" not in w or len(w) > 255 or w.index("Pounce") > w.index("Faerie Fire"):
                 p.append("level %d: the macro against stealth classes is wrong (Pounce, then Faerie Fire and Rake first, 255): %r" % (lvl, w))
-        if druid_macros(lua, nsl, 30, "cat").pvp or druid_macros(lua, nsl, 45, "bear").pvp:
-            p.append("a PvP macro before Pounce is learned, or for the bear")
+        # before Pounce (0.47.0): the PvP chain all the same, opening from
+        # stealth with the chain itself (no [nostealth]), Faerie Fire first
+        # against a class that stealths
+        for lvl in (26, 30, 34):
+            o = druid_macros(lua, nsl, lvl, "cat")
+            v, w = str(o.pvp or ""), str(o.pvpStealth or "")
+            if "Pounce" in v or "nostealth" in v or "[form:3] reset=target/combat Rake" not in v or "Ferocious Bite" not in v or len(v) > 255:
+                p.append("level %d: no PvP chain before Pounce, or a wrong one: %r" % (lvl, v))
+            if "reset=target/combat Faerie Fire (Feral)(), Rake" not in w or len(w) > 255:
+                p.append("level %d: no chain against a stealth class before Pounce: %r" % (lvl, w))
+        if druid_macros(lua, nsl, 22, "cat").pvp or druid_macros(lua, nsl, 45, "bear").pvp:
+            p.append("a PvP macro without both finishers, or for the bear")
         if druid_macros(lua, nsl, 22, "cat").fightBite or druid_macros(lua, nsl, 30, "bear").fightBite:
             p.append("a second plan without both finishers, or for the bear")
         # in the client
@@ -2400,6 +2410,134 @@ def main():
                 p.append("no Execute hint: %r" % a)
         return p
 
+    @S.test("pvp: every class has its chain against another player, chosen before the fight and when a player attacks first")
+    def _():
+        p = []
+        # class, id, level, drop, must hold (in this order), must not hold
+        cases = [
+            ("MAGE", 8, 30, (), ["Frostbolt"], ["Fireball"]),
+            ("WARRIOR", 1, 40, ("Bloodthirst",), ["Hamstring, null", "Rend, null", "Mortal Strike"], ["Heroic Strike"]),
+            ("ROGUE", 4, 30, (), ["Sinister Strike, Sinister Strike, Sinister Strike, Kidney Shot", "Eviscerate, Gouge"],
+             ["Slice and Dice", "Cheap Shot"]),
+            ("ROGUE", 4, 20, ("Kidney Shot",), ["Sinister Strike, Eviscerate, Gouge"], ["Slice and Dice", "Kidney Shot"]),
+            ("HUNTER", 3, 30, (), ["/petattack", "Concussive Shot, Serpent Sting, null", "!Auto Shot"], ["Hunter's Mark"]),
+            ("PRIEST", 5, 30, (), ["Shadow Word: Pain, null", "Mind Flay"], ["Shoot", "Smite"]),
+            ("WARLOCK", 9, 30, (), ["Corruption, Curse of Agony", "Shadow Bolt"], ["Shoot"]),
+            ("PALADIN", 2, 18, ("Seal of Command",), ["reset=combat Seal of Righteousness, null", "Judgement, Holy Strike"],
+             ["Crusader"]),
+        ]
+        main = None
+        for cls, cid, lvl, drop, want, never in cases:
+            lua, ns, errs, fire, tick = class_session(cls, cid, lvl, drop=drop, setup="STUB.wand = true")
+            p += errs
+            v = str(ns.OneKeyMacros.pvp or "")
+            at = -1
+            for w in want:
+                i = v.find(w)
+                if i <= at:
+                    p.append("%s %d: the PvP chain lacks %r (or out of order): %r" % (cls, lvl, w, v))
+                at = max(at, i)
+            for n in never:
+                if n in v:
+                    p.append("%s %d: %r in the PvP chain: %r" % (cls, lvl, n, v))
+            if "reset=target " in v:
+                p.append("%s %d: a once-a-target line or chain does not start over with the next fight: %r" % (cls, lvl, v))
+            if not v or len(v) > 255 or v == ns.OneKeyMacros.fight:
+                p.append("%s %d: no PvP chain of its own, or over 255: %r" % (cls, lvl, v))
+            # a mob attacks first: the usual fight; a player: the PvP chain, "p" in the log
+            main = lambda: macro_attrs(lua).get("OneKeyMain:macrotext", "")
+            for player in (False, True):
+                lua.execute('STUB.targetName = "Boar" STUB.targetLevel = %d STUB.targetIsPlayer = %s' % (lvl, "true" if player else "false"))
+                p += lua_list(fire("PLAYER_TARGET_CHANGED"))
+                p += lua_list(fire("PLAYER_REGEN_DISABLED"))
+                lua.execute("STUB.combat = true")
+                p += lua_list(tick(2, 0.25))
+                got = main()
+                if player and got != v:
+                    p.append("%s: a player attacked first and F is not the PvP chain: %r" % (cls, got))
+                if not player and got == v:
+                    p.append("%s: a mob attacked first and F is the PvP chain" % cls)
+                cp = [l for l in lua_list(ns.OneKeyLog()) if "|C+|" in l][-1:]
+                if player and not (cp and cp[0].endswith("|p") and "|player|" in cp[0]):
+                    p.append("%s: the PvP fight is not noted with p: %r" % (cls, cp))
+                if not player and cp and cp[0].endswith("|p"):
+                    p.append("%s: a mob fight noted as PvP: %r" % (cls, cp))
+                lua.execute("STUB.combat = false")
+                p += lua_list(fire("PLAYER_REGEN_ENABLED"))
+                p += lua_list(tick(2, 0.25))
+        # before the fight, out of stealth, a player targeted: the chain and the HUD says PvP
+        lua, ns, errs, fire, tick = class_session("ROGUE", 4, 30)
+        p += errs
+        lua.execute('STUB.targetName = "Someone" STUB.targetLevel = 30 STUB.targetIsPlayer = true STUB.shown = {}')
+        p += lua_list(fire("PLAYER_TARGET_CHANGED"))
+        p += lua_list(tick(4, 0.25))
+        if macro_attrs(lua).get("OneKeyMain:macrotext", "") != ns.OneKeyMacros.pvp:
+            p.append("rogue: a player targeted out of combat and F is not the PvP chain")
+        if not any("(PvP)" in str(x) for x in lua_list(lua.eval("STUB.shown"))):
+            p.append("rogue: the HUD does not say PvP: %r" % lua_list(lua.eval("STUB.shown"))[-3:])
+        # in stealth the stun lock wins (the guides' opener against a player too)
+        lua.execute("STUB.stealthed = true")
+        p += lua_list(tick(4, 0.25))
+        if macro_attrs(lua).get("OneKeyMain:macrotext", "") != ns.OneKeyMacros.fightStealth:
+            p.append("rogue: in stealth against a player F is not the stun lock")
+        # a mob's chain on the key, then a player in the target as the fight
+        # starts (no look in between): the PvP chain; and the other way
+        lua, ns, errs, fire, tick = class_session("WARRIOR", 1, 40, drop=("Bloodthirst",),
+                                                  setup='STUB.buffs = { ["Battle Shout"] = true }')
+        p += errs
+        key = lambda: macro_attrs(lua).get("OneKeyMain:macrotext", "")
+        for first, then, want in ((False, True, "pvp"), (True, False, "fight")):
+            lua.execute('STUB.targetName = "Boar" STUB.targetLevel = 40 STUB.targetIsPlayer = %s' % ("true" if first else "false"))
+            p += lua_list(fire("PLAYER_TARGET_CHANGED"))
+            p += lua_list(tick(4, 0.25))
+            lua.execute("STUB.targetIsPlayer = %s" % ("true" if then else "false"))
+            p += lua_list(fire("PLAYER_REGEN_DISABLED"))
+            lua.execute("STUB.combat = true")
+            if key() != ns.OneKeyMacros[want]:
+                p.append("warrior: the target became a %s as the fight began and F is not the %s chain: %r"
+                         % ("player" if then else "mob", want, key()))
+            lua.execute("STUB.combat = false")
+            p += lua_list(fire("PLAYER_REGEN_ENABLED"))
+        # the hunter: no PvP chain without Auto Shot (a long locale)
+        probe, _ = load_addon(new_lua(), ["Classes.lua"])
+        sp = {v[1]: v[2] for v in probe.CLASSES["HUNTER"].spells.values()}
+        sp[75], sp[1978], sp[5116] = "Automatischer Schuss", "Schlangenbiss und noch viel mehr Text", "Erschütternder Schuss und Text"
+        sp[3044], sp[19434] = "Arkaner Schuss mit langem Namen", "Gezielter Schuss mit langem Namen"
+        lua = new_lua()
+        set_class(lua, "HUNTER", 3, 30, sp)
+        lua.execute("STUB.buffs = {}")
+        ns, errs = load_addon(lua)
+        p += errs
+        for ev in ("ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD"):
+            p += lua_list(lua.eval("STUB.fire")(ev, "OneKeyDruid"))
+        p += lua_list(lua.eval("STUB.tick")(4, 0.25))
+        v = ns.OneKeyMacros.pvp
+        if v and ("Automatischer Schuss" not in str(v) or "Erschütternder Schuss" not in str(v) or len(str(v)) > 255):
+            p.append("hunter, long locale: a PvP chain without Auto Shot or its slow: %r" % v)
+        # the stun lock opened with F from stealth stays when the fight starts against a player
+        lua, ns, errs, fire, tick = class_session("ROGUE", 4, 30)
+        p += errs
+        lua.execute('STUB.targetName = "Someone" STUB.targetLevel = 30 STUB.targetIsPlayer = true STUB.stealthed = true')
+        p += lua_list(fire("PLAYER_TARGET_CHANGED"))
+        p += lua_list(tick(4, 0.25))
+        p += lua_list(lua.eval("STUB.click")("OneKeyMain", True))
+        p += lua_list(fire("PLAYER_REGEN_DISABLED"))
+        lua.execute("STUB.combat = true")
+        if macro_attrs(lua).get("OneKeyMain:macrotext", "") != ns.OneKeyMacros.fightStealth:
+            p.append("rogue: the stun lock opened with F gave way to the open PvP chain")
+        # the paladin: Righteousness, not the Crusader, before a pull on a player
+        lua, ns, errs, fire, tick = class_session("PALADIN", 2, 18, drop=("Seal of Command",),
+                                                  setup='STUB.buffs = { ["Retribution Aura"] = true, ["Blessing of Might"] = true }')
+        p += errs
+        for player, seal in ((True, "Seal of Righteousness"), (False, "Seal of the Crusader")):
+            lua.execute('STUB.targetName = "X" STUB.targetLevel = 18 STUB.targetIsPlayer = %s' % ("true" if player else "false"))
+            p += lua_list(fire("PLAYER_TARGET_CHANGED"))
+            p += lua_list(tick(4, 0.25))
+            got = macro_attrs(lua).get("OneKeyMain:macrotext", "")
+            if seal not in got:
+                p.append("paladin, player %s: F offers %r, not %s" % (player, got, seal))
+        return p
+
     @S.test("priest: Shadow Word: Pain once, then the wand; Smite only with no wand; the wand stays with Shadowform")
     def _():
         p = []
@@ -2973,6 +3111,12 @@ def main():
         t = str(ns.OneKeyMacros.fight or "")
         if "reset=combat " not in t and "reset=target Richturteil des Lichts, Siegel der Rechtschaffenheit Rang, " not in t:
             p.append("long locale: the fight lost the once-a-fight seal line with no short chain: %r" % t)
+        # the PvP chain in the long locale: the seal once a fight, or the
+        # short chain with the seal first; never Judgement first with no seal
+        t = str(ns.OneKeyMacros.pvp or "")
+        if len(t) > MACRO_LIMIT or ("reset=combat Siegel der Rechtschaffenheit Rang" not in t
+                                    and "reset=target/combat Siegel der Rechtschaffenheit Rang, Richturteil" not in t):
+            p.append("long locale: the PvP chain can start at Judgement with no seal: %r" % t)
         # Seal of Command between fights: kept up as before (no enemy targeted)
         lua, ns, errs, fire, tick = class_session("PALADIN", 2, 40,
                                                   setup='STUB.buffs = { ["Retribution Aura"] = true, ["Blessing of Might"] = true }')
@@ -3163,6 +3307,29 @@ def main():
             p.append("warnings: %r" % s["warnings"])
         if al.spell_damage(e[:3]) is not None or al.finisher_cp(e[:2]) is not None:
             p.append("a session with no Y or finisher lines is not None")
+        return p
+
+    @S.test("log analyser: PvP fights (chain, wins, deaths, stuns and slows)")
+    def _():
+        import importlib.util
+        p = []
+        spec = importlib.util.spec_from_file_location("analyze_log", os.path.join(ROOT, "tools", "analyze_log.py"))
+        al = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(al)
+        e = [l.split("|") for l in (
+            "0.0|S|1|30|0|100|0|Duskwood|1|2|0.47.0",
+            "1.0|C+|player|30|normal||p", "2.0|A|Sinister Strike", "3.0|A|Kidney Shot", "4.0|A|Gouge",
+            "9.0|C-|8|0|1|1",
+            "20.0|C+|player|31|normal||s", "21.0|A|Cheap Shot", "22.0|D+|player|31", "23.0|C-|3|0|4|1",
+            "30.0|C+|Wolf|30|normal", "31.0|A|Gouge", "35.0|C-|5|10|1|1",
+        )]
+        v = al.pvp(e)
+        want = {"fights": 2, "won_or_left": 1, "deaths": 1, "chains": {"p": 1, "s": 1}, "median_s": 5.5,
+                "control": {"Kidney Shot": 1, "Gouge": 1, "Cheap Shot": 1}}
+        if v != want:
+            p.append("pvp: %r" % v)
+        if al.pvp(e[:1] + e[-3:]) is not None or al.summary(e)["pvp"] != want:
+            p.append("a session with no PvP fight is not None, or the summary lacks it")
         return p
 
     @S.test("log analyser: the cat's openings (Faerie Fire, first melee cast, casts with no key press)")

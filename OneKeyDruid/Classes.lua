@@ -16,6 +16,15 @@
 -- The key's own buttons: fight (F), heal (Shift+F), cc (Alt+F),
 -- behind (Ctrl+F), sos (G), free (Shift+G), hide (Ctrl+G).
 
+-- pvp: F's list when the target is another player (owner, 9.12.2026: the
+-- chains at their best in PvP). Chosen before the fight, or at its start
+-- when a player attacks first (OneKey.lua). pvpPull replaces pull for it;
+-- pvpNeed: the spell the chain must hold to be used (its slow or stun).
+-- Its once-a-target lines and chains reset with the fight too
+-- (target/combat): the same player comes back (a vanish, a second duel).
+-- Sources: Mobalytics' Forever rogue PvP guide, Warcraft Tavern's Forever
+-- class changes, the classic-era duel play the Forever guides keep
+-- (read 9.12.2026).
 local _, ns = ...
 local C = {}
 ns.CLASSES = C
@@ -75,6 +84,13 @@ C.MAGE = {
 	-- lights up Ice Lance): Frostbolt with Ice Lance right behind it, so
 	-- both land while it is frozen (Shatter). Left alone for 6 s it starts
 	-- over at Frostbolt.
+	-- Against a player: Frostbolt from the first cast, no Fireball opener.
+	-- A player does not walk straight in like a mob; the slow is what the
+	-- duel turns on (kite, Frost Nova on G, Shatter on Shift+F).
+	pvp = {
+		{ "cast", "fireball", H, without = "frostbolt" },
+		{ "cast", "frostbolt", H },
+	},
 	heal = { { "seq", { "frostbolt", "icelance" }, H, "6/combat" } },
 	-- Ctrl+F: instant damage while you move: Fire Blast, then Cone of Cold.
 	-- With five stacks of Winter's Chill the HUD asks for the Cone.
@@ -139,6 +155,17 @@ C.WARRIOR = {
 		{ "cast", "bt", H, without = "ms" },
 		{ "cast", "ms", H },
 	},
+	-- Against a player: Hamstring once a target first (the slow decides a
+	-- duel: he cannot kite you), Rend once (it keeps a rogue or a druid from
+	-- stealthing again), then as F against a mob. Charge pulls as before.
+	pvp = {
+		{ "seq", { "ham" }, H, "target/combat", stop = true },
+		{ "seq", { "rend" }, H, "target/combat", stop = true },
+		{ "cast", "hs", H, bang = true, without = "strike" },
+		{ "cast", "bt", H, without = "ms" },
+		{ "cast", "ms", H },
+	},
+	pvpNeed = "ham",
 	-- "strike" is known when Mortal Strike or Bloodthirst is (OneKey.lua)
 	either = { strike = { "ms", "bt" } },
 	-- Shift+F: Execute, for the mob's last fifth of health
@@ -220,6 +247,21 @@ C.ROGUE = {
 	-- reset=combat, not target: an add in the same fight takes the chain
 	-- on from where it is, instead of waiting on Kidney Shot's cooldown at
 	-- its start.
+	-- Against a player in the open (from stealth the stun lock above stays
+	-- on the key: the guides' opener is the same). No Slice and Dice (a
+	-- duel is short: the points go to damage and the stun). With Kidney
+	-- Shot: three strikes, Kidney Shot on three points (the guides: as many
+	-- as you can, 3+ at levels 30-40), three strikes and Eviscerate while
+	-- he stands, Gouge (as often as it is off diminishing returns), two
+	-- strikes, Eviscerate. Before Kidney Shot the same without it. On
+	-- Forever Kidney Shot has its own diminishing returns, apart from
+	-- Cheap Shot. No Cheap Shot line: out of stealth it is never usable.
+	pvpPull = {},
+	pvp = {
+		{ "seq", { "ss", "ss", "ss", "kidney", "ss", "ss", "ss", "evis", "gouge", "ss", "ss", "evis" },
+			"", "target/combat", need = "kidney" },
+		{ "seq", { "ss", "ss", "ss", "evis", "gouge", "ss", "ss", "ss", "evis" }, "", "target/combat", without = "kidney" },
+	},
 	finishers = { "evis", "kidney", "snd" },
 	stealthFight = {
 		{ "cast", "cs", "[stealth] " },
@@ -280,6 +322,20 @@ C.HUNTER = {
 		{ "seq", { "summon", "aimed", "summon", "arcane" }, H, "target", need = "summon" },
 		{ "seq", { "aimed", "arcane" }, H, "target", without = "summon" },
 	},
+	-- Against a player: Concussive Shot and Serpent Sting once a target (the
+	-- slow before the sting: he must not close in), no Hunter's Mark (a
+	-- global cooldown a duel cannot spare), then as F against a mob.
+	pvp = {
+		{ "raw", "/petattack [harm,nodead]" },
+		{ "seq", { "conc", "serpent" }, H, "target/combat", stop = true },
+		{ "cast", "auto", H, bang = true },
+		-- Arcane Shot first (instant, while he closes in), then Aimed Shot;
+		-- the hawks stay on your own bar (the chain with them leaves no
+		-- room for Auto Shot)
+		{ "seq", { "arcane", "aimed" }, H, "target/combat" },
+	},
+	-- both or nothing: a long locale (German) drops the Auto Shot line
+	pvpNeed = { "conc", "auto" },
 	heal = { { "cast", "mend", "[@pet,exists,nodead]" } },
 	cc = { { "cast", "conc", H }, { "cast", "wing", H } },
 	-- The melee key. Shots fail inside their minimum range and a failed
@@ -331,6 +387,14 @@ C.PRIEST = {
 		{ "cast", "shoot", "[harm,nodead,nochanneling] ", bang = true, need = "wand" },
 	},
 	wandFiller = true,
+	-- Against a player: the wand is too weak; Shadow Word: Pain once, then
+	-- Mind Flay (it slows) or Smite. Mind Blast stays on Ctrl+F (the HUD
+	-- says when), Psychic Scream on Alt+F, the shield before the pull.
+	pvp = {
+		{ "seq", { "swp" }, "[harm,nodead,nochanneling] ", "target/combat", stop = true },
+		{ "cast", "flay", "[harm,nodead,nochanneling] " },
+		{ "cast", "smite", "[harm,nodead,nochanneling] ", without = "flay" },
+	},
 	heal = { { "cast", "flash", "[@player]" }, { "cast", "heal", "[@player]" }, { "cast", "lheal", "[@player]" } },
 	cc = { { "cast", "scream", "" } },
 	behind = { { "cast", "mb", H } },
@@ -365,6 +429,13 @@ C.WARLOCK = {
 		{ "cast", "shoot", HC, bang = true, need = "wand" },
 	},
 	wandFiller = true,
+	-- Against a player: Corruption and the curse once a target, then
+	-- Shadow Bolt, not the wand. Fear on Alt+F; G fears too.
+	pvp = {
+		{ "raw", "/petattack [harm,nodead]" },
+		{ "seq", { "corruption", "agony", "siphon" }, HC, "target/combat", stop = true },
+		{ "cast", "sb", HC },
+	},
 	heal = { { "cast", "drain", H } },
 	cc = { { "cast", "fear", H } },
 	-- Ctrl: burst for a mob that must die fast: Immolate once, Shadow Bolt
@@ -454,6 +525,26 @@ C.PALADIN = {
 	fightBareShort = {
 		{ "seq", { "soc", "judge", "strike", "judge", "strike" }, H, "target", need = "soc" },
 		{ "seq", { "seal", "judge", "strike", "judge", "strike" }, H, "target", without = "soc" },
+	},
+	-- Against a player: no Seal of the Crusader (the guides: no gain in a
+	-- duel; OneKey.lua puts Righteousness on instead before the pull), the
+	-- seal once a fight (attacked first with none on, Judgement would hold
+	-- the chain), then Judgement and Holy Strike. Hammer of Justice on Alt+F
+	-- (the HUD names it when he casts).
+	pvp = {
+		{ "seq", { "soc" }, H, "combat", stop = true, need = "soc" },
+		{ "seq", { "seal" }, H, "combat", stop = true, without = "soc" },
+		{ "seq", { "judge", "strike", "judge", "strike", "soc" }, H, "target/combat", need = "soc", once = true },
+		-- once: before Judgement (levels 1-3) the chain is the seal alone,
+		-- once a target, not on every press
+		{ "seq", { "judge", "strike", "judge", "strike", "seal" }, H, "target/combat", without = "soc", once = true },
+	},
+	-- the seal line must be there; a long locale with no room for it gets
+	-- one chain with the seal first (a global cooldown more, never stuck)
+	pvpLine = "reset=combat ",
+	pvpShort = {
+		{ "seq", { "soc", "judge", "strike", "judge", "strike" }, H, "target/combat", need = "soc" },
+		{ "seq", { "seal", "judge", "strike", "judge", "strike" }, H, "target/combat", without = "soc" },
 	},
 	heal = { { "cast", "fol", "[@player]" }, { "cast", "hl", "[@player]" } },
 	cc = { { "cast", "hoj", H } },
