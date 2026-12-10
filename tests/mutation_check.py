@@ -16,6 +16,16 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # (name, file, anchor, text inserted after the anchor, test to run, text the failure must contain)
 MUTANTS = [
+    ("ranks: a name written with () is looked up with it", "Logic.lua", "\t\t\tname = name:gsub(\"%(%)$\", \"\")\n",
+     "\t\t\tname = name .. \"()\"\n", "a new rank starts every /castsequence afresh", "Faerie Fire (Feral) kept"),
+    ("ranks: every other class's macros go onto the buttons as built", "OneKey.lua", "local function macroText(t) return (ns.Ranks and ns.Ranks.MacroText) and ns.Ranks.MacroText(t) or t end\n",
+     "macroText = function(t) return t end\n", "a new rank starts every /castsequence afresh", "Rend sequence kept its text"),
+    ("ranks: a new rank keeps the sequence text", "Ranks.lua", "function R.MacroText(text)\n",
+     "\tif true then return text end\n", "a new rank starts every /castsequence afresh", "kept the sequence text"),
+    ("ranks: an old spacing is used for new ranks", "Logic.lua", "\t\t\t\tlocal list = variants(k)\n",
+     "\t\t\t\tseen[0] = sig\n", "a new rank starts every /castsequence afresh", "got a spacing the client has seen"),
+    ("druid: the macros go onto the buttons as built", "Core.lua", "local function macroText(t) return (ns.Ranks and ns.Ranks.MacroText) and ns.Ranks.MacroText(t) or t end\n",
+     "macroText = function(t) return t end\n", "a new rank starts every /castsequence afresh", "kept the sequence text"),
     ("rogue: Kidney Shot is back in the open fight", "Classes.lua", '\t\t{ "seq", { "ss", "ss", "snd", "ss", "ss", "ss", "evis", "gouge", "ss", "ss", "evis" },\n',
      '\t\t\t"", "target", need = "nothing" },\n\t\t{ "seq", { "ss", "ss", "snd", "ss", "ss", "kidney", "ss", "gouge", "ss", "ss", "evis" },\n', "rogue chains", "Kidney Shot is in the open fight"),
     ("rogue: the first Eviscerate comes after two strikes", "Classes.lua", '\t\t{ "seq", { "ss", "ss", "snd", "ss", "ss", "ss", "evis", "gouge", "ss", "ss", "evis" },\n',

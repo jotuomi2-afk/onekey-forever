@@ -147,6 +147,36 @@ function R.SwapProwl(prowlName, macroName)
 	return n
 end
 
+-- The text a secure button gets for a macro: every /castsequence spaced so
+-- that the client starts it afresh after a new rank (Logic.Respace says
+-- why). The spellbook is read again only after it changes.
+local bestById, seqMemo = nil, {}
+local function bestId(name)
+	if not bestById then
+		local ok, _, best = pcall(book)
+		bestById = {}
+		if ok and best then
+			for n, b in pairs(best) do bestById[n] = b.id end
+		end
+	end
+	return bestById[name]
+end
+
+local warned = false
+function R.MacroText(text)
+	if not (ns.Logic and ns.Logic.Respace) then return text end
+	local ok, out, stuck = pcall(ns.Logic.Respace, text, bestId, seqMemo)
+	-- so many new ranks in one session that a sequence has no new text
+	-- left: say once what helps
+	if ok and stuck and not warned then
+		warned = true
+		print("|cff7fd4ffOneKey|r " .. ((OneKeyDruidDB and OneKeyDruidDB.lang == "fi")
+			and "monta uutta rankia: kirjoita /reload, jotta F:n ketjut etenevät"
+			or "many new ranks: type /reload so that F's chains move on"))
+	end
+	return ok and out or text
+end
+
 local function run(say)
 	local ok, done = pcall(R.Update)
 	-- an error between pickup and place would leave the spell on the
@@ -165,7 +195,7 @@ for _, e in ipairs({ "PLAYER_LOGIN", "SPELLS_CHANGED", "LEARNED_SPELL_IN_TAB", "
 	pcall(frame.RegisterEvent, frame, e)
 end
 frame:SetScript("OnEvent", function(_, event)
-	if event ~= "PLAYER_REGEN_ENABLED" then pending = true end
+	if event ~= "PLAYER_REGEN_ENABLED" then pending, bestById = true, nil end
 	if pending and not InCombatLockdown() then
 		run(function(msg) print("|cff7fd4ffOneKey|r " .. msg) end)
 	end

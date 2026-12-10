@@ -3332,6 +3332,32 @@ def main():
             p.append("a session with no PvP fight is not None, or the summary lacks it")
         return p
 
+    @S.test("log analyser: a sequence stuck on one spell")
+    def _():
+        import importlib.util
+        p = []
+        spec = importlib.util.spec_from_file_location("analyze_log", os.path.join(ROOT, "tools", "analyze_log.py"))
+        al = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(al)
+        e = [l.split("|") for l in (
+            "0.0|S|1|16|0|100|0|Darkshore|1|2|0.47.0",
+            # 10.12.2026: Moonfire again and again on F, no bear form
+            "1.0|C+|Thistle Bear|12|normal|none|e", "1.1|A|Moonfire", "1.2|P|fight|7", "2.5|A|Moonfire",
+            "2.6|P|fight|5", "3.9|A|Moonfire", "4.0|P|fight|6", "9.0|C-|8|88|3|1",
+            # the same three without F between (other keys, a cast logged twice): not counted
+            "20.0|C+|Thistle Bear|12|normal|none|e", "20.1|A|Rip", "20.2|A|Rip", "20.3|A|Rip", "20.4|P|fight|3",
+            "25.0|C-|5|88|1|1",
+            # Wrath and Maul repeat by design
+            "30.0|C+|Thistle Bear|12|normal|bear|", "30.5|A|Maul", "30.6|P|fight|5", "32.5|A|Maul", "32.6|P|fight|5",
+            "34.5|A|Maul", "34.6|P|fight|5", "36.0|C-|6|88|2|1",
+        )]
+        v = al.stuck_fights(e)
+        if v != {"Moonfire": 1}:
+            p.append("stuck sequences: %r" % v)
+        if al.summary(e)["stuck_sequence_fights"] != {"Moonfire": 1}:
+            p.append("the summary lacks the stuck sequences")
+        return p
+
     @S.test("log analyser: the cat's openings (Faerie Fire, first melee cast, casts with no key press)")
     def _():
         import importlib.util
@@ -3441,6 +3467,136 @@ def main():
         p += lua_list(lua.eval("STUB.fire")("SPELLS_CHANGED"))
         if lua.eval("STUB.bar")[1] != 5185:
             p.append("a rank put back on purpose was replaced again")
+        for v in lua_list(lua.eval("STUB.violations")):
+            p.append("taint: " + v)
+        return p
+
+    @S.test("ranks: a new rank starts every /castsequence afresh")
+    def _():
+        p = []
+        lua = new_lua()
+        nsl, errs = load_addon(lua, ["Logic.lua"])
+        p += errs
+        R2 = nsl.Logic.Respace
+        R = lambda *a: (lambda v: v[0] if isinstance(v, tuple) else v)(R2(*a))
+        ranks = lua.eval("{}")
+        idOf = lua.eval("function(t) return function(n) return t[n] end end")(ranks)
+        memo = lua.eval("{}")
+        seq = "/castsequence [noform,combat] reset=target Rejuvenation, Moonfire, Bear Form, Bear Form"
+        text = "/targetenemy [noharm][dead]\n/startattack\n" + seq + "\n/cast [form:1] !Maul"
+        names = lambda t: [x.strip() for x in t.split("\n")[2].split("reset=target ", 1)[1].split(",")]
+        if R("/cast Wrath", idOf, memo) != "/cast Wrath":
+            p.append("a macro without a sequence changed")
+        ranks["Moonfire"], ranks["Rejuvenation"] = 8924, 1430
+        seen = [R(text, idOf, memo)]
+        if seen[0] != text:
+            p.append("the first time the text changed: %r" % seen[0])
+        if R(text, idOf, memo) != text:
+            p.append("the same ranks again changed the text")
+        for mf, rej in ((8925, 1430), (8925, 2090), (8926, 2091)):
+            ranks["Moonfire"], ranks["Rejuvenation"] = mf, rej
+            t = R(text, idOf, memo)
+            if t in seen:
+                p.append("ranks %d/%d got a spacing the client has seen for other ranks: %r" % (mf, rej, t))
+            if len(t) > len(text):
+                p.append("the respaced text is longer")
+            if names(t) != names(text):
+                p.append("the sequence's spells changed: %r" % t)
+            if [l for i, l in enumerate(t.split("\n")) if i != 2] != [l for i, l in enumerate(text.split("\n")) if i != 2]:
+                p.append("a line other than the sequence changed")
+            if R(text, idOf, memo) != t:
+                p.append("the same ranks did not keep their spacing")
+            seen.append(t)
+        # the same line in another macro gets the same spacing
+        other = seq + "\n/cast [form:1] Swipe"
+        if R(other, idOf, memo).split("\n")[0] != seen[-1].split("\n")[2]:
+            p.append("one sequence in two macros got two spacings")
+        # a one-comma line has three spacings (", ", ",", ",  "): three ranks
+        # get three texts, the fourth has none left and says so, and never
+        # gets a spacing of other ranks back silently
+        one, m2 = "/castsequence reset=target Moonfire, Bear Form", lua.eval("{}")
+        got = []
+        for r in range(3):
+            ranks["Moonfire"] = 9000 + r
+            t, stuck = R2(one, idOf, m2)
+            if stuck or t in got:
+                p.append("rank %d of a one-comma line: %r (stuck %r)" % (r, t, stuck))
+            got.append(t)
+        ranks["Moonfire"] = 9010
+        t, stuck = R2(one, idOf, m2)
+        if not stuck:
+            p.append("a line with every spacing taken does not say so: %r" % t)
+        # the longer spacing only while the macro stays within 255
+        full = "/castsequence reset=target Moonfire, Bear Form\n/say " + "x" * (255 - 52)
+        m3 = lua.eval("{}")
+        for r in range(3):
+            ranks["Moonfire"] = 9100 + r
+            t, _ = R2(full, idOf, m3)
+            if len(t) > 255:
+                p.append("respacing took a macro over 255 characters (%d)" % len(t))
+        # a name written with "()" (a bracket at its end) is looked up without it
+        m5, ff = lua.eval("{}"), "/castsequence [form:3] reset=target Faerie Fire (Feral)(), Rake, Claw"
+        ranks["Faerie Fire (Feral)"] = 16857
+        a5, _ = R2(ff, idOf, m5)
+        ranks["Faerie Fire (Feral)"] = 17390
+        b5, _ = R2(ff, idOf, m5)
+        if a5 == b5:
+            p.append("a new rank of Faerie Fire (Feral) kept the cat's sequence text: %r" % b5)
+        # clauses, ! and null, a trailing newline
+        m4 = lua.eval("{}")
+        two = "/castsequence [form:3] reset=target !Rake, Claw, Rip; [form:1] reset=5 Maul, null\n"
+        ranks["Rake"], ranks["Maul"] = 1822, 6807
+        a, _ = R2(two, idOf, m4)
+        ranks["Rake"] = 1823
+        b, _ = R2(two, idOf, m4)
+        if a != two or b == two or not b.endswith("\n") or b.replace(", ", ",") != two.replace(", ", ","):
+            p.append("clauses, ! and null or the trailing newline went wrong: %r -> %r" % (a, b))
+        # in the client: learning Moonfire rank 3 puts F's sequence on new text
+        lua = new_lua()
+        set_class(lua, "DRUID", 11, 16, druid_spells(16))
+        lua.execute("""STUB.book = { {"Moonfire", 1, 8921}, {"Moonfire", 2, 8924}, {"Rejuvenation", 1, 774}, {"Bear Form", 0, 5487} }
+                       STUB.buffs = { ["Mark of the Wild"] = true, ["Thorns"] = true } STUB.form = 0
+                       STUB.targetName = "Thistle Bear" STUB.targetLevel = 13 STUB.targetClass = "normal" """)
+        ns, errs = load_addon(lua)
+        p += errs
+        fire, tick = lua.eval("STUB.fire"), lua.eval("STUB.tick")
+        for e in ("ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD"):
+            p += lua_list(fire(e, "OneKeyDruid"))
+        p += lua_list(tick(6, 0.25))
+        main = lambda: str(macro_attrs(lua).get("OneKeyDruidButton:macrotext", ""))
+        before = main()
+        if "/castsequence" not in before or "Moonfire, Bear Form" not in before:
+            return p + ["F has no Moonfire sequence at level 16: %r" % before]
+        lua.execute('table.insert(STUB.book, {"Moonfire", 3, 8925})')
+        p += lua_list(fire("SPELLS_CHANGED"))
+        p += lua_list(tick(6, 0.25))
+        after = main()
+        if after == before:
+            p.append("F kept the sequence text the client had seen with Moonfire rank 2")
+        if after.replace(", ", ",") != before.replace(", ", ",") or len(after) >= len(before):
+            p.append("F changed more than the spacing: %r -> %r" % (before, after))
+        p += lua_list(fire("SPELLS_CHANGED"))
+        p += lua_list(tick(6, 0.25))
+        if main() != after:
+            p.append("a spellbook event with no new rank changed F again")
+        # the pull: the fight's text goes on with the new spacing too
+        p += lua_list(fire("PLAYER_REGEN_DISABLED"))
+        if ", Bear Form, Bear Form" in main() and "Moonfire, Bear Form" in main():
+            p.append("the fight start put the old text back: %r" % main())
+        # every other class: the warrior's Rend once a target
+        lua, ns2, errs, fire, tick = class_session("WARRIOR", 1, 30, drop=("Mortal Strike", "Bloodthirst"),
+                                                   setup='STUB.book = { {"Rend", 3, 6547} } STUB.buffs = { ["Battle Shout"] = true } '
+                                                         'STUB.targetName = "Wolf" STUB.targetLevel = 29 STUB.targetClass = "normal"')
+        p += errs
+        wmain = lambda: str(macro_attrs(lua).get("OneKeyMain:macrotext", ""))
+        w1 = wmain()
+        if "Rend, null" not in w1:
+            return p + ["the warrior's F has no Rend sequence: %r" % w1]
+        lua.execute('table.insert(STUB.book, {"Rend", 4, 6548})')
+        p += lua_list(fire("SPELLS_CHANGED"))
+        p += lua_list(tick(6, 0.25))
+        if wmain() == w1 or "Rend,null" not in wmain():
+            p.append("the warrior's Rend sequence kept its text after Rend rank 4: %r" % wmain())
         for v in lua_list(lua.eval("STUB.violations")):
             p.append("taint: " + v)
         return p

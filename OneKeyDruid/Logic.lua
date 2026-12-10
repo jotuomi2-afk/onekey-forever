@@ -345,6 +345,106 @@ local function seq(prefix, reset, list)
 	return ("/castsequence %sreset=%s %s"):format(prefix, reset, table.concat(names, ", "))
 end
 
+-- A /castsequence remembers, by its text, the spell (the rank) each name
+-- stood for when the sequence first ran, and moves on when that spell goes
+-- off. WoW: Forever keeps every rank as a spell of its own, and a name casts
+-- the highest. After the trainer the sequence cast the new rank, never saw
+-- the old one go off and stayed on its first step until a /reload: at level
+-- 16 F cast Moonfire five to seven times in a row and never took bear form
+-- (log of 10.12.2026, after Moonfire rank 3).
+-- So a sequence whose spells changed rank gets text the client has not seen
+-- yet: the same line with some of the spaces after its commas left out (the
+-- client trims the names, and the line only gets shorter). memo keeps, per
+-- line, which spacing stood for which ranks, so the ranks of today keep
+-- their spacing and an old spacing is never used for new ranks.
+-- idOf(name): the id of the highest rank learned, or nil. Pure.
+local function seqNames(line)
+	local out = {}
+	local body = line:gsub("^/castsequence%s*", "")
+	for clause in body:gmatch("[^;]+") do
+		clause = clause:gsub("%b[]", ""):gsub("reset=%S+", "")
+		for name in clause:gmatch("[^,]+") do
+			name = name:match("^%s*!?(.-)%s*$")
+			-- a name that ends in ")" is written with "()" after it (M):
+			-- "Faerie Fire (Feral)()"; the spellbook knows it without
+			name = name:gsub("%(%)$", "")
+			if name ~= "" and name ~= "null" then out[#out + 1] = name end
+		end
+	end
+	return out
+end
+
+-- the separators of a line spaced by variant v, a number in base 3 over
+-- its first five ", ": 0 keeps ", ", 1 makes ",", 2 makes ",  " (one
+-- character longer, used only while the macro stays within 255)
+local function spaced(line, v)
+	local i = 0
+	return (line:gsub(", ", function()
+		i = i + 1
+		if i > 5 then return ", " end
+		local d = math.floor(v / 3 ^ (i - 1)) % 3
+		return (d == 1 and ",") or (d == 2 and ",  ") or ", "
+	end))
+end
+
+-- the variants of a line with k separators, those that add no character
+-- first; variant 0 (the text as built) first of all
+local order = {}
+local function variants(k)
+	k = math.min(k, 5)
+	if order[k] then return order[k] end
+	local t = {}
+	for v = 0, 3 ^ k - 1 do
+		local twos, x = 0, v
+		for _ = 1, k do
+			if x % 3 == 2 then twos = twos + 1 end
+			x = math.floor(x / 3)
+		end
+		t[#t + 1] = { v, twos }
+	end
+	table.sort(t, function(p, q) if p[2] ~= q[2] then return p[2] < q[2] end return p[1] < q[1] end)
+	order[k] = t
+	return t
+end
+
+-- Returns the text, and true when a line had no spacing left that the
+-- client has not seen with other ranks (then only a /reload helps).
+function Logic.Respace(text, idOf, memo)
+	if type(text) ~= "string" or not text:find("/castsequence", 1, true) then return text end
+	local lines = {}
+	for line in (text .. "\n"):gmatch("([^\n]*)\n") do lines[#lines + 1] = line end
+	local total, stuck = #text, false
+	for i, line in ipairs(lines) do
+		if line:sub(1, 13) == "/castsequence" and line:find(", ", 1, true) then
+			local sig = {}
+			for _, n in ipairs(seqNames(line)) do sig[#sig + 1] = tostring(idOf(n) or "-") end
+			sig = table.concat(sig, ",")
+			local seen = memo[line]
+			local v
+			if not seen then
+				memo[line] = { [0] = sig }
+				v = 0
+			else
+				local _, k = line:gsub(", ", "")
+				local list = variants(k)
+				for _, c in ipairs(list) do
+					if seen[c[1]] == sig then v = c[1] break end
+				end
+				if not v then
+					for _, c in ipairs(list) do
+						if seen[c[1]] == nil and total + c[2] <= 255 then v, seen[c[1]] = c[1], sig break end
+					end
+				end
+				if not v then v, stuck = 0, true end
+			end
+			local new = spaced(line, v)
+			total = total + #new - #line
+			lines[i] = new
+		end
+	end
+	return table.concat(lines, "\n"), stuck
+end
+
 -- known: spell key -> true; N: spell key -> name on this client;
 -- forms: { B = index, C = index, T = index } of the stance bar;
 -- mode: Logic.Mode's answer.

@@ -12,11 +12,14 @@
 
 local ADDON, ns = ...
 local Logic = ns.Logic
+-- every macro goes onto a button through this (Ranks.MacroText: a new rank
+-- starts the /castsequence lines afresh)
+local function macroText(t) return (ns.Ranks and ns.Ranks.MacroText) and ns.Ranks.MacroText(t) or t end
 
 local _, CLASS = UnitClass("player")
 if CLASS ~= "DRUID" then return end
 
-local VERSION = "0.47.0"
+local VERSION = "0.47.1"
 local BUTTON = "OneKeyDruidButton"
 -- The buttons of the modifier keys.
 local NAMES = { heal = "OneKeyDruidHeal", cc = "OneKeyDruidStop", behind = "OneKeyDruidBehind",
@@ -579,7 +582,7 @@ local behindHeld = false
 local function guardBehind(hold)
 	if locked() or not kids.behind or hold == behindHeld then return end
 	behindHeld = hold
-	kids.behind:SetAttribute("macrotext", hold and "" or (macros.behind or ""))
+	kids.behind:SetAttribute("macrotext", macroText(hold and "" or (macros.behind or "")))
 end
 
 -- Water and land, decided by the game when you press (the [swimming]
@@ -616,7 +619,7 @@ local function apply(text, label, what)
 	end
 	if locked() or text == current.text then return end
 	current.text = text
-	button:SetAttribute("macrotext", text)
+	button:SetAttribute("macrotext", macroText(text))
 end
 
 local MODS = { { "SHIFT-", "heal" }, { "ALT-", "cc" }, { "CTRL-", "behind" } }
@@ -798,13 +801,13 @@ local function rebuild()
 	readForms()
 	prowlKey()
 	macros = Logic.BuildMacros(known, N, forms, Logic.Mode(db, known), db, items())
-	kids.heal:SetAttribute("macrotext", macros.heal or "")
-	kids.cc:SetAttribute("macrotext", macros.cc or "")
-	kids.behind:SetAttribute("macrotext", behindHeld and "" or (macros.behind or ""))
-	kids.sos:SetAttribute("macrotext", macros.sosGrasp or macros.sos or "")
-	kids.free:SetAttribute("macrotext", macros.free or "")
-	kids.hide:SetAttribute("macrotext", macros.hide or "")
-	kids.run:SetAttribute("macrotext", macros.run or macros.runSlow or "")
+	kids.heal:SetAttribute("macrotext", macroText(macros.heal or ""))
+	kids.cc:SetAttribute("macrotext", macroText(macros.cc or ""))
+	kids.behind:SetAttribute("macrotext", macroText(behindHeld and "" or (macros.behind or "")))
+	kids.sos:SetAttribute("macrotext", macroText(macros.sosGrasp or macros.sos or ""))
+	kids.free:SetAttribute("macrotext", macroText(macros.free or ""))
+	kids.hide:SetAttribute("macrotext", macroText(macros.hide or ""))
+	kids.run:SetAttribute("macrotext", macroText(macros.run or macros.runSlow or ""))
 	current.text = nil
 	dirty = false
 end
@@ -1555,11 +1558,11 @@ local function pickSos()
 	if locked() or not kids.sos then return end
 	-- Alt + emergency key for this fight: Dash only when it is ready
 	if kids.run then
-		kids.run:SetAttribute("macrotext", (macros.run and dashReady()) and macros.run or macros.runSlow or "")
+		kids.run:SetAttribute("macrotext", macroText((macros.run and dashReady()) and macros.run or macros.runSlow or ""))
 	end
 	local text = (macros.sosGrasp and graspReady()) and macros.sosGrasp or macros.sos or ""
 	text = withoutCooling(text)
-	kids.sos:SetAttribute("macrotext", text)
+	kids.sos:SetAttribute("macrotext", macroText(text))
 end
 
 local function enterCombat()
@@ -1572,7 +1575,7 @@ local function enterCombat()
 	live.variant = variant
 	if locked() or current.what == "nuke" then return end
 	current.text, current.what = text, "attack"
-	button:SetAttribute("macrotext", text)
+	button:SetAttribute("macrotext", macroText(text))
 end
 
 local function bindKey()

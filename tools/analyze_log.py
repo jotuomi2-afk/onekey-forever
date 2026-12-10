@@ -269,6 +269,38 @@ def pvp(e):
             "control": dict(control.most_common(8))}
 
 
+# Spells a chain casts once per target and that never repeat by design (a
+# DoT, a debuff, the
+# druid's Moonfire before the form). Three or more of one in a row in a fight
+# is a /castsequence that does not move on: in the log of 10.12.2026 the
+# druid cast Moonfire five to seven times after learning rank 3 and never
+# took bear form (the client kept the old rank for the sequence's text).
+ONCE = {"Moonfire", "Rejuvenation", "Faerie Fire", "Faerie Fire (Feral)", "Rake", "Rip", "Serpent Sting",
+        "Corruption", "Curse of Agony", "Shadow Word: Pain", "Immolate"}
+
+
+def stuck_fights(e):
+    """{spell: fights} where a once-a-target spell went off three times or
+    more in a row, with a press of F between each two (casts from other
+    keys, or one cast logged twice, do not count)."""
+    out, inside, last, run, hit, pressed = collections.Counter(), False, None, 0, set(), False
+    for x in e:
+        if x[1] == "C+":
+            inside, last, run, hit, pressed = True, None, 0, set(), False
+        elif inside and x[1] == "P" and len(x) > 2 and x[2] == "fight":
+            pressed = True
+        elif inside and x[1] == "A" and len(x) > 2:
+            run = run + 1 if (x[2] == last and pressed) else 1
+            last, pressed = x[2], False
+            if run >= 3 and last in ONCE:
+                hit.add(last)
+        elif inside and x[1] == "C-":
+            inside = False
+            for sp in hit:
+                out[sp] += 1
+    return dict(out)
+
+
 def summary(e):
     s = e[0]
     t = max(num(x[0]) for x in e) or 1
@@ -280,6 +312,7 @@ def summary(e):
     cls, ver = stamp(s)
     out = {
         "class": cls, "version": ver, "dead_key_fights": dead_fights(e)[0], "bear_no_rage_fights": dead_fights(e)[1],
+        "stuck_sequence_fights": stuck_fights(e),
         "seconds": t,
         "start": int(num(s[2])), "level": s[3], "minutes": round(t / 60, 1),
         "xp_per_hour": round(xp / t * 3600), "kill_xp_per_hour": round(kill / t * 3600),
@@ -324,6 +357,7 @@ def field(all_s, version):
     fights = sum(s["fights"] for s in mine)
     deaths = sum(s["deaths"] for s in mine)
     dead = sum(s["dead_key_fights"] for s in mine)
+    stuck = sum(sum(s.get("stuck_sequence_fights", {}).values()) for s in mine)
     per_class = collections.Counter()
     for s in mine:
         per_class[s["class"]] += s["fights"]
@@ -339,10 +373,12 @@ def field(all_s, version):
         missing.append("another class: %d fights each needed" % FIELD["class_fights"])
     if fights and dead / fights > FIELD["dead_share"]:
         missing.append("%d fights with the key pressed and no cast" % dead)
+    if fights and stuck / fights > FIELD["dead_share"]:
+        missing.append("%d fights with a sequence stuck on one spell" % stuck)
     if minutes and deaths / (minutes / 60) > FIELD["deaths_per_hour"]:
         missing.append("%d deaths in %.0f minutes" % (deaths, minutes))
     return {"version": version, "sessions": len(mine), "minutes": round(minutes),
-            "fights": fights, "deaths": deaths, "dead_key_fights": dead,
+            "fights": fights, "deaths": deaths, "dead_key_fights": dead, "stuck_sequence_fights": stuck,
             "fights_by_class": dict(per_class), "missing": missing}
 
 

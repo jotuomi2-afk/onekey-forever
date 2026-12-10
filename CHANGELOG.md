@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.47.1
+
+Fix, from the log of 10.12.2026 (druid, level 16): after the trainer F
+cast Moonfire five to seven times in a row and never went into bear form.
+
+- WoW: Forever keeps every rank as a spell of its own. A /castsequence
+  remembers, by its text, the rank each name stood for when it first ran,
+  so after Moonfire rank 3 it cast the new rank, waited for the old one
+  and stayed on Moonfire until a /reload. Every macro now goes onto its
+  key through one function: when a spell in a sequence gets a new rank,
+  the sequence gets text the client has not seen yet (some spaces after
+  its commas left out; the line only gets shorter, the spells and their
+  order stay; a spacing one character longer only while the macro stays
+  within 255). This holds for every class's sequences. Should one session
+  bring so many new ranks that a sequence has no new text left, the addon
+  says once to type /reload.
+- The log analyser counts the fights in which a once-a-target spell
+  (Moonfire, Rejuvenation, a DoT, a seal) went off three times or more in
+  a row on F: a stuck sequence. More than 2 % such fights keeps a version
+  from a release.
+
 ## 0.47.0
 
 The owner asked on 9.12.2026 for the chains at their best in PvP. Every

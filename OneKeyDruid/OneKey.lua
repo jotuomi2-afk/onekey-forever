@@ -15,8 +15,11 @@ local _, CLASS = UnitClass("player")
 if CLASS == "DRUID" then return end
 local CL = ns.CLASSES and ns.CLASSES[CLASS]
 local Logic = ns.Logic
+-- every macro goes onto a button through this (Ranks.MacroText: a new rank
+-- starts the /castsequence lines afresh)
+local function macroText(t) return (ns.Ranks and ns.Ranks.MacroText) and ns.Ranks.MacroText(t) or t end
 
-local VERSION = "0.47.0"
+local VERSION = "0.47.1"
 local PREFIX = "|cff7fd4ffOneKey|r "
 local LIMIT = 255
 local NAMES = { fight = "OneKeyMain", heal = "OneKeyHeal", cc = "OneKeyAlt", behind = "OneKeyCtrl",
@@ -428,7 +431,7 @@ local function rebuild()
 	end
 	macros.hide = hide
 	for key, b in pairs(buttons) do
-		if key ~= "fight" then b:SetAttribute("macrotext", macros[key] or "") end
+		if key ~= "fight" then b:SetAttribute("macrotext", macroText(macros[key] or "")) end
 	end
 	current.text = nil
 	dirty = false
@@ -473,7 +476,7 @@ local function apply(text, label)
 	for k, v in pairs(macros) do if v == text then current.what = k end end
 	for _, v in pairs(fightBy) do if v == text then current.what = "fight" end end
 	if text and text == macros.fightStealth then current.what = "fight" end
-	buttons.fight:SetAttribute("macrotext", text or "")
+	buttons.fight:SetAttribute("macrotext", macroText(text or ""))
 end
 
 -- What F offers out of combat before the fight (a buff, the shield, the
@@ -1398,7 +1401,7 @@ local function enterCombat()
 			-- attacked first by a player: the PvP chain
 			if macros.pvp and isPlayer then t = macros.pvp end
 			current.text = t
-			buttons.fight:SetAttribute("macrotext", t or "")
+			buttons.fight:SetAttribute("macrotext", macroText(t or ""))
 		end
 	end
 	-- the log notes which chain the fight runs on: p = PvP, s = the
