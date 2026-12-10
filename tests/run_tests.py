@@ -853,9 +853,32 @@ def main():
         o = druid_macros(lua, nsl, 24, "cat")
         if o.run or o.runSlow != "/cast [noform:3] Cat Form":
             p.append("level 24 (no Dash, no Travel Form): %r / %r" % (o.run, o.runSlow))
+        # before the cat (10.12.: a bear at 16 with two mobs, G did nothing,
+        # a death): Alt+G leaves the form and roots, again on each press;
+        # with Nature's Grasp ready, Grasp first (once a fight)
         o = druid_macros(lua, nsl, 14, "bear")
-        if o.run or o.runSlow:
-            p.append("a druid with no cat form has a run key: %r / %r" % (o.run, o.runSlow))
+        # the bear is left only with a live enemy targeted; never the
+        # swimming or travel form
+        if o.run or o.runSlow != "/cancelform [form:1,harm,nodead,combat]\n/cast [harm,nodead,combat] Entangling Roots":
+            p.append("Alt+G before the cat: %r / %r" % (o.run, o.runSlow))
+        # mana proven short: no roots and no Nature's Grasp on the key (a
+        # caster in melee with no mana for the bear is worse than the bear)
+        poor = "{cost={rejuv=40, wrath=30, moonfire=40, form=90, bear=90, grasp=50, roots=55}, est=60, ub=70, max=400}"
+        o2 = druid_macros(lua, nsl, 16, "bear", mana=poor)
+        if o2.runSlow or o2.runGrasp:
+            p.append("mana short and Alt+G still leaves the bear: %r / %r" % (o2.runSlow, o2.runGrasp))
+        if (o.runGrasp or "").split("\n") != ["/cancelform [form:1,combat]", "/castsequence [noform,combat] reset=combat Nature's Grasp, null",
+                                               "/cast [harm,nodead,combat] Entangling Roots"]:
+            p.append("Alt+G with Nature's Grasp before the cat: %r" % o.runGrasp)
+        # with the cat: Grasp, then the cat (no Dash yet); a cat skips the Grasp step
+        o = druid_macros(lua, nsl, 24, "cat")
+        if (o.runGrasp or "").split("\n") != ["/cancelform [form:1,combat]", "/castsequence [noform,combat] reset=combat Nature's Grasp, null",
+                                               "/cast [noform:3] Cat Form"]:
+            p.append("Alt+G with Nature's Grasp at 24: %r" % o.runGrasp)
+        # no roots known (below 8): no key
+        o = druid_macros(lua, nsl, 6, "caster")
+        if o.run or o.runSlow or o.runGrasp:
+            p.append("a druid with neither roots nor the cat has a run key: %r" % o.runSlow)
         for lvl in (26, 30, 40):
             o = druid_macros(lua, nsl, lvl, "cat", forms="{B=1,A=2,C=3,T=4}")
             for m in (o.run, o.runSlow):
@@ -942,6 +965,65 @@ def main():
         p += lua_list(fire("PLAYER_REGEN_DISABLED"))
         if "Dash" in run():
             p.append("secret cooldowns: Dash was cast seconds ago and is on Alt+G again: %r" % run())
+        # level 16, a bear, two mobs (the death of 10.12.): Alt+G is the way
+        # out with Nature's Grasp when it is ready, roots alone when not, and
+        # the HUD points there instead of to G (only a potion in bear form)
+        lua = new_lua()
+        set_class(lua, "DRUID", 11, 16, druid_spells(16))
+        lua.execute('STUB.buffs = { ["Mark of the Wild"] = true, ["Thorns"] = true } STUB.form = 1')
+        ns, errs = load_addon(lua)
+        p += errs
+        fire, tick = lua.eval("STUB.fire"), lua.eval("STUB.tick")
+        for e in ("ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD"):
+            p += lua_list(fire(e, "OneKeyDruid"))
+        p += lua_list(tick(6, 0.25))
+        for cmd in ("bind F", "sos G"):
+            lua.eval("STUB.slash")(cmd)
+        run = lambda: str(macro_attrs(lua).get("OneKeyDruidRun:macrotext", ""))
+        p += lua_list(fire("PLAYER_REGEN_DISABLED"))
+        if "Nature's Grasp" not in run() or "Entangling Roots" not in run():
+            p.append("level 16, Nature's Grasp ready: Alt+G is %r" % run())
+        lua.execute("""STUB.combat = true STUB.shown = {} STUB.targetName = "Murloc Warrior" STUB.targetLevel = 16 STUB.targetClass = "normal"
+            C_NamePlate.GetNamePlates = function()
+              local t = {} for i = 1, 2 do t[i] = { namePlateUnitToken = "nameplate" .. i } end return t end
+            local ca = UnitCanAttack
+            UnitCanAttack = function(a, b) if tostring(b):find("^nameplate") then return true end return ca(a, b) end
+            UnitThreatSituation = function() return 3 end UnitAffectingCombat = function() return true end""")
+        p += lua_list(tick(4, 0.25))
+        shown = lambda: lua_list(lua.eval("STUB.shown"))
+        if not any("2 enemies: Alt+F stops one, Alt+G if it gets bad" in t for t in shown()):
+            p.append("a bear with two mobs is not pointed to Alt+G: %r" % shown()[-3:])
+        lua.execute('STUB.combat = false STUB.cds = STUB.cds or {} STUB.cds["Nature\'s Grasp"] = { start = STUB.now, dur = 60 }')
+        p += lua_list(fire("PLAYER_REGEN_ENABLED"))
+        p += lua_list(tick(2, 0.25))
+        p += lua_list(fire("PLAYER_REGEN_DISABLED"))
+        if "Nature's Grasp" in run() or "Entangling Roots" not in run():
+            p.append("Nature's Grasp on its cooldown as the fight starts: Alt+G is %r" % run())
+        # three before the cat: the HUD says what the key does (roots one)
+        lua.execute("""STUB.shown = {} STUB.combat = true
+            C_NamePlate.GetNamePlates = function()
+              local t = {} for i = 1, 3 do t[i] = { namePlateUnitToken = "nameplate" .. i } end return t end""")
+        p += lua_list(tick(4, 0.25))
+        if not any("3 ENEMIES: Alt+G roots one, walk off (G to stand)" in t for t in shown()):
+            p.append("three enemies before the cat: %r" % shown()[-3:])
+        lua.execute("""C_NamePlate.GetNamePlates = function()
+              local t = {} for i = 1, 2 do t[i] = { namePlateUnitToken = "nameplate" .. i } end return t end""")
+        # Nature's Grasp on one key a fight: in bear form on the run key, from
+        # caster form on G (on both, G could use it and the run key's step
+        # would fail on the cooldown and never reach the roots)
+        sos = lambda: str(macro_attrs(lua).get("OneKeyDruidSOS:macrotext", ""))
+        lua.execute('STUB.combat = false STUB.cds["Nature\'s Grasp"] = nil')
+        p += lua_list(fire("PLAYER_REGEN_ENABLED"))
+        p += lua_list(tick(300, 0.25))
+        p += lua_list(fire("PLAYER_REGEN_DISABLED"))
+        if "Nature's Grasp" not in run() or "Nature's Grasp" in sos():
+            p.append("in bear form Nature's Grasp is not on the run key alone: %r / %r" % (run(), sos()))
+        lua.execute('STUB.combat = false STUB.form = 0')
+        p += lua_list(fire("PLAYER_REGEN_ENABLED"))
+        p += lua_list(tick(4, 0.25))
+        p += lua_list(fire("PLAYER_REGEN_DISABLED"))
+        if "Nature's Grasp" in run() or "Nature's Grasp" not in sos():
+            p.append("from caster form Nature's Grasp is not on G alone: %r / %r" % (run(), sos()))
         p += lua_list(lua.eval("STUB.violations") and lua_list(lua.eval("STUB.violations")) or [])
         return p
 

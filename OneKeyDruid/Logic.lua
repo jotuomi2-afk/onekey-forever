@@ -979,6 +979,37 @@ function Logic.BuildMacros(known, N, forms, mode, cfg, items)
 		end
 	end
 
+	-- Before the cat (levels 8-19) there was no way out at all: a bear on
+	-- 10.12. (level 16, two mobs) pressed G seventeen times, G is the potion
+	-- only in bear form and there was none, nothing went off, and he died.
+	-- The owner expected Nature's Grasp and Entangling Roots on the way out.
+	-- So Alt + emergency key leaves the form and roots the target; each press
+	-- after that roots again (the mob breaks free, or another comes), and the
+	-- player walks off. The form is not taken again: back in a form the
+	-- roots would be out of reach.
+	-- The bear is left only with a live enemy targeted (else nothing could
+	-- follow and the bear would be lost for nothing), never the swimming or
+	-- travel form, and only with the mana for the roots proven.
+	if not out.runSlow and known.roots and B and afford(opener + (mc.roots or 0)) then
+		-- (in a fight only: out of one the roots on a run key would pull)
+		out.runSlow = ("/cancelform [form:%d,harm,nodead,combat]\n/cast [harm,nodead,combat] %s"):format(B, N.roots)
+		out.runRoots = true
+	end
+	-- Nature's Grasp on the way out, the first press (instant; it roots the
+	-- next one to hit you, so the mob that chases is held): only when it is
+	-- ready as the fight starts (Core picks out.runGrasp then) and the mana
+	-- is proven to cover it and what comes after. A sequence step that
+	-- fails (cooldown, mana) never moves on, and the run behind it would
+	-- never come. Only from caster or bear: a cat is already running, and
+	-- the [noform] step is skipped there without failing.
+	if out.runSlow and known.grasp and B then
+		local after = (C and known.cat) and (mc.cat or mc.form or 0) or (mc.roots or 0)
+		if afford(opener + (mc.grasp or 0) + after) then
+			out.runGrasp = ("/cancelform [form:%d,combat]\n/castsequence [noform,combat] reset=combat %s, null\n"):format(B, N.grasp)
+				.. out.runSlow:gsub("^/cancelform %[form:%d+,harm,nodead,combat%]\n", "")
+		end
+	end
+
 	return out
 end
 

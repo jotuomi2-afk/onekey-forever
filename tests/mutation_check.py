@@ -16,6 +16,20 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # (name, file, anchor, text inserted after the anchor, test to run, text the failure must contain)
 MUTANTS = [
+    ("druid: the HUD promises a run before the cat", "Core.lua", "\t\tlocal many = (macros.runRoots and \"cManyRoot\") or ((macros.run or macros.runSlow) and \"cManyRun\") or \"cMany\"\n",
+     "\t\tmany = (macros.run or macros.runSlow) and \"cManyRun\" or \"cMany\"\n", "druid: Alt+G runs", "three enemies before the cat"),
+    ("druid: Alt+G leaves the bear with nothing to root", "Logic.lua", "\t\tout.runSlow = (\"/cancelform [form:%d,harm,nodead,combat]\\n/cast [harm,nodead,combat] %s\"):format(B, N.roots)\n",
+     "\t\tout.runSlow = out.runSlow:gsub(\",harm,nodead,combat%]\", \"]\", 1)\n", "druid: Alt+G runs", "Alt+G before the cat"),
+    ("druid: Alt+G leaves the bear with the mana short", "Logic.lua", "\t-- travel form, and only with the mana for the roots proven.\n",
+     "\tafford = function() return true end\n", "druid: Alt+G runs", "mana short and Alt+G still leaves the bear"),
+    ("druid: Nature's Grasp on both emergency keys", "Core.lua", "\t\t\t-- cooldown and never move on to the roots.\n",
+     "\t\t\tformNow = function() return \"bear\" end\n", "druid: Alt+G runs", "Nature's Grasp is not on G alone"),
+    ("druid: no way out before the cat", "Logic.lua", "\tif not out.runSlow and known.roots and B and afford(opener + (mc.roots or 0)) then\n",
+     "\t\tif true then return out end\n", "druid: Alt+G runs", "Alt+G before the cat"),
+    ("druid: Nature's Grasp on Alt+G on its cooldown", "Core.lua", "\t\tlocal run = macros.runSlow or \"\"\n",
+     "\t\tgraspReady = function() return true end\n", "druid: Alt+G runs", "Nature's Grasp on its cooldown as the fight starts"),
+    ("druid: a bear with two mobs is pointed to G", "Core.lua", "\t\t-- seventeen times without a potion, and died)\n",
+     "\t\tlocal form = \"none\"\n", "druid: Alt+G runs", "not pointed to Alt+G"),
     ("ranks: a name written with () is looked up with it", "Logic.lua", "\t\t\tname = name:gsub(\"%(%)$\", \"\")\n",
      "\t\t\tname = name .. \"()\"\n", "a new rank starts every /castsequence afresh", "Faerie Fire (Feral) kept"),
     ("ranks: every other class's macros go onto the buttons as built", "OneKey.lua", "local function macroText(t) return (ns.Ranks and ns.Ranks.MacroText) and ns.Ranks.MacroText(t) or t end\n",

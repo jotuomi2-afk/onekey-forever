@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.47.2
+
+Druid's way out before the cat, from the log of 10.12.2026: a bear at
+level 16 with two mobs on him pressed G seventeen times, and nothing went
+off. G stays in bear form and only drinks a potion (leaving the form near
+death was a death earlier), there was no potion, and Alt+G had nothing to
+do before the cat. He died.
+
+- Alt+G before the cat (levels 10-19): leaves bear form and casts
+  Entangling Roots on the target; every further press roots again, and you
+  walk off. The bear is left only with a live enemy targeted and the mana
+  for the roots proven; the swimming and travel forms are never left.
+  With Nature's Grasp ready as the fight starts (and the mana for it), the
+  first press is Nature's Grasp (instant: the next one to hit you is held),
+  then the roots. Nature's Grasp goes on one key a fight: the run key when
+  the fight starts in bear form, G otherwise.
+- Alt+G with the cat but no Dash ready: Nature's Grasp first in the same
+  way, then the cat or Travel Form. With Dash ready it stays the cat and
+  Dash.
+- The HUD with two enemies on a bear names Alt+G ("2 enemies: Alt+F stops
+  one, Alt+G if it gets bad"), not G; before the cat, with three enemies
+  or an elite, it says what the key does ("Alt+G roots one, walk off").
+- Alt+G works in a fight only: out of one the roots would pull.
+
 ## 0.47.1
 
 Fix, from the log of 10.12.2026 (druid, level 16): after the trainer F

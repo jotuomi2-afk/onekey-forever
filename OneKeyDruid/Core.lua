@@ -19,7 +19,7 @@ local function macroText(t) return (ns.Ranks and ns.Ranks.MacroText) and ns.Rank
 local _, CLASS = UnitClass("player")
 if CLASS ~= "DRUID" then return end
 
-local VERSION = "0.47.1"
+local VERSION = "0.47.2"
 local BUTTON = "OneKeyDruidButton"
 -- The buttons of the modifier keys.
 local NAMES = { heal = "OneKeyDruidHeal", cc = "OneKeyDruidStop", behind = "OneKeyDruidBehind",
@@ -410,8 +410,8 @@ local TEXT = {
 		heal = "%s: heal first (%s)", cure = "%s: cure (%s)", buff = "%s: buff (%s)",
 		cFight = "%s: hit", cFinish = "%s: finish it", cForm = "%s: back to your form",
 		cCast = "CASTING! Alt+%s: %s", cCastCat = "CASTING! Alt+%s twice: bear, then %s", cRoot = "ROOTED: Shift+%s breaks free", cBack = "Back to caster form: Ctrl+%s",
-		cHits = "Many hits taken: Shift+%s to heal", cTwo = "2 enemies: Alt+%s stops one, %s if it gets bad",
-		cMany = "%d enemies: press %s or run", cManyRun = "%d ENEMIES: Alt+%s runs (%s to stand)", cElite = "ELITE: Alt+%s runs (%s to stand)", mHeal = "Shift held: healing", mStop = "Alt held: stop the mob",
+		cHits = "Many hits taken: Shift+%s to heal", cTwo = "2 enemies: Alt+%s stops one, %s if it gets bad", cTwoRun = "2 enemies: Alt+%s stops one, Alt+%s if it gets bad",
+		cMany = "%d enemies: press %s or run", cManyRun = "%d ENEMIES: Alt+%s runs (%s to stand)", cElite = "ELITE: Alt+%s runs (%s to stand)", cManyRoot = "%d ENEMIES: Alt+%s roots one, walk off (%s to stand)", cEliteRoot = "ELITE: Alt+%s roots it, walk off (%s to stand)", mHeal = "Shift held: healing", mStop = "Alt held: stop the mob",
 		mRest = "Alt held: eat and drink", mLeave = "Ctrl held: leave the form", mBehind = "Ctrl held: leave form / attack from behind",
 		low = "LOW HEALTH   press %s", lowNoSos = "LOW HEALTH   Shift+%s", healHint = "Heal: Shift+%s", drinkHint = "Low mana: Alt+%s to drink",
 		enemies = "%d ENEMIES", run = "RUN AWAY!  %s", catProwl = "%s: Prowl", swim = "%s: %s", swimming = "in the water", toBear = "BEAR: Shift+%s (then the fight key or Shift+%s: Swipe)", catOpen = "%s: Pounce/Claw · behind the mob: Ctrl+%s Ravage/Shred", prowlBehind = "BEHIND the mob: Ctrl+%s = %s", hold = "DO NOT PULL: too strong (%s). /okd brave on", camp = "DO NOT PULL: %d more mobs close. /okd brave on", crowd = "%s: careful, %d more mobs close",
@@ -424,8 +424,8 @@ local TEXT = {
 		heal = "%s: paranna ensin (%s)", cure = "%s: poista (%s)", buff = "%s: buffaa (%s)",
 		cFight = "%s: lyö", cFinish = "%s: viimeistele", cForm = "%s: takaisin muotoon",
 		cCast = "LOITSII! Alt+%s: %s", cCastCat = "LOITSII! Alt+%s kahdesti: karhu, sitten %s", cRoot = "JUURISSA: Shift+%s vapauttaa", cBack = "Takaisin caster-muotoon: Ctrl+%s",
-		cHits = "Paljon osumia: Shift+%s parantaa", cTwo = "2 vihollista: Alt+%s pysäyttää yhden, %s jos pahenee",
-		cMany = "%d vihollista: paina %s tai pakene", cManyRun = "%d VIHOLLISTA: Alt+%s pakenee (%s kestää)", cElite = "ELIITTI: Alt+%s pakenee (%s kestää)", mHeal = "Shift pohjassa: parannat", mStop = "Alt pohjassa: pysäytä kohde",
+		cHits = "Paljon osumia: Shift+%s parantaa", cTwo = "2 vihollista: Alt+%s pysäyttää yhden, %s jos pahenee", cTwoRun = "2 vihollista: Alt+%s pysäyttää yhden, Alt+%s jos pahenee",
+		cMany = "%d vihollista: paina %s tai pakene", cManyRun = "%d VIHOLLISTA: Alt+%s pakenee (%s kestää)", cElite = "ELIITTI: Alt+%s pakenee (%s kestää)", cManyRoot = "%d VIHOLLISTA: Alt+%s juurruttaa yhden, kävele pois (%s kestää)", cEliteRoot = "ELIITTI: Alt+%s juurruttaa, kävele pois (%s kestää)", mHeal = "Shift pohjassa: parannat", mStop = "Alt pohjassa: pysäytä kohde",
 		mRest = "Alt pohjassa: syö ja juo", mLeave = "Ctrl pohjassa: muodosta pois", mBehind = "Ctrl pohjassa: muodosta pois / lyö takaa",
 		low = "VÄHÄN HP:TA   paina %s", lowNoSos = "VÄHÄN HP:TA   Shift+%s", healHint = "Paranna: Shift+%s", drinkHint = "Mana vähissä: Alt+%s juo",
 		enemies = "%d VIHOLLISTA", run = "PAKENE!  %s", catProwl = "%s: hiivi (Prowl)", swim = "%s: %s", swimming = "vedessä", toBear = "KARHUKSI: Shift+%s (sitten taistelunäppäin tai Shift+%s: Swipe)", catOpen = "%s: Pounce/Claw · mobin takana: Ctrl+%s Ravage/Shred", prowlBehind = "Mobin TAKANA: Ctrl+%s = %s", hold = "ÄLÄ VEDÄ: liian vahva (%s). /okd brave on", camp = "ÄLÄ VEDÄ: %d muuta mobia lähellä. /okd brave on", crowd = "%s: varo, %d muuta mobia lähellä",
@@ -737,6 +737,8 @@ local function manaInfo()
 	-- the cat form and Faerie Fire the pull spends on the way
 	m.cost.bear = manaCost(known.direbear and N.direbear or N.bear)
 	m.cost.cat, m.cost.grasp, m.cost.ff = manaCost(N.cat), manaCost(N.grasp), manaCost(N.ff)
+	-- and the run key's roots before the cat
+	m.cost.roots = manaCost(N.roots)
 	m.flags = {}
 	for _, name in ipairs({ N.ht, N.regrowth, N.rejuv, N.moonfire, N.wrath, formName }) do
 		local cost, ok = manaCost(name), manaEnough(name)
@@ -1285,12 +1287,21 @@ local function combatHud()
 	elseif form ~= "none" and now - fromCaster.at < 8 then
 		text = "|cff80d0ff" .. tr("cBack", sos) .. "|r"
 	elseif adds.n >= 3 then
-		text = "|cffff4040" .. ((macros.run or macros.runSlow) and tr("cManyRun", adds.n, sos, sos) or tr("cMany", adds.n, sos)) .. "|r"
+		-- before the cat the run key roots one mob and you walk off: say so
+		local many = (macros.runRoots and "cManyRoot") or ((macros.run or macros.runSlow) and "cManyRun") or "cMany"
+		text = "|cffff4040" .. (many == "cMany" and tr(many, adds.n, sos) or tr(many, adds.n, sos, sos)) .. "|r"
 	elseif (macros.run or macros.runSlow) and now - live.at < 8 and targetElite() then
 		-- the first seconds only: after that the other hints are worth more
-		text = "|cffff4040" .. tr("cElite", sos, sos) .. "|r"
+		text = "|cffff4040" .. tr(macros.runRoots and "cEliteRoot" or "cElite", sos, sos) .. "|r"
 	elseif adds.n == 2 then
-		text = "|cffffa040" .. tr("cTwo", key, sos) .. "|r"
+		-- a bear: the emergency key stays in the form and only drinks a
+		-- potion, so point to the way out (10.12.: told "G", pressed G
+		-- seventeen times without a potion, and died)
+		if form == "bear" and (macros.run or macros.runSlow) then
+			text = "|cffffa040" .. tr("cTwoRun", key, sos) .. "|r"
+		else
+			text = "|cffffa040" .. tr("cTwo", key, sos) .. "|r"
+		end
 	elseif formNow() == "none" and Logic.Mode(db, known) ~= "caster" and now - live.at > 8 then
 		-- out of the form well into a fight: you have been healing
 		text = tr("cForm", key)
@@ -1556,11 +1567,23 @@ end
 
 local function pickSos()
 	if locked() or not kids.sos then return end
-	-- Alt + emergency key for this fight: Dash only when it is ready
+	-- Alt + emergency key for this fight: Dash only when it is ready, else
+	-- Nature's Grasp on the way out only when it is ready
 	if kids.run then
-		kids.run:SetAttribute("macrotext", macroText((macros.run and dashReady()) and macros.run or macros.runSlow or ""))
+		local run = macros.runSlow or ""
+		if macros.run and dashReady() then
+			run = macros.run
+		elseif macros.runGrasp and graspReady() and (formNow() == "bear" or not macros.sosGrasp) then
+			-- Nature's Grasp on one key a fight: on the run key when the fight
+			-- starts in bear form (G is the potion there), else on G. On both,
+			-- G could cast it first, and the run key's step would fail on the
+			-- cooldown and never move on to the roots.
+			run = macros.runGrasp
+		end
+		kids.run:SetAttribute("macrotext", macroText(run))
 	end
-	local text = (macros.sosGrasp and graspReady()) and macros.sosGrasp or macros.sos or ""
+	local text = (macros.sosGrasp and graspReady() and not (macros.runGrasp and formNow() == "bear"))
+		and macros.sosGrasp or macros.sos or ""
 	text = withoutCooling(text)
 	kids.sos:SetAttribute("macrotext", macroText(text))
 end
