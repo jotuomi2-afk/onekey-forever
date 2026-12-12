@@ -760,12 +760,10 @@ function Logic.BuildMacros(known, N, forms, mode, cfg, items)
 	-- Moonfire and Wrath in caster form before the bear, and never a Bash.
 	-- A player does not walk into a pull, so no caster opener: the bear at
 	-- once, Faerie Fire once (a rogue or druid cannot stealth again under
-	-- it), Maul, and against a melee class Bash on its cooldown as the
-	-- last line: it stuns on every minute it is ready (the stun lock), and
-	-- as the last line a Bash on cooldown stops nothing. Against a caster
-	-- Bash stays off F and is kept for his cast: Alt+F, which the CASTING!
-	-- warning names. Core picks pvp (melee) or pvpCaster by the target's
-	-- class before the fight; the log says "p" or "q".
+	-- it), Maul. Bash is NOT on F (owner, 12.12. afternoon: "do not use
+	-- Bash in the macro by yourself, recommend when to use it"): it stays
+	-- on Alt+F, and the HUD names it when the target casts (CASTING!) or,
+	-- against a melee player, when it is ready (STUN!). The log says "p".
 	if mode == "bear" and B and (known.bear or known.direbear) and known.maul then
 		local inBear = ("[form:%d] "):format(B)
 		local v = {
@@ -776,18 +774,8 @@ function Logic.BuildMacros(known, N, forms, mode, cfg, items)
 		if known.ff then v[#v + 1] = { ("/castsequence %sreset=target/combat %s, null"):format(inBear, M(N.ff)), 3 } end
 		if cfg.roar and known.roar then v[#v + 1] = { ("/castsequence %sreset=target/combat %s, null"):format(inBear, M(N.roar)), 4 } end
 		v[#v + 1] = { "/cast " .. inBear .. "!" .. N.maul, 1 }
-		local caster = fit(v)
-		local function whole(t) return t:find(N.maul, 1, true) and t:find(bearName, 1, true) and #t <= Logic.MACRO_LIMIT end
-		if known.bash then
-			v[#v + 1] = { ("/cast %s%s%s"):format(inBear:sub(1, -3), ",harm,nodead] ", N.bash), 1 }
-			local melee = fit(v)
-			if whole(melee) and melee:find(N.bash, 1, true) then out.pvp = melee end
-		end
-		if whole(caster) then
-			out.pvpCaster = caster
-			-- before Bash (level 14) the one chain serves every class
-			if not out.pvp then out.pvp = caster end
-		end
+		local t = fit(v)
+		if t:find(N.maul, 1, true) and t:find(bearName, 1, true) and #t <= Logic.MACRO_LIMIT then out.pvp = t end
 	end
 
 	-- For a mob with little health: stay in caster form and cast. It dies

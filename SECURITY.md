@@ -77,6 +77,10 @@ is named only when `C_Spell.IsSpellUsable` says, in a plain value, that it
 can be used (stance, shield, rage). The shaman's shocks share one cooldown:
 a cast of one, which the client reports openly, starts the count for the
 others. Like every hint, it is shown only in combat, when the key holds it.
+The druid's bear (0.49.1) does not put Bash on F; against a player of a
+melee class (warrior, rogue, paladin, hunter) the HUD says "STUN! Alt+F"
+when Bash is ready, counted from the player's own last Bash. It reads
+only whether the target is a player and its class, both plain values.
 
 One hint reads what the client lights up (0.49.0): the
 `SPELL_ACTIVATION_OVERLAY_GLOW_SHOW`/`_HIDE` events, which the game sends

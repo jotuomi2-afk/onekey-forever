@@ -4338,34 +4338,26 @@ def main():
             p.append("a Shred from the front moved the sequence on: %r" % f.casts)
         return p
 
-    @S.test("druid: the bear against a player - no caster opener, Faerie Fire once, Maul, Bash last against a melee class, kept for Alt+F against a caster")
+    @S.test("druid: the bear against a player - no caster opener, Faerie Fire once, Maul, no Bash on F; the HUD says when Bash on Alt+F is worth it")
     def _():
         p = []
         lua = new_lua()
         nsl, _e = load_addon(lua, ["Logic.lua"])
-        o = druid_macros(lua, nsl, 21, "bear")
-        m, c = str(o.pvp or ""), str(o.pvpCaster or "")
-        for name, t in (("melee", m), ("caster", c)):
+        for lvl in (12, 21):
+            t = str(druid_macros(lua, nsl, lvl, "bear").pvp or "")
             if not t or len(t) > 255:
-                p.append("no bear PvP macro (%s) within 255: %r" % (name, t))
+                p.append("level %d: no bear PvP macro within 255: %r" % (lvl, t))
                 continue
             if "Rejuvenation" in t or "Wrath" in t or "Moonfire" in t:
-                p.append("the %s chain opens in caster form: %r" % (name, t))
+                p.append("level %d: the chain opens in caster form: %r" % (lvl, t))
             if "/cast [noform,harm,nodead] Bear Form" not in t or "!Maul" not in t:
-                p.append("the %s chain lacks the bear or Maul: %r" % (name, t))
-            if "reset=target/combat Faerie Fire (Feral)(), null" not in t:
-                p.append("the %s chain lacks Faerie Fire once a fight: %r" % (name, t))
-        if not m.endswith("/cast [form:1,harm,nodead] Bash"):
-            p.append("against a melee class Bash is not the last line: %r" % m)
-        if "Bash" in c:
-            p.append("against a caster Bash is on F (it is kept for his cast on Alt+F): %r" % c)
-        # before Bash (level 14) one chain for both
-        o = druid_macros(lua, nsl, 12, "bear")
-        if not o.pvp or "Bash" in str(o.pvp) or str(o.pvp) != str(o.pvpCaster or ""):
-            p.append("level 12: the bear's PvP chain without Bash is wrong: %r / %r" % (o.pvp, o.pvpCaster))
-        if druid_macros(lua, nsl, 30, "cat").pvpCaster:
-            p.append("a cat got the bear's caster chain")
-        # in the client: picked before the fight by the target's class
+                p.append("level %d: the chain lacks the bear or Maul: %r" % (lvl, t))
+            if lvl >= 18 and "reset=target/combat Faerie Fire (Feral)(), null" not in t:
+                p.append("level %d: the chain lacks Faerie Fire once a fight: %r" % (lvl, t))
+            if "Bash" in t:
+                p.append("level %d: Bash is on F (the owner presses it, 12.12.): %r" % (lvl, t))
+        # in the client: the chain on F against every class; the HUD names
+        # Alt+F Bash against a melee player, waits for a caster's cast
         lua = new_lua()
         set_class(lua, "DRUID", 11, 21, druid_spells(21))
         lua.execute('STUB.buffs = { ["Mark of the Wild"] = true, ["Thorns"] = true } STUB.form = 0 '
@@ -4379,20 +4371,55 @@ def main():
         lua.eval("STUB.slash")("log on")
         main = lambda: macro_attrs(lua).get("OneKeyDruidButton:macrotext", "")
         notes = lambda: [l.split("|")[6] for l in lua_list(lua.eval("OneKeyDruidDB.lines")) if l.split("|")[1] == "C+"]
-        for cls, want_bash in (("WARRIOR", True), ("ROGUE", True), ("MAGE", False), ("PRIEST", False)):
+        lua.execute("STUB.form = 1")
+        for cls, stun in (("WARRIOR", True), ("ROGUE", True), ("PALADIN", True), ("HUNTER", True),
+                          ("MAGE", False), ("PRIEST", False), ("DRUID", False)):
             lua.execute('STUB.targetClassFile = "%s"' % cls)
+            p.extend(lua_list(fire("PLAYER_TARGET_CHANGED")))
             p.extend(lua_list(tick(6, 0.25)))
             p.extend(lua_list(fire("PLAYER_REGEN_DISABLED")))
             lua.execute("STUB.combat = true")
             t = main()
+            p.extend(lua_list(tick(2, 0.25)))
+            hud = str(ns.DruidHud() or "")
             lua.execute("STUB.combat = false")
             p.extend(lua_list(fire("PLAYER_REGEN_ENABLED")))
-            if "Rejuvenation" in t or "!Maul" not in t:
-                p.append("%s: the key holds no bear PvP chain: %r" % (cls, t))
-            elif ("Bash" in t) != want_bash:
-                p.append("%s: Bash on F is %s: %r" % (cls, "missing" if want_bash else "there", t))
-        if notes()[-4:] != ["p", "p", "q", "q"]:
-            p.append("the log does not note the bear's PvP chains p and q: %r" % notes())
+            if "Rejuvenation" in t or "!Maul" not in t or "Bash" in t:
+                p.append("%s: the key holds no bear PvP chain without Bash: %r" % (cls, t))
+            if ("STUN!" in hud) != stun:
+                p.append("%s: the STUN! hint is %s: %r" % (cls, "missing" if stun else "there", hud))
+        if notes()[-7:] != ["p"] * 7:
+            p.append("the log does not note the bear's PvP chain p: %r" % notes())
+        # after his own Bash no STUN! for its minute; in cat form two presses
+        lua.execute('STUB.targetClassFile = "WARRIOR"')
+        p.extend(lua_list(fire("PLAYER_TARGET_CHANGED")))
+        p.extend(lua_list(fire("PLAYER_REGEN_DISABLED")))
+        lua.execute("STUB.combat = true")
+        p.extend(lua_list(tick(2, 0.25)))
+        p.extend(lua_list(lua.eval("STUB.castDone")(5211)))
+        p.extend(lua_list(tick(2, 0.25)))
+        if "STUN!" in str(ns.DruidHud() or ""):
+            p.append("STUN! right after a Bash: %r" % ns.DruidHud())
+        p.extend(lua_list(tick(200, 0.25)))  # 50 s
+        if "STUN!" in str(ns.DruidHud() or ""):
+            p.append("STUN! 50 s after a Bash: %r" % ns.DruidHud())
+        p.extend(lua_list(tick(48, 0.25)))  # 62 s
+        if "STUN!" not in str(ns.DruidHud() or ""):
+            p.append("no STUN! 62 s after a Bash: %r" % ns.DruidHud())
+        lua.execute("STUB.form = 3")
+        p.extend(lua_list(tick(2, 0.25)))
+        if "STUN! Alt+F twice: bear, then Bash" not in str(ns.DruidHud() or ""):
+            p.append("a cat is not told two presses: %r" % ns.DruidHud())
+        lua.execute("STUB.form = 1 STUB.combat = false")
+        p.extend(lua_list(fire("PLAYER_REGEN_ENABLED")))
+        # a mob of a melee class is no player: no STUN!
+        lua.execute('STUB.targetIsPlayer = false STUB.targetClassFile = "WARRIOR" STUB.targetName = "Defias Thug"')
+        p.extend(lua_list(fire("PLAYER_TARGET_CHANGED")))
+        p.extend(lua_list(fire("PLAYER_REGEN_DISABLED")))
+        lua.execute("STUB.combat = true")
+        p.extend(lua_list(tick(2, 0.25)))
+        if "STUN!" in str(ns.DruidHud() or ""):
+            p.append("a mob gets the STUN! hint: %r" % ns.DruidHud())
         return p
 
     @S.test("interrupt: warrior, priest, warlock, hunter and shaman have one on Ctrl+G in a fight, named by the HUD; Shadowmeld stays out of combat")

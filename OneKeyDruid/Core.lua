@@ -19,7 +19,7 @@ local function macroText(t) return (ns.Ranks and ns.Ranks.MacroText) and ns.Rank
 local _, CLASS = UnitClass("player")
 if CLASS ~= "DRUID" then return end
 
-local VERSION = "0.49.0"
+local VERSION = "0.49.1"
 local BUTTON = "OneKeyDruidButton"
 -- The buttons of the modifier keys.
 local NAMES = { heal = "OneKeyDruidHeal", cc = "OneKeyDruidStop", behind = "OneKeyDruidBehind",
@@ -409,7 +409,8 @@ local TEXT = {
 		nuke = "%s: attack with spells (weak target)",
 		heal = "%s: heal first (%s)", cure = "%s: cure (%s)", buff = "%s: buff (%s)",
 		cFight = "%s: hit", cFinish = "%s: finish it", cForm = "%s: back to your form",
-		cCast = "CASTING! Alt+%s: %s", cCastCat = "CASTING! Alt+%s twice: bear, then %s", cRoot = "ROOTED: Shift+%s breaks free", cBack = "Back to caster form: Ctrl+%s",
+		cCast = "CASTING! Alt+%s: %s", cCastCat = "CASTING! Alt+%s twice: bear, then %s",
+		cStun = "STUN! Alt+%s: %s (ready)", cStunCat = "STUN! Alt+%s twice: bear, then %s", cRoot = "ROOTED: Shift+%s breaks free", cBack = "Back to caster form: Ctrl+%s",
 		cHits = "Many hits taken: Shift+%s to heal", cTwo = "2 enemies: Alt+%s stops one, %s if it gets bad", cTwoRun = "2 enemies: Alt+%s stops one, Alt+%s if it gets bad",
 		cMany = "%d enemies: press %s or run", cManyRun = "%d ENEMIES: Alt+%s runs (%s to stand)", cElite = "ELITE: Alt+%s runs (%s to stand)", cManyRoot = "%d ENEMIES: Alt+%s roots one, walk off (%s to stand)", cEliteRoot = "ELITE: Alt+%s roots it, walk off (%s to stand)", mHeal = "Shift held: healing", mStop = "Alt held: stop the mob",
 		mRest = "Alt held: eat and drink", mLeave = "Ctrl held: leave the form", mBehind = "Ctrl held: leave form / attack from behind",
@@ -423,7 +424,8 @@ local TEXT = {
 		nuke = "%s: hyökkää loitsuilla (heikko kohde)",
 		heal = "%s: paranna ensin (%s)", cure = "%s: poista (%s)", buff = "%s: buffaa (%s)",
 		cFight = "%s: lyö", cFinish = "%s: viimeistele", cForm = "%s: takaisin muotoon",
-		cCast = "LOITSII! Alt+%s: %s", cCastCat = "LOITSII! Alt+%s kahdesti: karhu, sitten %s", cRoot = "JUURISSA: Shift+%s vapauttaa", cBack = "Takaisin caster-muotoon: Ctrl+%s",
+		cCast = "LOITSII! Alt+%s: %s", cCastCat = "LOITSII! Alt+%s kahdesti: karhu, sitten %s",
+		cStun = "TAINNUTA! Alt+%s: %s (valmis)", cStunCat = "TAINNUTA! Alt+%s kahdesti: karhu, sitten %s", cRoot = "JUURISSA: Shift+%s vapauttaa", cBack = "Takaisin caster-muotoon: Ctrl+%s",
 		cHits = "Paljon osumia: Shift+%s parantaa", cTwo = "2 vihollista: Alt+%s pysäyttää yhden, %s jos pahenee", cTwoRun = "2 vihollista: Alt+%s pysäyttää yhden, Alt+%s jos pahenee",
 		cMany = "%d vihollista: paina %s tai pakene", cManyRun = "%d VIHOLLISTA: Alt+%s pakenee (%s kestää)", cElite = "ELIITTI: Alt+%s pakenee (%s kestää)", cManyRoot = "%d VIHOLLISTA: Alt+%s juurruttaa yhden, kävele pois (%s kestää)", cEliteRoot = "ELIITTI: Alt+%s juurruttaa, kävele pois (%s kestää)", mHeal = "Shift pohjassa: parannat", mStop = "Alt pohjassa: pysäytä kohde",
 		mRest = "Alt pohjassa: syö ja juo", mLeave = "Ctrl pohjassa: muodosta pois", mBehind = "Ctrl pohjassa: muodosta pois / lyö takaa",
@@ -472,6 +474,28 @@ local function interruptText(now, form, key, sos, target)
 	return "|cffff8040" .. tr("cCastCat", key, N.bash) .. "|r"
 end
 
+-- Against a melee player (0.49.0; owner, 12.12.: Bash is not used by the
+-- macro, the HUD says when): Bash ready on Alt+F stops his swings for the
+-- stun; the player presses it. Against a caster it waits for his cast
+-- (the CASTING! text above). The target's class and whether it is a
+-- player are plain values; a secret answer names nothing.
+local MELEE_CLASS = { WARRIOR = true, ROGUE = true, PALADIN = true, HUNTER = true }
+local function stunText(now, form, key, target)
+	if target ~= "hostile" or db.interrupt == false then return nil end
+	if not known.bash or not known.bear or not (macros.cc or ""):find(N.bash, 1, true) then return nil end
+	if now - bashAt < 60 then return nil end
+	local ok, melee = pcall(function()
+		local p = UnitIsPlayer and UnitIsPlayer("target")
+		if secret(p) or p ~= true then return false end
+		local _, file = UnitClass("target")
+		if secret(file) or type(file) ~= "string" then return false end
+		return MELEE_CLASS[file] == true
+	end)
+	if not (ok and melee) then return nil end
+	if form == "bear" then return "|cffff8040" .. tr("cStun", key, N.bash) .. "|r" end
+	return "|cffff8040" .. tr("cStunCat", key, N.bash) .. "|r"
+end
+
 -- The warnings, big and in the middle of the screen (owner, 25.11.: "much
 -- bigger"). The HUD line keeps saying what the key does.
 local bigAlert
@@ -507,9 +531,6 @@ ns.DruidAlert = function() return bigAlert and bigAlert.shown end -- read by the
 -- between the pull and the fight, so a sequence is not started twice.
 -- A small letter in the log means the plan was not this fight's turn but
 -- forced (a hard mob, or /okd finisher rip|bite): not part of the comparison.
--- the classes whose danger is a cast: the bear keeps Bash for it (0.49.0)
-local CASTER_CLASS = { MAGE = true, PRIEST = true, WARLOCK = true, SHAMAN = true, DRUID = true }
-
 local function fightText()
 	-- The Rip-or-Bite comparison ended on 26.11. (no clear difference). From
 	-- 0.41.0 plan B is "more combo points" (Logic.lua), and the turns are on
@@ -565,16 +586,6 @@ local function fightText()
 			return file == "ROGUE" or file == "DRUID"
 		end)
 		if okC and stealthy and macros.pvpStealth then return macros.pvpStealth, "s" end
-		-- the bear (0.49.0): against a caster Bash stays off F, kept for his
-		-- cast on Alt+F; against a melee class F stuns with it on cooldown
-		if macros.pvpCaster then
-			local okK, caster = pcall(function()
-				local _, file = UnitClass("target")
-				if secret(file) or type(file) ~= "string" then return false end
-				return CASTER_CLASS[file] == true
-			end)
-			if okK and caster then return macros.pvpCaster, "q" end
-		end
 		return macros.pvp or macros.fightBite or macros.fight, "p"
 	end
 	if not macros.fightBite then return macros.fight, "" end
@@ -1304,6 +1315,9 @@ local function combatHud()
 	local isRooted = rooted()
 	fromCaster.wasRooted = isRooted and form == "none"
 	local casting = interruptText(now, form, key, sos, state.target)
+	-- STUN! stays while Bash is ready, so it comes after the warnings to
+	-- run or break free (review of 0.49.1)
+	local stun = not casting and stunText(now, form, key, state.target)
 	if mod and macros[mod] then
 		text = modLabel(mod)
 	elseif casting then
@@ -1329,6 +1343,8 @@ local function combatHud()
 		else
 			text = "|cffffa040" .. tr("cTwo", key, sos) .. "|r"
 		end
+	elseif stun then
+		text = stun
 	elseif formNow() == "none" and Logic.Mode(db, known) ~= "caster" and now - live.at > 8 then
 		-- out of the form well into a fight: you have been healing
 		text = tr("cForm", key)

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.49.1
+
+- Druid, bear against another player: Bash is no longer on F (the
+  owner's call: the macro does not spend it by itself). F is the bear,
+  Faerie Fire once a fight and Maul against every class. The HUD says
+  when Bash on Alt+F is worth it: "CASTING! Alt+F: Bash" when the target
+  casts (as before), and "STUN! Alt+F: Bash (ready)" against a warrior,
+  rogue, paladin or hunter player when Bash is ready. Not against a mob.
+
 ## 0.49.0
 
 PvP stun locks and interrupts first, and the first proc hints for damage.
