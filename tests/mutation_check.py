@@ -18,6 +18,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MUTANTS = [
     ("mage: fire keeps Frostbolt", "Classes.lua", "\t\t{ \"cast\", \"frostbolt\", H, without = \"pyroblast\" },\n",
      "\t\t{ \"cast\", \"frostbolt\", H, need = \"pyroblast\" },\n", "mage: a fire mage", "the fire macro is"),
+    ("druid: Faerie Fire back on Ctrl+F", "Logic.lua", "\tif C and known.shred and known.rake and known.rip then\n\t\tlocal t = { N.rake }\n",
+     "\t\ttable.insert(t, 1, N.ff)\n", "druid: Ctrl+F behind the target", "Ctrl+F has no bleed loop"),
     ("druid: the elite loop gets a Bite", "Logic.lua", "\t\t\t\tt[#t + 1] = N.rake\n",
      "\t\t\t\tt[#t + 1] = N.fb\n", "druid: an elite, a rare or a boss", "the elite plan is not the fight macro"),
     ("druid: four Shreds in the behind loop", "Logic.lua", "\t\tfor _ = 1, 3 do t[#t + 1] = N.shred end\n",

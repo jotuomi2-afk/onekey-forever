@@ -10,26 +10,33 @@ client does: a held key, a /castsequence that waits on a step that cannot
 go off. Against a 3 minute boss, compared with the best priority the
 guides give (knowing every buff):
 
-- Druid, Ctrl+F behind the target (cat with Rake and Rip): a loop of Faerie
-  Fire, Rake, three Shreds, Rip. Shred alone built combo points it never
-  spent: 75 % of the best; the loop 96 %, the best of every sequence tried,
-  and it stays best when the uncertain numbers (Bite and Rip damage, crit,
-  Omen, attack power) are moved. In Prowl the key is still Ravage (Shred
-  before Ravage).
+- Druid, Ctrl+F behind the target (cat with Rake and Rip): a loop of Rake,
+  three Shreds, Rip. Shred alone built combo points it never spent: 75 %
+  of the best; the loop 93 % (96 % with Faerie Fire in it, but F opens
+  with Faerie Fire, and on both keys the second would wait out its
+  cooldown). F and Ctrl+F share the combo points, so the loop starts over
+  at Rake after 8 s without a step (a Rip on F can leave it waiting on Rip
+  with none). In Prowl the key is still Ravage (Shred before Ravage).
 - Druid, F against an elite, a rare elite or a boss (chosen before the
-  pull, "x" in the log): Faerie Fire, Rake, three Claws, Rip. In front of a
+  pull, "x" in the log; /okd finisher bite still holds the Bite): Faerie
+  Fire, Rake, three Claws, Rip. In front of a
   boss 93 % against 89 % for the usual sequence; an elite dies about 2 %
   sooner. Ordinary mobs keep the usual sequence: the simulator found no
   faster kill for them.
 - Mage, fire: with Pyroblast learned (a fire talent) the filler on F is
   Scorch and four Fireballs instead of Frostbolt. Frostbolt gets none of
-  the fire talents: 54 % of the best fire priority; the loop 93 %. The
-  Fireball opener stays; the PvP chain keeps Frostbolt for its slow.
+  the fire talents: 54 % of the best fire priority; the loop 93 %. After
+  the Fireball opener one Frostbolt a target still slows the mob (the
+  opener's count is worked out for it); the PvP chain keeps Frostbolt.
 - Mage, frost: unchanged. Frostbolt alone is 95 % of the best; the rest is
   Ice Lance on Fingers of Frost, which the macro cannot see.
 - Level hint at 24 no longer names Tiger's Fury (Forever removed it).
 
-Tests 100/100 (REQ-88 to REQ-91), fuzz 4500/4500, mutants 138/138,
+Independent review: no High; two Medium (the shared Faerie Fire and
+combo points between F and Ctrl+F; the fire mage's lost slow) fixed as
+above, three Low fixed.
+
+Tests 100/100 (REQ-88 to REQ-91), fuzz 4500/4500, mutants 139/139,
 coverage 86.8 %, scanner 0 findings.
 
 ## 0.47.2

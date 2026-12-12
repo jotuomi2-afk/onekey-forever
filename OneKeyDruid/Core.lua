@@ -531,6 +531,20 @@ local function fightText()
 		end)
 		if okE and easy then return macros.fightEasy, "e" end
 	end
+	-- An elite, a rare or a boss (0.48.0): the cat's bleed loop, which
+	-- the level 60 simulator found best for long fights. "x" on the log.
+	-- /okd finisher bite holds the Bite plan there too (review of 0.48.0).
+	if macros.fightBoss and mode ~= "bite" then
+		local okB, boss = pcall(function()
+			if targetKind() ~= "hostile" then return false end
+			local pl = UnitIsPlayer and UnitIsPlayer("target")
+			if secret(pl) or pl then return false end
+			local lvl, class = UnitLevel("target"), UnitClassification and UnitClassification("target")
+			if secret(lvl) or secret(class) then return false end
+			return lvl == -1 or class == "elite" or class == "rareelite" or class == "worldboss"
+		end)
+		if okB and boss then return macros.fightBoss, "x" end
+	end
 	if not macros.fightBite and not macros.pvp then return macros.fight, "" end
 	-- Another player as the target (6.12.2026): the PvP text (Pounce out of
 	-- stealth, no Faerie Fire, more combo points; plan B before Pounce). The macro
@@ -549,17 +563,6 @@ local function fightText()
 		end)
 		if okC and stealthy and macros.pvpStealth then return macros.pvpStealth, "s" end
 		return macros.pvp or macros.fightBite or macros.fight, "p"
-	end
-	-- An elite, a rare or a boss (0.48.0): the cat's bleed loop, which
-	-- the level 60 simulator found best for long fights. "x" on the log.
-	if macros.fightBoss then
-		local okB, boss = pcall(function()
-			if targetKind() ~= "hostile" then return false end
-			local lvl, class = UnitLevel("target"), UnitClassification and UnitClassification("target")
-			if secret(lvl) or secret(class) then return false end
-			return lvl == -1 or class == "elite" or class == "rareelite" or class == "worldboss"
-		end)
-		if okB and boss then return macros.fightBoss, "x" end
 	end
 	if not macros.fightBite then return macros.fight, "" end
 	if mode == "rip" then return macros.fight, "a" end

@@ -85,7 +85,10 @@ C.MAGE = {
 		-- best fire priority and Scorch with four Fireballs at 93 %: the
 		-- Scorch keeps Improved Scorch up and the loop needs no cooldown.
 		-- Pyroblast itself (a 6 s cast without Heating Up, which the macro
-		-- cannot see) stays off F.
+		-- cannot see) stays off F. One Frostbolt a target first: the slow
+		-- the opener's count is worked out for (a boss is not slowed; one
+		-- cast a fight costs little).
+		{ "once", "frostbolt", H, need = "pyroblast" },
 		{ "seq", { "scorch", "fireball", "fireball", "fireball", "fireball" }, H, "target", need = "pyroblast" },
 		{ "cast", "frostbolt", H, without = "pyroblast" },
 	},

@@ -771,24 +771,26 @@ function Logic.BuildMacros(known, N, forms, mode, cfg, items)
 	-- Ctrl: leave the form. As a cat that knows Shred, the cat stays and it
 	-- is the "I am behind the target" key: Ravage from stealth, else Shred.
 	-- From 0.48.0 (the level 60 simulator, tools/sim/feral.py): with Rake
-	-- and Rip known, the key behind a boss is a loop, Faerie Fire, Rake,
-	-- three Shreds, Rip. Shred alone builds combo points it never spends:
-	-- 75 % of the best priority against 96 % for the loop, the best of
-	-- every sequence the simulator tried. Out of stealth only; in Prowl the
-	-- press is Ravage (Shred before Ravage is learned).
+	-- and Rip known, the key behind a boss is a loop, Rake, three Shreds,
+	-- Rip. Shred alone builds combo points it never spends: 75 % of the
+	-- best priority against 93 % for the loop. Faerie Fire stays on F,
+	-- which opens the fight with it: both keys starting on it, the second
+	-- would wait out its cooldown (review of 0.48.0). F and this key share
+	-- the combo points, so a finisher on F can leave this one waiting on
+	-- Rip with none: reset=8 starts it over at Rake after 8 s without a
+	-- step (the longest wait for energy here is under 5 s). Out of stealth
+	-- only; in Prowl the press is Ravage (Shred before Ravage is learned).
 	if C and known.shred and known.rake and known.rip then
-		local t = {}
-		if known.ff then t[#t + 1] = N.ff end
-		t[#t + 1] = N.rake
+		local t = { N.rake }
 		for _ = 1, 3 do t[#t + 1] = N.shred end
 		t[#t + 1] = N.rip
 		out.behind = fit({ { ("/cancelform [form,noform:%d]"):format(C), 1 }, { TARGET, 2 },
 			{ "/startattack [harm,nostealth]", 3 },
 			-- the sequence first: in Prowl its condition is false and the
 			-- client goes on to the opener; out of it the opener's is false
-			{ seq(("[form:%d,nostealth] "):format(C), "target", t), 1 },
+			{ seq(("[form:%d,nostealth] "):format(C), "8/target", t), 1 },
 			{ ("/cast [form:%d,stealth] %s"):format(C, known.ravage and N.ravage or N.shred), 1 } })
-		out.behindIsShred, out.behindLoop = true, true
+		out.behindIsShred = true
 	elseif C and known.shred then
 		local c = known.ravage and ("/cast [form:%d,stealth] %s; [form:%d] %s"):format(C, N.ravage, C, N.shred)
 			or ("/cast [form:%d] %s"):format(C, N.shred)

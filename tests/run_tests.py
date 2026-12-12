@@ -1137,12 +1137,16 @@ def main():
         lua.eval("STUB.slash")("finisher bite")
         if [fight(), fight()] != ["B", "B"]:
             p.append("/okd finisher bite does not hold plan B")
+        lua.execute('STUB.targetClass = "elite"')
+        if [fight(), fight()] != ["B", "B"]:
+            p.append("/okd finisher bite does not hold plan B on an elite")
+        lua.execute('STUB.targetClass = "normal"')
         lua.eval("STUB.slash")("finisher rip")
         if [fight(), fight()] != ["A", "A"]:
             p.append("/okd finisher rip does not hold Rip")
         # forced plans are noted with a small letter and stay out of the comparison
         # (0.48.0: an elite gets the bleed loop, "x")
-        if notes()[8:] != ["x", "x", "a", "a", "b", "b", "a", "a"]:
+        if notes()[8:] != ["x", "x", "a", "a", "b", "b", "b", "b", "a", "a"]:
             p.append("forced plans are not noted apart: %r" % notes()[8:])
         # another player as the target: the plan with no Faerie Fire and more combo points
         lua.execute('STUB.targetIsPlayer = true')
@@ -1857,7 +1861,7 @@ def main():
                     p.append("level %d %s: %d chars" % (level, k, len(M[k])))
         return p
 
-    @S.test("mage: a fire mage (Pyroblast learned) fills with Scorch and four Fireballs, not Frostbolt; PvP keeps Frostbolt")
+    @S.test("mage: a fire mage (Pyroblast learned) slows once, then fills with Scorch and four Fireballs; PvP keeps Frostbolt")
     def _():
         p = []
         for level, extra in ((24, ("pyroblast", "scorch")), (40, ("pyroblast", "scorch", "icelance")), (60, ("pyroblast", "scorch"))):
@@ -1871,7 +1875,8 @@ def main():
                     continue
                 lines = [l for l in t.split("\n") if l.startswith("/cast")]
                 loop = [l for l in lines if l.endswith("reset=target Scorch, Fireball, Fireball, Fireball, Fireball")]
-                if len(loop) != 1 or "Frostbolt" in t or len(t) > MACRO_LIMIT:
+                slow = [i for i, l in enumerate(lines) if l.endswith("reset=target Frostbolt, null")]
+                if len(loop) != 1 or len(slow) != 1 or t.count("Frostbolt") != 1 or slow[0] > lines.index(loop[0]) or len(t) > MACRO_LIMIT:
                     p.append("level %d, %d openers: the fire macro is %r" % (level, n, t))
                 if n and "Fireball, null" not in lines[0]:
                     p.append("level %d: the opener is not before the loop: %r" % (level, t))
@@ -4230,7 +4235,7 @@ def main():
         import scan
         return ["%s:%d %s: %s" % f for f in scan.scan(ADDON)]
 
-    @S.test("druid: Ctrl+F behind the target is the bleed loop - Faerie Fire, Rake, three Shreds, Rip - out of stealth, the opener in Prowl")
+    @S.test("druid: Ctrl+F behind the target is the bleed loop - Rake, three Shreds, Rip, starting over after 8 s - out of stealth, the opener in Prowl")
     def _():
         p = []
         lua = new_lua()
@@ -4247,7 +4252,7 @@ def main():
                     if seqs or "/cast [form:3] Shred" not in b:
                         p.append("level %d: before Rake Ctrl+F is not plain Shred: %r" % (lvl, b))
                     continue
-                want = "/castsequence [form:3,nostealth] reset=target Faerie Fire (Feral)(), Rake, Shred, Shred, Shred, Rip"
+                want = "/castsequence [form:3,nostealth] reset=8/target Rake, Shred, Shred, Shred, Rip"
                 if seqs != [want]:
                     p.append("level %d %s: Ctrl+F has no bleed loop: %r" % (lvl, mode, b))
                     continue
@@ -4257,7 +4262,9 @@ def main():
                     p.append("level %d %s: the Prowl opener %s is missing or comes before the loop: %r" % (lvl, mode, opener, b))
                 if "/startattack [harm,nostealth]" not in lines or "/startattack [harm]" in lines:
                     p.append("level %d %s: the swing could start in Prowl: %r" % (lvl, mode, b))
-                if not o.behindIsShred or not o.behindLoop:
+                if "Faerie Fire" in b:
+                    p.append("level %d %s: Faerie Fire on both keys would wait out its cooldown: %r" % (lvl, mode, b))
+                if not o.behindIsShred:
                     p.append("level %d: the HUD does not know Ctrl+F is the behind key" % lvl)
         return p
 
@@ -4310,9 +4317,9 @@ def main():
         p, P = [], dict(F.PARAMS)
         dps = lambda fac, sc: F.summary(F.run(fac, sc, P, 60, 2))[0]
         opt = dps(lambda: F.Optimal(), "boss_behind")
-        loop = dps(lambda: F.Sequence(["Faerie Fire", "Rake", "Shred", "Shred", "Shred", "Rip"]), "boss_behind")
+        loop = dps(lambda: F.Sequence(["Rake", "Shred", "Shred", "Shred", "Rip"]), "boss_behind")
         shred = dps(lambda: F.Spam("Shred"), "boss_behind")
-        if not (shred < loop <= opt * 1.01 and loop > 0.92 * opt):
+        if not (shred < loop <= opt * 1.01 and loop > 0.90 * opt):
             p.append("behind a boss: Shred only %.0f, loop %.0f, best %.0f" % (shred, loop, opt))
         front = dps(lambda: F.Sequence(["Faerie Fire", "Rake", "Claw", "Claw", "Claw", "Rip"]), "boss_front")
         now = dps(lambda: F.Sequence(F.CURRENT["F now"]), "boss_front")
