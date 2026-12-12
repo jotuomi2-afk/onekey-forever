@@ -754,6 +754,42 @@ function Logic.BuildMacros(known, N, forms, mode, cfg, items)
 		end
 	end
 
+	-- The bear against another player (0.49.0; owner, 12.12.2026: "PvP
+	-- stun locks and interrupts first"). The log of 11.12. had a bear
+	-- fight a level 21 player for 86 s on the mob macro: Rejuvenation,
+	-- Moonfire and Wrath in caster form before the bear, and never a Bash.
+	-- A player does not walk into a pull, so no caster opener: the bear at
+	-- once, Faerie Fire once (a rogue or druid cannot stealth again under
+	-- it), Maul, and against a melee class Bash on its cooldown as the
+	-- last line: it stuns on every minute it is ready (the stun lock), and
+	-- as the last line a Bash on cooldown stops nothing. Against a caster
+	-- Bash stays off F and is kept for his cast: Alt+F, which the CASTING!
+	-- warning names. Core picks pvp (melee) or pvpCaster by the target's
+	-- class before the fight; the log says "p" or "q".
+	if mode == "bear" and B and (known.bear or known.direbear) and known.maul then
+		local inBear = ("[form:%d] "):format(B)
+		local v = {
+			{ TARGET, 1 },
+			{ "/startattack [harm,nodead]", 1 },
+			{ "/cast [noform,harm,nodead] " .. bearName, 1 },
+		}
+		if known.ff then v[#v + 1] = { ("/castsequence %sreset=target/combat %s, null"):format(inBear, M(N.ff)), 3 } end
+		if cfg.roar and known.roar then v[#v + 1] = { ("/castsequence %sreset=target/combat %s, null"):format(inBear, M(N.roar)), 4 } end
+		v[#v + 1] = { "/cast " .. inBear .. "!" .. N.maul, 1 }
+		local caster = fit(v)
+		local function whole(t) return t:find(N.maul, 1, true) and t:find(bearName, 1, true) and #t <= Logic.MACRO_LIMIT end
+		if known.bash then
+			v[#v + 1] = { ("/cast %s%s%s"):format(inBear:sub(1, -3), ",harm,nodead] ", N.bash), 1 }
+			local melee = fit(v)
+			if whole(melee) and melee:find(N.bash, 1, true) then out.pvp = melee end
+		end
+		if whole(caster) then
+			out.pvpCaster = caster
+			-- before Bash (level 14) the one chain serves every class
+			if not out.pvp then out.pvp = caster end
+		end
+	end
+
 	-- For a mob with little health: stay in caster form and cast. It dies
 	-- before it does much, and no time goes into shifting. The lines for the
 	-- form keep the key working if you shift anyway.

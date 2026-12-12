@@ -70,6 +70,22 @@ HUD names the key that holds the class's interrupt or stun
 "not interruptible" mark; a secret answer is never compared. The key is
 named only when its cooldown is known to be over. Nothing is cast or
 pressed: the player decides. The owner asked for this hint on 26.11.2026.
+From 0.49.0 more classes have such a key (Ctrl+G in a fight: Pummel or
+Shield Bash, Silence, Death Coil, Scatter Shot, Earth Shock; the owner's
+request of 12.12.2026, "PvP stun locks and interrupts first"). The warrior's
+is named only when `C_Spell.IsSpellUsable` says, in a plain value, that it
+can be used (stance, shield, rage). The shaman's shocks share one cooldown:
+a cast of one, which the client reports openly, starts the count for the
+others. Like every hint, it is shown only in combat, when the key holds it.
+
+One hint reads what the client lights up (0.49.0): the
+`SPELL_ACTIVATION_OVERLAY_GLOW_SHOW`/`_HIDE` events, which the game sends
+for the glow on its own action buttons. When Ice Lance glows (Fingers of
+Frost) the HUD names Shift+F; when Pyroblast glows, it says to cast it.
+The spell id is used only when it is a plain value; the glow changes no
+macro and casts nothing. Each glow's spell name goes in the session log
+once a show, so the logs can say which procs this client shows. The owner
+decides whether this hint stays.
 
 The quest list (`/okd solo`) is made of plain frames. A click on a row
 sets the game's own map pin and arrow and prints the task; it never

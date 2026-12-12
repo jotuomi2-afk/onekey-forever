@@ -16,6 +16,18 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # (name, file, anchor, text inserted after the anchor, test to run, text the failure must contain)
 MUTANTS = [
+    ("warrior: Shield Bash in Berserker Stance too", "Classes.lua", "{ \"cast\", \"shieldbash\", \"[combat,",
+     "stance:1/2/3,", "interrupt: warrior, priest", "the warrior's Ctrl+G is wrong"),
+    ("druid: the bear spends Bash on a caster", "Logic.lua", "\t\tlocal caster = fit(v)\n",
+     "\t\tcaster = caster .. \"\\n/cast Bash\"\n", "druid: the bear against a player", "against a caster Bash is on F"),
+    ("druid: the bear's class choice gone", "Core.lua", "\t\tif macros.pvpCaster then\n",
+     "\t\t\tdo return macros.pvp, \"p\" end\n", "druid: the bear against a player", "Bash on F is there"),
+    ("shaman: no shared shock cooldown", "Classes.lua", "\tshared = { fs = { \"es\", \"frost\" }, frost = { \"es\", \"fs\" }, es = { \"fs\", \"frost\" } },\n",
+     "\tshared = {},\n", "shaman: against a player Frost Shock", "Earth Shock named while the shared cooldown runs"),
+    ("warrior: the interrupt hint ignores usable", "OneKey.lua", "\t\tlocal ok = true\n",
+     "\t\t\tr = { spell = r.spell, key = r.key }\n", "interrupt: warrior, priest", "named when it cannot be used"),
+    ("mage: a glow is not kept", "OneKey.lua", "\t\tif (not glow[n] or now - glow[n] >= 15) and logEvent then logEvent(\"O\", n) end\n",
+     "\t\tdo return end\n", "mage: a proc the client lights up", "Ice Lance lit, the HUD says"),
     ("mage: fire keeps Frostbolt", "Classes.lua", "\t\t{ \"cast\", \"frostbolt\", H, without = \"pyroblast\" },\n",
      "\t\t{ \"cast\", \"frostbolt\", H, need = \"pyroblast\" },\n", "mage: a fire mage", "the fire macro is"),
     ("druid: Faerie Fire back on Ctrl+F", "Logic.lua", "\tif C and known.shred and known.rake and known.rip then\n\t\tlocal t = { N.rake }\n",

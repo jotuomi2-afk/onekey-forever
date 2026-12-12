@@ -1077,8 +1077,8 @@ def main():
                 p.append("level %d: no PvP chain before Pounce, or a wrong one: %r" % (lvl, v))
             if "reset=target/combat Faerie Fire (Feral)(), Rake" not in w or len(w) > 255:
                 p.append("level %d: no chain against a stealth class before Pounce: %r" % (lvl, w))
-        if druid_macros(lua, nsl, 22, "cat").pvp or druid_macros(lua, nsl, 45, "bear").pvp:
-            p.append("a PvP macro without both finishers, or for the bear")
+        if druid_macros(lua, nsl, 22, "cat").pvp:
+            p.append("a PvP macro without both finishers")
         if druid_macros(lua, nsl, 22, "cat").fightBite or druid_macros(lua, nsl, 30, "bear").fightBite:
             p.append("a second plan without both finishers, or for the bear")
         # in the client
@@ -4034,7 +4034,7 @@ def main():
 
         cases = [(8, "normal", False, False, "three levels under"), (9, "normal", False, False, "two levels under"),
                  (10, "normal", False, True, "one level under"), (11, "normal", False, True, "its own level"),
-                 (8, "elite", False, True, "an elite"), (8, "normal", True, True, "a player")]
+                 (8, "elite", False, True, "an elite"), (8, "normal", True, False, "a player (the bear's PvP chain, 0.49.0)")]
         for lvl, cls, player, hot, what in cases:
             lua.execute('STUB.targetLevel = %d STUB.targetClass = "%s" STUB.targetIsPlayer = %s' % (lvl, cls, "true" if player else "false"))
             t = fight()
@@ -4336,6 +4336,178 @@ def main():
             sq.press(f)
         if sq.i != 0 or f.casts:
             p.append("a Shred from the front moved the sequence on: %r" % f.casts)
+        return p
+
+    @S.test("druid: the bear against a player - no caster opener, Faerie Fire once, Maul, Bash last against a melee class, kept for Alt+F against a caster")
+    def _():
+        p = []
+        lua = new_lua()
+        nsl, _e = load_addon(lua, ["Logic.lua"])
+        o = druid_macros(lua, nsl, 21, "bear")
+        m, c = str(o.pvp or ""), str(o.pvpCaster or "")
+        for name, t in (("melee", m), ("caster", c)):
+            if not t or len(t) > 255:
+                p.append("no bear PvP macro (%s) within 255: %r" % (name, t))
+                continue
+            if "Rejuvenation" in t or "Wrath" in t or "Moonfire" in t:
+                p.append("the %s chain opens in caster form: %r" % (name, t))
+            if "/cast [noform,harm,nodead] Bear Form" not in t or "!Maul" not in t:
+                p.append("the %s chain lacks the bear or Maul: %r" % (name, t))
+            if "reset=target/combat Faerie Fire (Feral)(), null" not in t:
+                p.append("the %s chain lacks Faerie Fire once a fight: %r" % (name, t))
+        if not m.endswith("/cast [form:1,harm,nodead] Bash"):
+            p.append("against a melee class Bash is not the last line: %r" % m)
+        if "Bash" in c:
+            p.append("against a caster Bash is on F (it is kept for his cast on Alt+F): %r" % c)
+        # before Bash (level 14) one chain for both
+        o = druid_macros(lua, nsl, 12, "bear")
+        if not o.pvp or "Bash" in str(o.pvp) or str(o.pvp) != str(o.pvpCaster or ""):
+            p.append("level 12: the bear's PvP chain without Bash is wrong: %r / %r" % (o.pvp, o.pvpCaster))
+        if druid_macros(lua, nsl, 30, "cat").pvpCaster:
+            p.append("a cat got the bear's caster chain")
+        # in the client: picked before the fight by the target's class
+        lua = new_lua()
+        set_class(lua, "DRUID", 11, 21, druid_spells(21))
+        lua.execute('STUB.buffs = { ["Mark of the Wild"] = true, ["Thorns"] = true } STUB.form = 0 '
+                    'STUB.targetName = "Grimbold" STUB.targetLevel = 21 STUB.targetClass = "normal" STUB.targetIsPlayer = true')
+        ns, errs = load_addon(lua)
+        p += errs
+        fire, tick = lua.eval("STUB.fire"), lua.eval("STUB.tick")
+        for e in ("ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD"):
+            p += lua_list(fire(e, "OneKeyDruid"))
+        lua.eval("STUB.slash")("mode bear")
+        lua.eval("STUB.slash")("log on")
+        main = lambda: macro_attrs(lua).get("OneKeyDruidButton:macrotext", "")
+        notes = lambda: [l.split("|")[6] for l in lua_list(lua.eval("OneKeyDruidDB.lines")) if l.split("|")[1] == "C+"]
+        for cls, want_bash in (("WARRIOR", True), ("ROGUE", True), ("MAGE", False), ("PRIEST", False)):
+            lua.execute('STUB.targetClassFile = "%s"' % cls)
+            p.extend(lua_list(tick(6, 0.25)))
+            p.extend(lua_list(fire("PLAYER_REGEN_DISABLED")))
+            lua.execute("STUB.combat = true")
+            t = main()
+            lua.execute("STUB.combat = false")
+            p.extend(lua_list(fire("PLAYER_REGEN_ENABLED")))
+            if "Rejuvenation" in t or "!Maul" not in t:
+                p.append("%s: the key holds no bear PvP chain: %r" % (cls, t))
+            elif ("Bash" in t) != want_bash:
+                p.append("%s: Bash on F is %s: %r" % (cls, "missing" if want_bash else "there", t))
+        if notes()[-4:] != ["p", "p", "q", "q"]:
+            p.append("the log does not note the bear's PvP chains p and q: %r" % notes())
+        return p
+
+    @S.test("interrupt: warrior, priest, warlock, hunter and shaman have one on Ctrl+G in a fight, named by the HUD; Shadowmeld stays out of combat")
+    def _():
+        p = []
+        cases = (("WARRIOR", 1, 40, "Pummel", "Shield Bash"), ("PRIEST", 5, 40, "Silence", None),
+                 ("WARLOCK", 9, 44, "Death Coil", None), ("HUNTER", 3, 40, "Scatter Shot", None),
+                 ("SHAMAN", 7, 30, "Earth Shock", None))
+        for cls, cid, lvl, spell, other in cases:
+            lua, ns, errs, fire, tick = class_session(cls, cid, lvl, setup='STUB.targetName = "Defias Wizard" STUB.targetLevel = %d' % lvl)
+            p += errs
+            h = ns.OneKeyMacros.hide or ""
+            if spell not in h or "[combat," not in h:
+                p.append("%s: Ctrl+G lacks %s in a fight: %r" % (cls, spell, h))
+            if other and other not in h:
+                p.append("%s: Ctrl+G lacks %s: %r" % (cls, other, h))
+            if len(h) > 255:
+                p.append("%s: Ctrl+G is %d characters" % (cls, len(h)))
+            p += lua_list(fire("PLAYER_TARGET_CHANGED"))
+            # out of combat Ctrl+G holds no interrupt ([combat]): not named
+            p += lua_list(fire("UNIT_SPELLCAST_START", "target", "x", 133))
+            p += lua_list(tick(1, 0.25))
+            if "Ctrl+G" in (ns.OneKeyAlert() or ""):
+                p.append("%s: out of combat the HUD names Ctrl+G: %r" % (cls, ns.OneKeyAlert()))
+            p += lua_list(fire("UNIT_SPELLCAST_STOP", "target", "x", 133))
+            p += in_combat(lua, fire, tick)
+            p += lua_list(fire("UNIT_SPELLCAST_START", "target", "x", 133))
+            p += lua_list(tick(1, 0.25))
+            a = ns.OneKeyAlert() or ""
+            if spell not in a or "Ctrl+G" not in a:
+                p.append("%s: the target casts, the HUD says %r" % (cls, a))
+            p += lua_list(fire("UNIT_SPELLCAST_STOP", "target", "x", 133))
+        # the warrior: Pummel in Berserker Stance, Shield Bash with a shield
+        # on otherwise, in one press; the HUD only when the client says usable
+        lua, ns, errs, fire, tick = class_session("WARRIOR", 1, 40, setup='STUB.targetName = "Defias Wizard" STUB.usable = { Pummel = false, ["Shield Bash"] = false }')
+        p += errs
+        h = ns.OneKeyMacros.hide or ""
+        if "/cast [combat,stance:3,harm,nodead] Pummel" not in h or "[combat,nostance:3,equipped:Shields,harm,nodead] Shield Bash" not in h:
+            p.append("the warrior's Ctrl+G is wrong: %r" % h)
+        p += lua_list(fire("PLAYER_TARGET_CHANGED"))
+        p += in_combat(lua, fire, tick)
+        p += lua_list(fire("UNIT_SPELLCAST_START", "target", "x", 133))
+        p += lua_list(tick(1, 0.25))
+        if "CASTING" in (ns.OneKeyAlert() or ""):
+            p.append("the warrior's interrupt is named when it cannot be used: %r" % ns.OneKeyAlert())
+        lua.execute('STUB.usable["Shield Bash"] = true')
+        p += lua_list(tick(1, 0.25))
+        if "Shield Bash" not in (ns.OneKeyAlert() or ""):
+            p.append("Shield Bash usable, the HUD says %r" % ns.OneKeyAlert())
+        # a night elf keeps Shadowmeld on Ctrl+G out of combat, after the interrupt
+        lua, ns, errs, fire, tick = class_session("WARRIOR", 1, 40, setup='STUB.known[20580] = "Shadowmeld" STUB.names[20580] = "Shadowmeld"')
+        p += errs
+        h = ns.OneKeyMacros.hide or ""
+        if "/cast [nocombat] Shadowmeld" not in h or h.index("Shadowmeld") < h.index("Pummel"):
+            p.append("a night elf's Shadowmeld is not after the interrupt on Ctrl+G: %r" % h)
+        return p
+
+    @S.test("shaman: against a player Frost Shock takes Earth Shock's place in the round; a shock starts the others' shared cooldown for the hint")
+    def _():
+        p = []
+        lua, ns, errs, fire, tick = class_session("SHAMAN", 7, 30, setup='STUB.targetName = "Grimbold" STUB.targetLevel = 30 STUB.targetIsPlayer = true STUB.secretCooldown = true')
+        p += errs
+        v = ns.OneKeyMacros.pvp or ""
+        if "Flame Shock, Stormstrike, Frost Shock" not in v or "reset=target/combat" not in v or "Earth Shock" in v:
+            p.append("the shaman's PvP chain is wrong: %r" % v)
+        p += lua_list(fire("PLAYER_TARGET_CHANGED"))
+        p += in_combat(lua, fire, tick)
+        p += lua_list(lua.eval("STUB.castDone")(8050))  # Flame Shock
+        p += lua_list(fire("UNIT_SPELLCAST_START", "target", "x", 133))
+        p += lua_list(tick(1, 0.25))
+        if "Earth Shock" in (ns.OneKeyAlert() or ""):
+            p.append("Earth Shock named while the shared cooldown runs: %r" % ns.OneKeyAlert())
+        p += lua_list(fire("UNIT_SPELLCAST_STOP", "target", "x", 133))
+        p += lua_list(tick(18, 0.25))
+        p += lua_list(fire("UNIT_SPELLCAST_START", "target", "x", 133))
+        p += lua_list(tick(1, 0.25))  # 5 s after the Flame Shock, a cast on
+        if "Earth Shock" in (ns.OneKeyAlert() or ""):
+            p.append("Earth Shock named 5 s into the shared 6 s cooldown: %r" % ns.OneKeyAlert())
+        p += lua_list(fire("UNIT_SPELLCAST_STOP", "target", "x", 133))
+        p += lua_list(tick(8, 0.25))  # 7 s
+        p += lua_list(fire("UNIT_SPELLCAST_START", "target", "x", 133))
+        p += lua_list(tick(1, 0.25))
+        if "Earth Shock" not in (ns.OneKeyAlert() or ""):
+            p.append("the shared cooldown over, no Earth Shock hint: %r" % ns.OneKeyAlert())
+        return p
+
+    @S.test("mage: a proc the client lights up - Ice Lance (Fingers of Frost) names Shift+F, Pyroblast the bar - and each glow goes in the log once")
+    def _():
+        lua, ns, p, fire, tick = mage_session(40, ("icelance", "pyroblast"))
+        lua.eval("STUB.slash")("log on")
+        lua.execute('STUB.targetName = "Boar" STUB.targetLevel = 40')
+        p += lua_list(fire("PLAYER_TARGET_CHANGED"))
+        p += lua_list(fire("PLAYER_REGEN_DISABLED"))
+        lua.execute("STUB.combat = true")
+        p += lua_list(tick(2, 0.25))
+        if "GLOWS" in (ns.OneKeyAlert() or ""):
+            p.append("a glow hint with nothing lit: %r" % ns.OneKeyAlert())
+        p += lua_list(fire("SPELL_ACTIVATION_OVERLAY_GLOW_SHOW", 30455))
+        p += lua_list(tick(1, 0.25))
+        a = ns.OneKeyAlert() or ""
+        if "ICE LANCE GLOWS" not in a or "Shift+F" not in a:
+            p.append("Ice Lance lit, the HUD says %r" % a)
+        p += lua_list(fire("SPELL_ACTIVATION_OVERLAY_GLOW_SHOW", 30455))
+        p += lua_list(fire("SPELL_ACTIVATION_OVERLAY_GLOW_HIDE", 30455))
+        p += lua_list(tick(1, 0.25))
+        if "GLOWS" in (ns.OneKeyAlert() or ""):
+            p.append("the glow went out, the hint stays: %r" % ns.OneKeyAlert())
+        p += lua_list(fire("SPELL_ACTIVATION_OVERLAY_GLOW_SHOW", 11366))
+        p += lua_list(tick(1, 0.25))
+        if "PYROBLAST GLOWS" not in (ns.OneKeyAlert() or ""):
+            p.append("Pyroblast lit, the HUD says %r" % ns.OneKeyAlert())
+        p += lua_list(fire("SPELL_ACTIVATION_OVERLAY_GLOW_SHOW", "secret"))
+        lines = [l for l in lua_list(lua.eval("OneKeyDruidDB.lines")) if l.split("|")[1] == "O"]
+        if [l.split("|")[2] for l in lines] != ["Ice Lance", "Pyroblast"]:
+            p.append("the glows in the log: %r" % lines)
         return p
 
     @S.test("traceability: every requirement has a test")

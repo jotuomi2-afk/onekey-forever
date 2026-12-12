@@ -19,7 +19,7 @@ local function macroText(t) return (ns.Ranks and ns.Ranks.MacroText) and ns.Rank
 local _, CLASS = UnitClass("player")
 if CLASS ~= "DRUID" then return end
 
-local VERSION = "0.48.0"
+local VERSION = "0.49.0"
 local BUTTON = "OneKeyDruidButton"
 -- The buttons of the modifier keys.
 local NAMES = { heal = "OneKeyDruidHeal", cc = "OneKeyDruidStop", behind = "OneKeyDruidBehind",
@@ -507,6 +507,9 @@ ns.DruidAlert = function() return bigAlert and bigAlert.shown end -- read by the
 -- between the pull and the fight, so a sequence is not started twice.
 -- A small letter in the log means the plan was not this fight's turn but
 -- forced (a hard mob, or /okd finisher rip|bite): not part of the comparison.
+-- the classes whose danger is a cast: the bear keeps Bash for it (0.49.0)
+local CASTER_CLASS = { MAGE = true, PRIEST = true, WARLOCK = true, SHAMAN = true, DRUID = true }
+
 local function fightText()
 	-- The Rip-or-Bite comparison ended on 26.11. (no clear difference). From
 	-- 0.41.0 plan B is "more combo points" (Logic.lua), and the turns are on
@@ -562,6 +565,16 @@ local function fightText()
 			return file == "ROGUE" or file == "DRUID"
 		end)
 		if okC and stealthy and macros.pvpStealth then return macros.pvpStealth, "s" end
+		-- the bear (0.49.0): against a caster Bash stays off F, kept for his
+		-- cast on Alt+F; against a melee class F stuns with it on cooldown
+		if macros.pvpCaster then
+			local okK, caster = pcall(function()
+				local _, file = UnitClass("target")
+				if secret(file) or type(file) ~= "string" then return false end
+				return CASTER_CLASS[file] == true
+			end)
+			if okK and caster then return macros.pvpCaster, "q" end
+		end
 		return macros.pvp or macros.fightBite or macros.fight, "p"
 	end
 	if not macros.fightBite then return macros.fight, "" end

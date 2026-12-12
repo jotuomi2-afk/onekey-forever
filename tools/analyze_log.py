@@ -232,7 +232,7 @@ PVP_CONTROL = ("Cheap Shot", "Kidney Shot", "Gouge", "Kick", "Blind", "Pounce", 
                "Entangling Roots", "Hibernate", "Frost Nova", "Polymorph", "Counterspell", "Cone of Cold",
                "Hammer of Justice", "Hamstring", "Intimidating Shout", "Pummel", "Shield Bash",
                "Concussive Shot", "Wing Clip", "Scatter Shot", "Psychic Scream", "Mind Flay", "Fear",
-               "Death Coil", "Earth Shock", "Frost Shock", "Earthbind Totem")
+               "Death Coil", "Earth Shock", "Frost Shock", "Earthbind Totem", "Silence")
 
 
 def pvp(e):
@@ -331,6 +331,8 @@ def summary(e):
         "finisher_cp": finisher_cp(e),
         "opening": opening(e),
         "pvp": pvp(e),
+        # the spells the client lit up (0.49.0, "O|name"): which procs it shows
+        "glows": dict(collections.Counter(x[2] for x in e if x[1] == "O" and len(x) > 2)) or None,
         "death_context": [],
     }
     for k, x in enumerate(e):

@@ -19,7 +19,7 @@ local Logic = ns.Logic
 -- starts the /castsequence lines afresh)
 local function macroText(t) return (ns.Ranks and ns.Ranks.MacroText) and ns.Ranks.MacroText(t) or t end
 
-local VERSION = "0.48.0"
+local VERSION = "0.49.0"
 local PREFIX = "|cff7fd4ffOneKey|r "
 local LIMIT = 255
 local NAMES = { fight = "OneKeyMain", heal = "OneKeyHeal", cc = "OneKeyAlt", behind = "OneKeyCtrl",
@@ -314,6 +314,7 @@ end
 
 local TARGET = "/targetenemy [noharm][dead]"
 
+local meldOnHide = false -- Ctrl+G holds Shadowmeld (the AFK hint names it)
 local function rebuild()
 	if locked() or not CL then return end
 	readSpells()
@@ -423,12 +424,18 @@ local function rebuild()
 	macros.behind = build(CL.behind)
 	macros.sos = build(CL.sos)
 	macros.free = build(CL.free)
-	-- hide: the class's own, else Shadowmeld for a night elf
+	-- hide: the class's own, else Shadowmeld for a night elf. A class
+	-- whose Ctrl+G is an interrupt in a fight (hideMeld, 0.49.0) keeps
+	-- Shadowmeld after it for out of combat.
 	local hide = build(CL.hide)
+	local sm = spellName(20580)
+	local meld = sm and isKnown(20580, sm) and ("/cast [nocombat] " .. sm) or nil
 	if hide == "" then
-		local sm = spellName(20580)
-		if sm and isKnown(20580, sm) then hide = "/cast [nocombat] " .. sm end
+		hide = meld or ""
+	elseif meld and CL.hideMeld then
+		hide = fit({ { hide, 1 }, { meld, 2 } })
 	end
+	meldOnHide = meld and hide:find(sm, 1, true) and true or false
 	macros.hide = hide
 	for key, b in pairs(buttons) do
 		if key ~= "fight" then b:SetAttribute("macrotext", macroText(macros[key] or "")) end
@@ -450,7 +457,7 @@ local TEXT = {
 		aMelee = "IN MELEE: Ctrl+%s  %s, then step back and %s", aNova = "IN MELEE: Shift+%s  %s", aLance = "FROZEN: step back, Shift+%s x2  %s + %s",
 		aBack = "FROZEN: step back, %s", aCone = "WINTER'S CHILL x%d: close in, Ctrl+%s until %s",
 		aShield = "%s: Ctrl+%s", aKey = "%s: %s%s", aNovaKey = "IN MELEE: %s  %s, then %s", aCast = "CASTING! %s: %s", stun = " (stun lock)", pvp = " (PvP)", aBehind = "%s!  If it is stunned, get behind it: %s%s  %s",
-		aRange = "OUT OF %s RANGE: step closer, %s waits" },
+		aRange = "OUT OF %s RANGE: step closer, %s waits", aProc = "%s GLOWS: Shift+%s x2  %s + %s", aProcBar = "%s GLOWS: cast it now" },
 	fi = { target = "%s: etsi kohde", fight = "%s: hyökkää", buff = "%s: buffaa (%s)", conjure = "%s: loihdi (%s)",
 		hold = "ÄLÄ VEDÄ: liian vahva (%s). /okd brave on", dead = "Olet kuollut", mounted = "Ratsailla",
 		cFight = "%s: taistele", cMany = "%d vihollista: paina %s tai pakene", run = "PAKENE!  %s",
@@ -459,7 +466,7 @@ local TEXT = {
 		aMelee = "LÄHITAISTELU: Ctrl+%s  %s, sitten taakse ja %s", aNova = "LÄHITAISTELU: Shift+%s  %s", aLance = "JÄÄSSÄ: peräänny, Shift+%s x2  %s + %s",
 		aBack = "JÄÄSSÄ: peräänny, %s", aCone = "WINTER'S CHILL x%d: lähelle, Ctrl+%s kunnes %s",
 		aShield = "%s: Ctrl+%s", aKey = "%s: %s%s", aNovaKey = "LÄHITAISTELU: %s  %s, sitten %s", aCast = "LOITSII! %s: %s", stun = " (stun-lukitus)", pvp = " (PvP)", aBehind = "%s!  Jos se on tainnutettu, taakse: %s%s  %s",
-		aRange = "%s EI YLLÄ: mene lähemmäs, %s odottaa" },
+		aRange = "%s EI YLLÄ: mene lähemmäs, %s odottaa", aProc = "%s HEHKUU: Shift+%s x2  %s + %s", aProcBar = "%s HEHKUU: casti se nyt" },
 }
 local function tr(key, ...)
 	local t = TEXT[db and db.lang] or TEXT.en
@@ -845,7 +852,7 @@ local function setNote()
 				if advice then text = (text and (text .. "  ") or "") .. "|cff80ff80" .. advice .. "|r" end
 			end
 			local lastC = clicks[#clicks]
-			if macros.hide and macros.hide ~= "" and not CL.hideIsSpell and lastC and GetTime() - lastC > 90 then
+			if macros.hide and macros.hide ~= "" and (not CL.hideIsSpell or meldOnHide) and lastC and GetTime() - lastC > 90 then
 				text = (text and (text .. "  ") or "") .. "|cffffd060" .. tr("afk", db.sos or "G") .. "|r"
 			end
 			if ns.QH and ns.QH.Refresh and db.quests ~= false then
@@ -908,6 +915,25 @@ readCooldowns = function()
 	end
 end
 
+-- the spells the client lights up now (SPELL_ACTIVATION_OVERLAY_GLOW_*),
+-- by name, and when; each one goes in the log once a show ("O|name"),
+-- so the logs can say which procs this client shows (0.49.0)
+local glow = {}
+local function noteGlow(spellID, on)
+	if secret(spellID) or type(spellID) ~= "number" or not (C_Spell and C_Spell.GetSpellName) then return end
+	local ok, n = pcall(C_Spell.GetSpellName, spellID)
+	if not ok or secret(n) or type(n) ~= "string" then return end
+	if on then
+		-- a hide that never came (or came secret) does not keep a later
+		-- show out of the log
+		local now = GetTime()
+		if (not glow[n] or now - glow[n] >= 15) and logEvent then logEvent("O", n) end
+		glow[n] = now
+	else
+		glow[n] = nil
+	end
+end
+
 local lastOwnCast, shieldCast
 local function noteCast(spellID)
 	lastOwnCast = GetTime()
@@ -923,6 +949,8 @@ local function noteCast(spellID)
 	for key, n in pairs(N) do
 		if n == name then
 			lastCast[key] = now
+			-- a shared cooldown (the shaman's shocks) starts for the others too
+			for _, o in ipairs(CL.shared and CL.shared[key] or {}) do lastCast[o] = now end
 			if CL.alert and CL.alert.shield and CL.alert.shield.spell == key then shieldCast = now end
 			if W then
 				if key == W.spend then chill.n = 0 end
@@ -1016,7 +1044,17 @@ local function interruptHint(now)
 	for _, r in ipairs(CL and CL.interrupt or {}) do
 		local name, K = known[r.spell] and N[r.spell], KEYS[r.key]
 		local held = K and db[K[2]]
-		if name and held and (macros[r.key] or ""):find(name, 1, true) then
+		-- usable: only when the client says it can be used now (the
+		-- warrior's stance, shield and rage); secret or unknown is no
+		local ok = true
+		if r.usable then
+			ok = false
+			if C_Spell and C_Spell.IsSpellUsable then
+				local okU, u = pcall(C_Spell.IsSpellUsable, name)
+				ok = okU and not secret(u) and u == true
+			end
+		end
+		if ok and name and held and (macros[r.key] or ""):find(name, 1, true) then
 			-- a key is named only when the cooldown is known to be over
 			local left, sure = cooldownLeft(r.spell, now)
 			if left == 0 and sure then return tr("aCast", K[1] .. held, name) end
@@ -1073,6 +1111,19 @@ local function alertText(now)
 		-- then its next press is not the freeze
 		if db.sos and now - sosPress > 25 then
 			return tr("aNovaKey", db.sos, N[A.freeze], known.blink and N.blink or key)
+		end
+	end
+	-- (after the freeze hints: in melee Frost Nova comes first)
+	-- a proc the game lights up (0.49.0, the level 60 simulator: Ice Lance
+	-- with Fingers of Frost +5 %, Pyroblast +2 %): Shift+F's Frostbolt and
+	-- Ice Lance, or the spell from the bar. Only what the client says glows.
+	for _, P in ipairs(A.procs or {}) do
+		local name = known[P.spell] and N[P.spell]
+		if name and glow[name] and now - glow[name] < 15 and targetKind() == "hostile" then
+			if P.key == "heal" and (macros.heal or ""):find(name, 1, true) then
+				return tr("aProc", name:upper(), key, N[A.bolt] or "", name)
+			end
+			return tr("aProcBar", name:upper())
 		end
 	end
 	local W = A.chill
@@ -1536,6 +1587,8 @@ driver:SetScript("OnEvent", function(_, event, arg1, arg2, arg3)
 		if arg1 == "player" and arg2 == "COMBO_POINTS" then noteCombo() end
 	elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
 		if arg1 == "player" then noteCast(arg3) logCast(arg3) end
+	elseif event == "SPELL_ACTIVATION_OVERLAY_GLOW_SHOW" or event == "SPELL_ACTIVATION_OVERLAY_GLOW_HIDE" then
+		noteGlow(arg1, event == "SPELL_ACTIVATION_OVERLAY_GLOW_SHOW")
 	elseif event == "UNIT_COMBAT" then
 		-- only damage taken counts as a hit (not heals, dodges or misses)
 		if arg1 == "player" and arg2 == "WOUND" then
@@ -1574,7 +1627,8 @@ end)
 for _, e in ipairs({ "ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED",
 	"BAG_UPDATE_DELAYED", "SPELLS_CHANGED", "PLAYER_LEVEL_UP", "PLAYER_ENTERING_WORLD", "MERCHANT_SHOW",
 	"PLAYER_UNGHOST", "PLAYER_ALIVE", "QUEST_LOG_UPDATE", "PLAYER_XP_UPDATE", "PLAYER_DEAD",
-	"ZONE_CHANGED_NEW_AREA", "PLAYER_TARGET_CHANGED", "PLAYER_EQUIPMENT_CHANGED" }) do
+	"ZONE_CHANGED_NEW_AREA", "PLAYER_TARGET_CHANGED", "PLAYER_EQUIPMENT_CHANGED",
+	"SPELL_ACTIVATION_OVERLAY_GLOW_SHOW", "SPELL_ACTIVATION_OVERLAY_GLOW_HIDE" }) do
 	pcall(driver.RegisterEvent, driver, e)
 end
 pcall(driver.RegisterUnitEvent, driver, "UNIT_COMBAT", "player")

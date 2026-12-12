@@ -113,7 +113,10 @@ C.MAGE = {
 		-- build it, Cone of Cold spends it at five
 		chill = { level = 35, build = { "frostbolt", "icelance" }, spend = "cone", stacks = 5 },
 		-- Frigid Power lasts a minute from the Ice Barrier cast
-		shield = { spell = "barrier", every = 57 } },
+		shield = { spell = "barrier", every = 57 },
+		-- the procs the game lights up (0.49.0): Ice Lance with Fingers of
+		-- Frost (Shift+F holds it), Pyroblast (on your bar, not on a key)
+		procs = { { spell = "icelance", key = "heal" }, { spell = "pyroblast" } } },
 	cc = { { "cast", "poly", H } },
 	-- G, the way out when a mob is on you: Frost Nova, then Blink away,
 	-- then Mana Shield, one press each, and the potion with the first.
@@ -148,6 +151,7 @@ C.WARRIOR = {
 		bloodrage = { 2687, "Bloodrage" }, retal = { 20230, "Retaliation" }, fear = { 5246, "Intimidating Shout" },
 		shoot = { 3018, "Shoot" }, throw = { 2764, "Throw" },
 		ms = { 12294, "Mortal Strike" }, bt = { 23881, "Bloodthirst" },
+		pummel = { 6552, "Pummel" }, shieldbash = { 72, "Shield Bash" },
 	},
 	buffs = { { "shout" } },
 	pull = { { "cast", "charge", "[nocombat,harm,nodead] " } },
@@ -186,10 +190,23 @@ C.WARRIOR = {
 	-- Ctrl+F: Overpower right after the mob dodges
 	behind = { { "cast", "op", H } },
 	hints = { { spell = "op", key = "behind", react = true }, { spell = "execute", key = "heal", react = true } },
-	cd = { op = 5 },
+	cd = { op = 5, pummel = 10, shieldbash = 12 },
 	sos = { { "cast", "demo", "" }, { "potion" } },
 	-- Shift+G: Bloodrage, rage at the start of a fight
 	free = { { "cast", "bloodrage", "" } },
+	-- Ctrl+G in a fight: the interrupt (0.49.0; owner, 12.12.2026: PvP
+	-- interrupts first). Pummel in Berserker Stance, else Shield Bash with
+	-- a shield on (Battle or Defensive Stance). Its own key: on Alt+F a
+	-- Shield Bash on cooldown would stop the macro before Hamstring. Out of
+	-- combat the key stays Shadowmeld for a night elf (hideMeld).
+	hide = {
+		{ "cast", "pummel", "[combat,stance:3,harm,nodead] " },
+		{ "cast", "shieldbash", "[combat,nostance:3,equipped:Shields,harm,nodead] " },
+	},
+	hideIsSpell = true, hideMeld = true,
+	-- usable: the hint only when the client says the spell can be used
+	-- (the stance, the shield, the rage)
+	interrupt = { { spell = "pummel", key = "hide", usable = true }, { spell = "shieldbash", key = "hide", usable = true } },
 }
 
 C.ROGUE = {
@@ -316,6 +333,8 @@ C.HUNTER = {
 		wing = { 2974, "Wing Clip" }, disengage = { 781, "Disengage" }, aimed = { 19434, "Aimed Shot" },
 		-- new in Forever (a talent, level 25); known by its name
 		summon = { 0, "Summon Hawk" },
+		-- talent (marksmanship): disorients and stops a cast
+		scatter = { 19503, "Scatter Shot" },
 	},
 	buffs = { { "hawk", "monkey" } },
 	pull = {},
@@ -360,6 +379,11 @@ C.HUNTER = {
 	meleeHint = { spell = "raptor" },
 	sos = { { "cast", "fd", "" }, { "potion" } },
 	free = { { "cast", "disengage", H } },
+	-- Ctrl+G in a fight: Scatter Shot, the interrupt (0.49.0)
+	hide = { { "cast", "scatter", "[combat,harm,nodead] " } },
+	hideIsSpell = true, hideMeld = true,
+	interrupt = { { spell = "scatter", key = "hide" } },
+	cd = { scatter = 30 },
 }
 
 C.PRIEST = {
@@ -370,6 +394,8 @@ C.PRIEST = {
 		heal = { 2054, "Heal" }, flash = { 2061, "Flash Heal" }, fort = { 1243, "Power Word: Fortitude" },
 		inner = { 588, "Inner Fire" }, scream = { 8122, "Psychic Scream" }, shoot = { 5019, "Shoot" },
 		form = { 15473, "Shadowform" }, flay = { 15407, "Mind Flay" },
+		-- talent (shadow, level 30 in classic): silences and stops a cast
+		silence = { 15487, "Silence" },
 	},
 	buffs = { { "fort" }, { "inner" } },
 	-- The guides (shadow): Power Word: Shield and Mind Blast before the
@@ -411,8 +437,12 @@ C.PRIEST = {
 	cc = { { "cast", "scream", "" } },
 	behind = { { "cast", "mb", H } },
 	hints = { { spell = "mb", key = "behind" } },
-	cd = { mb = 8, pws = 4 },
+	cd = { mb = 8, pws = 4, silence = 45 },
 	sos = { { "cast", "pws", "[@player]" }, { "potion" } },
+	-- Ctrl+G in a fight: Silence, the interrupt (0.49.0)
+	hide = { { "cast", "silence", "[combat,harm,nodead] " } },
+	hideIsSpell = true, hideMeld = true,
+	interrupt = { { spell = "silence", key = "hide" } },
 }
 
 local HC = "[harm,nodead,nochanneling] "
@@ -454,6 +484,12 @@ C.WARLOCK = {
 	behind = { { "once", "immolate", H }, { "cast", "sb", H } },
 	sos = { { "cast", "fear", H }, { "potion" } },
 	free = { { "cast", "tap", "" } },
+	-- Ctrl+G in a fight: Death Coil (level 42), instant: the horror stops
+	-- a cast and heals you (0.49.0)
+	hide = { { "cast", "coil", "[combat,harm,nodead] " } },
+	hideIsSpell = true, hideMeld = true,
+	interrupt = { { spell = "coil", key = "hide" } },
+	cd = { coil = 120 },
 }
 
 C.PALADIN = {
@@ -575,6 +611,7 @@ C.SHAMAN = {
 		earthbind = { 2484, "Earthbind Totem" }, stoneclaw = { 5730, "Stoneclaw Totem" },
 		rb = { 8017, "Rockbiter Weapon" }, stormstrike = { 17364, "Stormstrike" }, ghost = { 2645, "Ghost Wolf" },
 		wf = { 8232, "Windfury Weapon" },
+		frost = { 8056, "Frost Shock" },
 	},
 	buffs = { { "ls" } },
 	-- The guides: Rockbiter Weapon to level 30, Windfury Weapon from 30.
@@ -590,10 +627,24 @@ C.SHAMAN = {
 	fight = {
 		{ "seq", { "fs", "stormstrike", "es" }, H, "target" },
 	},
+	-- Against a player (0.49.0): the same round with Frost Shock in Earth
+	-- Shock's place (the slow; a duel turns on it), and a new start each
+	-- fight. Earth Shock is kept for his cast on Ctrl+G.
+	pvp = {
+		{ "seq", { "fs", "stormstrike", "frost" }, H, "target/combat" },
+	},
+	pvpNeed = "frost",
 	heal = { { "cast", "lhw", "[@player]" }, { "cast", "hw", "[@player]" } },
 	cc = { { "cast", "earthbind", "" } },
 	-- Ctrl+F: Stormstrike alone
 	behind = { { "cast", "stormstrike", H } },
 	sos = { { "cast", "hw", "[@player]" }, { "potion" } },
 	free = { { "cast", "ghost", "[nocombat]" } },
+	-- Ctrl+G in a fight: Earth Shock, the interrupt (0.49.0). The shocks
+	-- share one cooldown, so a Flame or Frost Shock starts Earth Shock's.
+	hide = { { "cast", "es", "[combat,harm,nodead] " } },
+	hideIsSpell = true, hideMeld = true,
+	interrupt = { { spell = "es", key = "hide" } },
+	cd = { es = 6 },
+	shared = { fs = { "es", "frost" }, frost = { "es", "fs" }, es = { "fs", "frost" } },
 }

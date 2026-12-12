@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.49.0
+
+PvP stun locks and interrupts first, and the first proc hints for damage.
+
+- Druid, bear against another player: a chain of its own. The log of
+  11.12. had a bear fight a player for 86 s on the mob macro, opening in
+  caster form with Rejuvenation, Moonfire and Wrath, and never a Bash. Now:
+  the bear at once, Faerie Fire once a fight, Maul; against a melee class
+  (warrior, rogue, paladin, hunter) Bash as the last line, so it stuns on
+  every minute it is ready; against a caster (mage, priest, warlock,
+  shaman, druid) Bash stays off F and is kept for his cast on Alt+F, which
+  the CASTING! warning names. Chosen before the fight by the target's
+  class; "p" or "q" in the log.
+- Interrupts on Ctrl+G in a fight, with the CASTING! warning naming the
+  key: warrior Pummel (Berserker Stance) or Shield Bash (a shield on;
+  named only when the game says it can be used), priest Silence, warlock
+  Death Coil, hunter Scatter Shot, shaman Earth Shock. Only in a fight:
+  out of combat a night elf's Ctrl+G is still Shadowmeld, and the warning
+  does not name Ctrl+G.
+- Shaman against another player: Flame Shock, Stormstrike, Frost Shock
+  (the slow); Earth Shock is kept for his cast. The shocks share one
+  cooldown, and the hint counts it: for 6 s after a shock from F, Ctrl+G
+  waits too (and so does F's next shock).
+- Mage: when the game lights up Ice Lance (Fingers of Frost) the HUD says
+  Shift+F twice (Frostbolt + Ice Lance); when it lights up Pyroblast, to
+  cast it. The simulator put these at +5 % and +2 %. Every spell the game
+  lights up, for any class, goes in the log once a show ("O"), so the
+  logs can say which procs this client shows.
+
 ## 0.48.0
 
 Rotations toward level 60, from a simulator (new: `tools/sim/feral.py`,
