@@ -484,7 +484,7 @@ function Logic.BuildMacros(known, N, forms, mode, cfg, items)
 	-- the lines that do not fit. Priorities (higher goes first when the text
 	-- is over 255 characters) keep what matters.
 	local L = { { TARGET, 1 } }
-	local bitePrefix, biteLine
+	local bitePrefix, biteLine, bossLine
 	local F = (mode == "cat" and C) or (mode == "bear" and B) or nil
 	local formName = F and (mode == "cat" and N.cat or bearName)
 	if F then
@@ -616,6 +616,21 @@ function Logic.BuildMacros(known, N, forms, mode, cfg, items)
 				t[#t + 1] = N.fb
 				biteLine = seq(inForm, "target", t)
 			end
+			-- Against an elite or a boss (0.48.0, the level 60 simulator in
+			-- tools/sim/feral.py): a short loop that keeps both bleeds up,
+			-- Faerie Fire, Rake, three Claws, Rip, and no Bite. In front of a
+			-- boss it did 93 % of the best priority against 89 % for the
+			-- long sequence above; an elite died 2 % sooner. Core picks it
+			-- before the pull by the target's classification.
+			if known.rip and known.rake then
+				bitePrefix = "/castsequence " .. inForm
+				local t = {}
+				if known.ff then t[#t + 1] = N.ff end
+				t[#t + 1] = N.rake
+				for _ = 1, 3 do t[#t + 1] = N.claw end
+				t[#t + 1] = N.rip
+				bossLine = seq(inForm, "target", t)
+			end
 			if cfg.shiftpower and known.shiftpower then L[#L + 1] = { "/cast " .. nos .. M(N.shiftpower), 8 } end
 		end
 	else
@@ -656,18 +671,20 @@ function Logic.BuildMacros(known, N, forms, mode, cfg, items)
 		end
 	end
 	local fight = fit(L)
-	local fightBite
-	if biteLine then
+	-- the fight macro with its builder-finisher sequence swapped for another
+	local function swapSeq(other)
+		if not other then return nil end
 		local t, n = {}, 0
 		for line in fight:gmatch("[^\n]+") do
-			if line:sub(1, #bitePrefix) == bitePrefix then line, n = biteLine, n + 1 end
+			if line:sub(1, #bitePrefix) == bitePrefix then line, n = other, n + 1 end
 			t[#t + 1] = line
 		end
 		local text = table.concat(t, "\n")
-		if n == 1 and #text <= Logic.MACRO_LIMIT then fightBite = text end
+		if n == 1 and #text <= Logic.MACRO_LIMIT then return text end
 	end
+	local fightBite = swapSeq(biteLine)
 
-	local out = { fight = fight, fightBite = fightBite }
+	local out = { fight = fight, fightBite = fightBite, fightBoss = swapSeq(bossLine) }
 
 	-- A bear against a mob well under its level: the same macro without
 	-- Rejuvenation before the form. In the log of 8.12. (level 10-11, mobs
@@ -753,7 +770,26 @@ function Logic.BuildMacros(known, N, forms, mode, cfg, items)
 
 	-- Ctrl: leave the form. As a cat that knows Shred, the cat stays and it
 	-- is the "I am behind the target" key: Ravage from stealth, else Shred.
-	if C and known.shred then
+	-- From 0.48.0 (the level 60 simulator, tools/sim/feral.py): with Rake
+	-- and Rip known, the key behind a boss is a loop, Faerie Fire, Rake,
+	-- three Shreds, Rip. Shred alone builds combo points it never spends:
+	-- 75 % of the best priority against 96 % for the loop, the best of
+	-- every sequence the simulator tried. Out of stealth only; in Prowl the
+	-- press is Ravage (Shred before Ravage is learned).
+	if C and known.shred and known.rake and known.rip then
+		local t = {}
+		if known.ff then t[#t + 1] = N.ff end
+		t[#t + 1] = N.rake
+		for _ = 1, 3 do t[#t + 1] = N.shred end
+		t[#t + 1] = N.rip
+		out.behind = fit({ { ("/cancelform [form,noform:%d]"):format(C), 1 }, { TARGET, 2 },
+			{ "/startattack [harm,nostealth]", 3 },
+			-- the sequence first: in Prowl its condition is false and the
+			-- client goes on to the opener; out of it the opener's is false
+			{ seq(("[form:%d,nostealth] "):format(C), "target", t), 1 },
+			{ ("/cast [form:%d,stealth] %s"):format(C, known.ravage and N.ravage or N.shred), 1 } })
+		out.behindIsShred, out.behindLoop = true, true
+	elseif C and known.shred then
 		local c = known.ravage and ("/cast [form:%d,stealth] %s; [form:%d] %s"):format(C, N.ravage, C, N.shred)
 			or ("/cast [form:%d] %s"):format(C, N.shred)
 		out.behind = fit({ { ("/cancelform [form,noform:%d]"):format(C), 1 }, { TARGET, 2 }, { c, 1 },
@@ -1065,7 +1101,7 @@ Logic.ZONES = {
 Logic.TRAIN = {
 	-- Forever moved Shred to 20 and Rake and Ferocious Bite to 24
 	{ 20, "Cat Form, Claw, Prowl, Rip, Shred; talent Feral Charge" },
-	{ 24, "Rake, Ferocious Bite, Tiger's Fury" }, { 26, "Dash" },
+	{ 24, "Rake, Ferocious Bite" }, { 26, "Dash" },
 	{ 28, "Cower, Maul rank" }, { 30, "Travel Form" },
 	{ 32, "Ravage" }, { 36, "Pounce" },
 }

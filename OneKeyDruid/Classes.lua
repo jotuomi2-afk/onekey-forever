@@ -46,6 +46,7 @@ C.MAGE = {
 		cs = { 2139, "Counterspell" }, evo = { 12051, "Evocation" }, shoot = { 5019, "Shoot" },
 		water = { 5504, "Conjure Water" }, food = { 587, "Conjure Food" }, gem = { 759, "Conjure Mana Agate" },
 		dampen = { 604, "Dampen Magic" }, icelance = { 30455, "Ice Lance" },
+		scorch = { 2948, "Scorch" }, pyroblast = { 11366, "Pyroblast" },
 	},
 	-- Frost, as the WoW Forever guides play it (Icy Veins, Wowhead, Method,
 	-- Warcraft Tavern; read 22.11.2026). At level 60 the priority is: Ice
@@ -78,7 +79,15 @@ C.MAGE = {
 	fight = {
 		{ "opener", "fireball", H, need = "frostbolt", count = 2, slow = "frostbolt", near = "fireblast" },
 		{ "cast", "fireball", H, without = "frostbolt" },
-		{ "cast", "frostbolt", H },
+		-- Fire (0.48.0): Pyroblast is a fire talent, so a mage who knows it
+		-- plays fire, and Frostbolt gets none of those talents. The level 60
+		-- simulator (tools/sim/mage.py) put Frostbolt alone at 54 % of the
+		-- best fire priority and Scorch with four Fireballs at 93 %: the
+		-- Scorch keeps Improved Scorch up and the loop needs no cooldown.
+		-- Pyroblast itself (a 6 s cast without Heating Up, which the macro
+		-- cannot see) stays off F.
+		{ "seq", { "scorch", "fireball", "fireball", "fireball", "fireball" }, H, "target", need = "pyroblast" },
+		{ "cast", "frostbolt", H, without = "pyroblast" },
 	},
 	-- Shift+F, on a frozen mob (after G's Frost Nova, or when the game
 	-- lights up Ice Lance): Frostbolt with Ice Lance right behind it, so

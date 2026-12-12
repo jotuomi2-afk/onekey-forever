@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.48.0
+
+Rotations toward level 60, from a simulator (new: `tools/sim/feral.py`,
+`tools/sim/mage.py`). They model energy and mana-free casting, the global
+cooldown, combo points, bleeds, Omen of Clarity, Blood Frenzy, Improved
+Scorch, Ignite, Heating Up and Fingers of Frost, and play the keys as the
+client does: a held key, a /castsequence that waits on a step that cannot
+go off. Against a 3 minute boss, compared with the best priority the
+guides give (knowing every buff):
+
+- Druid, Ctrl+F behind the target (cat with Rake and Rip): a loop of Faerie
+  Fire, Rake, three Shreds, Rip. Shred alone built combo points it never
+  spent: 75 % of the best; the loop 96 %, the best of every sequence tried,
+  and it stays best when the uncertain numbers (Bite and Rip damage, crit,
+  Omen, attack power) are moved. In Prowl the key is still Ravage (Shred
+  before Ravage).
+- Druid, F against an elite, a rare elite or a boss (chosen before the
+  pull, "x" in the log): Faerie Fire, Rake, three Claws, Rip. In front of a
+  boss 93 % against 89 % for the usual sequence; an elite dies about 2 %
+  sooner. Ordinary mobs keep the usual sequence: the simulator found no
+  faster kill for them.
+- Mage, fire: with Pyroblast learned (a fire talent) the filler on F is
+  Scorch and four Fireballs instead of Frostbolt. Frostbolt gets none of
+  the fire talents: 54 % of the best fire priority; the loop 93 %. The
+  Fireball opener stays; the PvP chain keeps Frostbolt for its slow.
+- Mage, frost: unchanged. Frostbolt alone is 95 % of the best; the rest is
+  Ice Lance on Fingers of Frost, which the macro cannot see.
+- Level hint at 24 no longer names Tiger's Fury (Forever removed it).
+
+Tests 100/100 (REQ-88 to REQ-91), fuzz 4500/4500, mutants 138/138,
+coverage 86.8 %, scanner 0 findings.
+
 ## 0.47.2
 
 Druid's way out before the cat, from the log of 10.12.2026: a bear at

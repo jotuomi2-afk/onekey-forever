@@ -1141,7 +1141,8 @@ def main():
         if [fight(), fight()] != ["A", "A"]:
             p.append("/okd finisher rip does not hold Rip")
         # forced plans are noted with a small letter and stay out of the comparison
-        if notes()[8:] != ["a", "a", "a", "a", "b", "b", "a", "a"]:
+        # (0.48.0: an elite gets the bleed loop, "x")
+        if notes()[8:] != ["x", "x", "a", "a", "b", "b", "a", "a"]:
             p.append("forced plans are not noted apart: %r" % notes()[8:])
         # another player as the target: the plan with no Faerie Fire and more combo points
         lua.execute('STUB.targetIsPlayer = true')
@@ -1856,6 +1857,54 @@ def main():
                     p.append("level %d %s: %d chars" % (level, k, len(M[k])))
         return p
 
+    @S.test("mage: a fire mage (Pyroblast learned) fills with Scorch and four Fireballs, not Frostbolt; PvP keeps Frostbolt")
+    def _():
+        p = []
+        for level, extra in ((24, ("pyroblast", "scorch")), (40, ("pyroblast", "scorch", "icelance")), (60, ("pyroblast", "scorch"))):
+            lua, ns, errs, fire, tick = mage_session(level, extra)
+            p += errs
+            M = ns.OneKeyMacros
+            by = ns.OneKeyFightBy()
+            for n in range(0, 3):
+                t = str(by[n] or "")
+                if not t:
+                    continue
+                lines = [l for l in t.split("\n") if l.startswith("/cast")]
+                loop = [l for l in lines if l.endswith("reset=target Scorch, Fireball, Fireball, Fireball, Fireball")]
+                if len(loop) != 1 or "Frostbolt" in t or len(t) > MACRO_LIMIT:
+                    p.append("level %d, %d openers: the fire macro is %r" % (level, n, t))
+                if n and "Fireball, null" not in lines[0]:
+                    p.append("level %d: the opener is not before the loop: %r" % (level, t))
+            if "Pyroblast" in M.fight:
+                p.append("level %d: Pyroblast (6 s without Heating Up) is on F" % level)
+            if "Frostbolt" not in (M.pvp or ""):
+                p.append("level %d: the PvP chain lost the slow: %r" % (level, M.pvp))
+        # a frost mage keeps Frostbolt, and Scorch alone does not make fire
+        lua, ns, errs, fire, tick = mage_session(40, ("icelance", "scorch"))
+        p += errs
+        if "Scorch" in ns.OneKeyMacros.fight or "Frostbolt" not in ns.OneKeyMacros.fight:
+            p.append("a frost mage lost Frostbolt: %r" % ns.OneKeyMacros.fight)
+        return p
+
+    @S.test("sim: the level 60 mage simulator ranks the Scorch loop far over Frostbolt for fire")
+    def _():
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("mage", os.path.join(ROOT, "tools", "sim", "mage.py"))
+        Ms = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(Ms)
+        P = dict(Ms.PARAMS)
+        opt = Ms.run("fire", lambda: Ms.FireOptimal(), P, 80, 2)[0]
+        loop = Ms.run("fire", lambda: Ms.Seq(["Scorch"] + ["Fireball"] * 4), P, 80, 2)[0]
+        bolt = Ms.run("fire", lambda: Ms.Seq(["Frostbolt"]), P, 80, 2)[0]
+        frost = Ms.run("frost", lambda: Ms.Seq(["Frostbolt"]), P, 80, 2)[0]
+        fopt = Ms.run("frost", lambda: Ms.FrostOptimal(), P, 80, 2)[0]
+        p = []
+        if not (bolt < 0.7 * opt and 0.88 * opt < loop <= opt):
+            p.append("fire: Frostbolt %.0f, loop %.0f, best %.0f" % (bolt, loop, opt))
+        if not (0.85 * fopt < frost <= fopt):
+            p.append("frost: Frostbolt %.0f, best %.0f" % (frost, fopt))
+        return p
+
     @S.test("mage: Ice Barrier before the pull, once; a press that fails does not hold the key")
     def _():
         p = []
@@ -2323,6 +2372,11 @@ def main():
             # used that spell, or the reset came early.
             if re.match(r"^/castsequence reset=\d+ [^\n]*, null$", l):
                 continue
+            # A line for out of stealth only and a last line for stealth only
+            # (the druid's Ctrl+F loop and its Prowl opener, 0.48.0): never
+            # both in one press, so the one cannot stop the other.
+            if ",nostealth]" in l and ",stealth]" in acts[-1] and "nostealth" not in acts[-1]:
+                continue
             for cd in MAY_FAIL:
                 if cd in l:
                     out.append("%r can fail and comes before %r" % (l, acts[-1]))
@@ -2378,6 +2432,13 @@ def main():
             last = None
             for i in range(1, len(CL.fight) + 1):
                 e = CL.fight[i]
+                # a line for another build (need / without a spell) is not this character's
+                have = set(spells.values())
+                if e["need"] and CL.spells[e["need"]] and CL.spells[e["need"]][2] not in have:
+                    continue
+                wo = e["without"]
+                if wo and isinstance(wo, str) and CL.spells[wo] and CL.spells[wo][2] in have:
+                    continue
                 if e[1] in ("cast", "once"):
                     last = CL.spells[e[2]][2]
                 elif e[1] == "seq":
@@ -4168,6 +4229,104 @@ def main():
         sys.path.insert(0, os.path.join(ROOT, "security"))
         import scan
         return ["%s:%d %s: %s" % f for f in scan.scan(ADDON)]
+
+    @S.test("druid: Ctrl+F behind the target is the bleed loop - Faerie Fire, Rake, three Shreds, Rip - out of stealth, the opener in Prowl")
+    def _():
+        p = []
+        lua = new_lua()
+        nsl, _ = load_addon(lua, ["Logic.lua"])
+        for lvl in (20, 24, 31, 32, 40, 60):
+            for mode in ("cat", "bear"):
+                o = druid_macros(lua, nsl, lvl, mode)
+                b = o.behind or ""
+                if len(b) > 255:
+                    p.append("level %d %s: Ctrl+F is %d characters" % (lvl, mode, len(b)))
+                lines = b.split("\n")
+                seqs = [l for l in lines if l.startswith("/castsequence")]
+                if lvl < 24:
+                    if seqs or "/cast [form:3] Shred" not in b:
+                        p.append("level %d: before Rake Ctrl+F is not plain Shred: %r" % (lvl, b))
+                    continue
+                want = "/castsequence [form:3,nostealth] reset=target Faerie Fire (Feral)(), Rake, Shred, Shred, Shred, Rip"
+                if seqs != [want]:
+                    p.append("level %d %s: Ctrl+F has no bleed loop: %r" % (lvl, mode, b))
+                    continue
+                opener = "Ravage" if lvl >= 32 else "Shred"
+                stealth = [i for i, l in enumerate(lines) if l == "/cast [form:3,stealth] %s" % opener]
+                if not stealth or stealth[0] < lines.index(want):
+                    p.append("level %d %s: the Prowl opener %s is missing or comes before the loop: %r" % (lvl, mode, opener, b))
+                if "/startattack [harm,nostealth]" not in lines or "/startattack [harm]" in lines:
+                    p.append("level %d %s: the swing could start in Prowl: %r" % (lvl, mode, b))
+                if not o.behindIsShred or not o.behindLoop:
+                    p.append("level %d: the HUD does not know Ctrl+F is the behind key" % lvl)
+        return p
+
+    @S.test("druid: an elite, a rare or a boss gets the cat's bleed loop on F - Faerie Fire, Rake, three Claws, Rip - chosen before the pull")
+    def _():
+        p = []
+        lua = new_lua()
+        nsl, _ = load_addon(lua, ["Logic.lua"])
+        for lvl in (24, 32, 40, 60):
+            o = druid_macros(lua, nsl, lvl, "cat")
+            want = "/castsequence [form:3] reset=target Faerie Fire (Feral)(), Rake, Claw, Claw, Claw, Rip"
+            boss = o.fightBoss or ""
+            a = [l for l in o.fight.split("\n") if l.startswith("/castsequence [form:3]")]
+            if want not in boss.split("\n") or len(boss) > 255 or not a or boss.replace(want, "") != o.fight.replace(a[0], ""):
+                p.append("level %d: the elite plan is not the fight macro with the bleed loop: %r" % (lvl, boss))
+        if druid_macros(lua, nsl, 22, "cat").fightBoss or druid_macros(lua, nsl, 40, "bear").fightBoss:
+            p.append("an elite plan before Rake, or for the bear")
+        # Core: picked by the target before the fight
+        lua = new_lua()
+        set_class(lua, "DRUID", 11, 40, druid_spells(40))
+        lua.execute('STUB.buffs = { ["Mark of the Wild"] = true, ["Thorns"] = true } STUB.form = 3 STUB.targetName = "Wolf" STUB.targetLevel = 39 STUB.targetClass = "normal"')
+        ns, errs = load_addon(lua)
+        p += errs
+        fire, tick = lua.eval("STUB.fire"), lua.eval("STUB.tick")
+        for e in ("ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD"):
+            p += lua_list(fire(e, "OneKeyDruid"))
+        main = lambda: macro_attrs(lua).get("OneKeyDruidButton:macrotext", "")
+        loop = "Rake, Claw, Claw, Claw, Rip\n"
+        for cls, lvl, want in (("normal", 39, False), ("elite", 41, True), ("rareelite", 40, True),
+                               ("worldboss", -1, True), ("normal", -1, True), ("rare", 40, False)):
+            lua.execute('STUB.targetClass = "%s" STUB.targetLevel = %d' % (cls, lvl))
+            p += lua_list(fire("PLAYER_TARGET_CHANGED"))
+            p += lua_list(tick(2, 0.25))
+            # the fight starts (the event comes before the lockdown)
+            p += lua_list(fire("PLAYER_REGEN_DISABLED"))
+            lua.execute("STUB.combat = true")
+            got = (loop in main() + "\n")
+            lua.execute("STUB.combat = false")
+            p += lua_list(fire("PLAYER_REGEN_ENABLED"))
+            if got != want:
+                p.append("%s level %d: the bleed loop on F is %s: %r" % (cls, lvl, got, main()))
+        return p
+
+    @S.test("sim: the level 60 feral simulator ranks the bleed loop over Shred alone and close to the best priority")
+    def _():
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("feral", os.path.join(ROOT, "tools", "sim", "feral.py"))
+        F = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(F)
+        p, P = [], dict(F.PARAMS)
+        dps = lambda fac, sc: F.summary(F.run(fac, sc, P, 60, 2))[0]
+        opt = dps(lambda: F.Optimal(), "boss_behind")
+        loop = dps(lambda: F.Sequence(["Faerie Fire", "Rake", "Shred", "Shred", "Shred", "Rip"]), "boss_behind")
+        shred = dps(lambda: F.Spam("Shred"), "boss_behind")
+        if not (shred < loop <= opt * 1.01 and loop > 0.92 * opt):
+            p.append("behind a boss: Shred only %.0f, loop %.0f, best %.0f" % (shred, loop, opt))
+        front = dps(lambda: F.Sequence(["Faerie Fire", "Rake", "Claw", "Claw", "Claw", "Rip"]), "boss_front")
+        now = dps(lambda: F.Sequence(F.CURRENT["F now"]), "boss_front")
+        if not front > now:
+            p.append("in front of a boss the loop %.0f is not over the long sequence %.0f" % (front, now))
+        # a step that cannot go off stops the sequence: Shred from the front never moves on
+        f = F.Fight(P, F.random.Random(1), False, length=10)
+        sq = F.Sequence(["Shred", "Claw"])
+        for _ in range(30):
+            f.advance(f.t + 0.2)
+            sq.press(f)
+        if sq.i != 0 or f.casts:
+            p.append("a Shred from the front moved the sequence on: %r" % f.casts)
+        return p
 
     @S.test("traceability: every requirement has a test")
     def _():

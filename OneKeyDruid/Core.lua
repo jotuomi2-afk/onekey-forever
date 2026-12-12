@@ -19,7 +19,7 @@ local function macroText(t) return (ns.Ranks and ns.Ranks.MacroText) and ns.Rank
 local _, CLASS = UnitClass("player")
 if CLASS ~= "DRUID" then return end
 
-local VERSION = "0.47.2"
+local VERSION = "0.48.0"
 local BUTTON = "OneKeyDruidButton"
 -- The buttons of the modifier keys.
 local NAMES = { heal = "OneKeyDruidHeal", cc = "OneKeyDruidStop", behind = "OneKeyDruidBehind",
@@ -549,6 +549,17 @@ local function fightText()
 		end)
 		if okC and stealthy and macros.pvpStealth then return macros.pvpStealth, "s" end
 		return macros.pvp or macros.fightBite or macros.fight, "p"
+	end
+	-- An elite, a rare or a boss (0.48.0): the cat's bleed loop, which
+	-- the level 60 simulator found best for long fights. "x" on the log.
+	if macros.fightBoss then
+		local okB, boss = pcall(function()
+			if targetKind() ~= "hostile" then return false end
+			local lvl, class = UnitLevel("target"), UnitClassification and UnitClassification("target")
+			if secret(lvl) or secret(class) then return false end
+			return lvl == -1 or class == "elite" or class == "rareelite" or class == "worldboss"
+		end)
+		if okB and boss then return macros.fightBoss, "x" end
 	end
 	if not macros.fightBite then return macros.fight, "" end
 	if mode == "rip" then return macros.fight, "a" end
@@ -2092,6 +2103,7 @@ local function status()
 	end
 	if macros.nuke then say("weak targets:\n" .. macros.nuke) end
 	if macros.fightEasy then say("mobs 2+ levels under you:\n" .. macros.fightEasy) end
+	if macros.fightBoss then say(("elite or boss (%d of 255):\n"):format(#macros.fightBoss) .. macros.fightBoss) end
 	say("on the key now:\n" .. tostring(button:GetAttribute("macrotext")))
 	if macros.heal then say("Shift:\n" .. macros.heal) end
 	if macros.cc then say("Alt:\n" .. macros.cc) end

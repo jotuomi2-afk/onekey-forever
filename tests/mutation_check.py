@@ -16,6 +16,14 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # (name, file, anchor, text inserted after the anchor, test to run, text the failure must contain)
 MUTANTS = [
+    ("mage: fire keeps Frostbolt", "Classes.lua", "\t\t{ \"cast\", \"frostbolt\", H, without = \"pyroblast\" },\n",
+     "\t\t{ \"cast\", \"frostbolt\", H, need = \"pyroblast\" },\n", "mage: a fire mage", "the fire macro is"),
+    ("druid: the elite loop gets a Bite", "Logic.lua", "\t\t\t\tt[#t + 1] = N.rake\n",
+     "\t\t\t\tt[#t + 1] = N.fb\n", "druid: an elite, a rare or a boss", "the elite plan is not the fight macro"),
+    ("druid: four Shreds in the behind loop", "Logic.lua", "\t\tfor _ = 1, 3 do t[#t + 1] = N.shred end\n",
+     "\t\tt[#t + 1] = N.shred\n", "druid: Ctrl+F behind the target", "Ctrl+F has no bleed loop"),
+    ("druid: an elite keeps the long sequence", "Core.lua", "\t\t\tif secret(lvl) or secret(class) then return false end\n",
+     "\t\t\tif class == \"elite\" then return false end\n", "druid: an elite, a rare or a boss", "elite level 41"),
     ("druid: the HUD promises a run before the cat", "Core.lua", "\t\tlocal many = (macros.runRoots and \"cManyRoot\") or ((macros.run or macros.runSlow) and \"cManyRun\") or \"cMany\"\n",
      "\t\tmany = (macros.run or macros.runSlow) and \"cManyRun\" or \"cMany\"\n", "druid: Alt+G runs", "three enemies before the cat"),
     ("druid: Alt+G leaves the bear with nothing to root", "Logic.lua", "\t\tout.runSlow = (\"/cancelform [form:%d,harm,nodead,combat]\\n/cast [harm,nodead,combat] %s\"):format(B, N.roots)\n",
