@@ -629,7 +629,10 @@ function Logic.BuildMacros(known, N, forms, mode, cfg, items)
 				t[#t + 1] = N.rake
 				for _ = 1, 3 do t[#t + 1] = N.claw end
 				t[#t + 1] = N.rip
-				bossLine = seq(inForm, "target", t)
+				-- and a Claw after it: a press with the sequence on Rip and no
+				-- combo points (spent by Ctrl+F's Rip) builds one instead of
+				-- doing nothing (review of 0.48.0)
+				bossLine = seq(inForm, "target", t) .. ("\n/cast %s%s"):format(inForm, N.claw)
 			end
 			if cfg.shiftpower and known.shiftpower then L[#L + 1] = { "/cast " .. nos .. M(N.shiftpower), 8 } end
 		end
@@ -776,10 +779,12 @@ function Logic.BuildMacros(known, N, forms, mode, cfg, items)
 	-- best priority against 93 % for the loop. Faerie Fire stays on F,
 	-- which opens the fight with it: both keys starting on it, the second
 	-- would wait out its cooldown (review of 0.48.0). F and this key share
-	-- the combo points, so a finisher on F can leave this one waiting on
-	-- Rip with none: reset=8 starts it over at Rake after 8 s without a
-	-- step (the longest wait for energy here is under 5 s). Out of stealth
-	-- only; in Prowl the press is Ravage (Shred before Ravage is learned).
+	-- the combo points, so a finisher on F can leave this one on Rip with
+	-- none. A finisher without combo points cannot be used, and the client
+	-- passes over such a line, so a plain Shred after the sequence builds
+	-- one and the next press is Rip (to be seen in play). reset=8 also
+	-- starts it over at Rake after 8 s without a press of the key. Out of
+	-- stealth only; in Prowl the press is Ravage (Shred before Ravage).
 	if C and known.shred and known.rake and known.rip then
 		local t = { N.rake }
 		for _ = 1, 3 do t[#t + 1] = N.shred end
@@ -789,6 +794,7 @@ function Logic.BuildMacros(known, N, forms, mode, cfg, items)
 			-- the sequence first: in Prowl its condition is false and the
 			-- client goes on to the opener; out of it the opener's is false
 			{ seq(("[form:%d,nostealth] "):format(C), "8/target", t), 1 },
+			{ ("/cast [form:%d,nostealth] %s"):format(C, N.shred), 1 },
 			{ ("/cast [form:%d,stealth] %s"):format(C, known.ravage and N.ravage or N.shred), 1 } })
 		out.behindIsShred = true
 	elseif C and known.shred then

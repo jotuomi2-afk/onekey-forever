@@ -14,9 +14,12 @@ guides give (knowing every buff):
   three Shreds, Rip. Shred alone built combo points it never spent: 75 %
   of the best; the loop 93 % (96 % with Faerie Fire in it, but F opens
   with Faerie Fire, and on both keys the second would wait out its
-  cooldown). F and Ctrl+F share the combo points, so the loop starts over
-  at Rake after 8 s without a step (a Rip on F can leave it waiting on Rip
-  with none). In Prowl the key is still Ravage (Shred before Ravage).
+  cooldown). F and Ctrl+F share the combo points: a finisher on one key can
+  leave the other on its finisher with none. Such a finisher cannot be
+  used and the game passes over it, so a plain Shred follows the loop (on
+  F's elite loop a Claw) and builds a point (to be confirmed in play). The
+  loop also starts over at Rake after 8 s without a press. In Prowl the
+  key is still Ravage (Shred before Ravage).
 - Druid, F against an elite, a rare elite or a boss (chosen before the
   pull, "x" in the log; /okd finisher bite still holds the Bite): Faerie
   Fire, Rake, three Claws, Rip. In front of a
@@ -34,7 +37,10 @@ guides give (knowing every buff):
 
 Independent review: no High; two Medium (the shared Faerie Fire and
 combo points between F and Ctrl+F; the fire mage's lost slow) fixed as
-above, three Low fixed.
+above, three Low fixed. Second round: the 8 s reset counts from the last
+press, not the last step, so the builder after each loop was added; a fire
+mage's once-Frostbolt (30 yd) holds the loop until the mob is in its range
+(the HUD already says so), left as it is.
 
 Tests 100/100 (REQ-88 to REQ-91), fuzz 4500/4500, mutants 139/139,
 coverage 86.8 %, scanner 0 findings.

@@ -4256,6 +4256,9 @@ def main():
                 if seqs != [want]:
                     p.append("level %d %s: Ctrl+F has no bleed loop: %r" % (lvl, mode, b))
                     continue
+                fallback = "/cast [form:3,nostealth] Shred"
+                if fallback not in lines or lines.index(fallback) != lines.index(want) + 1:
+                    p.append("level %d %s: no Shred right after the loop (a Rip with no combo points): %r" % (lvl, mode, b))
                 opener = "Ravage" if lvl >= 32 else "Shred"
                 stealth = [i for i, l in enumerate(lines) if l == "/cast [form:3,stealth] %s" % opener]
                 if not stealth or stealth[0] < lines.index(want):
@@ -4275,10 +4278,10 @@ def main():
         nsl, _ = load_addon(lua, ["Logic.lua"])
         for lvl in (24, 32, 40, 60):
             o = druid_macros(lua, nsl, lvl, "cat")
-            want = "/castsequence [form:3] reset=target Faerie Fire (Feral)(), Rake, Claw, Claw, Claw, Rip"
+            want = "/castsequence [form:3] reset=target Faerie Fire (Feral)(), Rake, Claw, Claw, Claw, Rip\n/cast [form:3] Claw"
             boss = o.fightBoss or ""
             a = [l for l in o.fight.split("\n") if l.startswith("/castsequence [form:3]")]
-            if want not in boss.split("\n") or len(boss) > 255 or not a or boss.replace(want, "") != o.fight.replace(a[0], ""):
+            if want not in boss or len(boss) > 255 or not a or boss.replace(want, "") != o.fight.replace(a[0], ""):
                 p.append("level %d: the elite plan is not the fight macro with the bleed loop: %r" % (lvl, boss))
         if druid_macros(lua, nsl, 22, "cat").fightBoss or druid_macros(lua, nsl, 40, "bear").fightBoss:
             p.append("an elite plan before Rake, or for the bear")
