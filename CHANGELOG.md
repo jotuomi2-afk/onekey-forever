@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.49.2
+
+- Druid, cat form against a mob: no "CASTING! Alt+F twice: bear, then
+  Bash" any more. The log of 0.49.1 showed it in 44 cat fights against
+  mobs and Alt+F pressed in none; leaving cat form for a mob's cast costs
+  more damage than the cast. In bear form it shows against any target,
+  in any other form (cat, caster, travel) only against a player.
+
 ## 0.49.1
 
 - Druid, bear against another player: Bash is no longer on F (the

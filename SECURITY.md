@@ -81,6 +81,9 @@ The druid's bear (0.49.1) does not put Bash on F; against a player of a
 melee class (warrior, rogue, paladin, hunter) the HUD says "STUN! Alt+F"
 when Bash is ready, counted from the player's own last Bash. It reads
 only whether the target is a player and its class, both plain values.
+Outside bear form the cast hint is shown only against a player (0.49.2): the
+logs showed it unused against mobs. The owner approved the Ctrl+G
+interrupt hints and STUN! on 12.12.2026.
 
 One hint reads what the client lights up (0.49.0): the
 `SPELL_ACTIVATION_OVERLAY_GLOW_SHOW`/`_HIDE` events, which the game sends
@@ -89,7 +92,7 @@ Frost) the HUD names Shift+F; when Pyroblast glows, it says to cast it.
 The spell id is used only when it is a plain value; the glow changes no
 macro and casts nothing. Each glow's spell name goes in the session log
 once a show, so the logs can say which procs this client shows. The owner
-decides whether this hint stays.
+approved this hint on 12.12.2026.
 
 The quest list (`/okd solo`) is made of plain frames. A click on a row
 sets the game's own map pin and arrow and prints the task; it never

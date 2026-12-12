@@ -184,6 +184,7 @@ point to several tests; names are matched on their beginning.
 | REQ-93 | Warrior (Pummel in Berserker Stance, Shield Bash with a shield otherwise), priest (Silence), warlock (Death Coil), hunter (Scatter Shot) and shaman (Earth Shock) hold their interrupt on Ctrl+G with [combat,...], a night elf's Shadowmeld after it out of combat; the HUD names Ctrl+G when the target casts and the cooldown is over, for the warrior only when the client says the spell can be used | interrupt: warrior, priest, warlock, hunter and shaman |
 | REQ-94 | The shaman's PvP chain is Flame Shock, Stormstrike, Frost Shock (reset=target/combat), with no Earth Shock; a cast of one shock starts the shared cooldown of the others for the interrupt hint | shaman: against a player Frost Shock |
 | REQ-95 | A spell the client lights up (SPELL_ACTIVATION_OVERLAY_GLOW_SHOW, by id, a secret id ignored) is logged once per show ("O|name"); for the mage Ice Lance glowing names Shift+F (Frostbolt + Ice Lance) and Pyroblast glowing says to cast it, until GLOW_HIDE or 15 s; the analyser counts the glows | mage: a proc the client lights up |
+| REQ-96 | The druid's CASTING! hint (Alt+F: Bash on the target's cast) shows in bear form against any target, in any other form only against a player: a cat is not told to leave the form for a mob's cast | interrupt: the target casts, the druid is told Alt+F |
 
 ## 6. Threat model (STRIDE)
 

@@ -26,6 +26,8 @@ MUTANTS = [
      "\tbashAt = -999\n", "druid: the bear against a player", "STUN! right after a Bash"),
     ("druid: STUN! against a mob", "Core.lua", "\t\tlocal p = UnitIsPlayer and UnitIsPlayer(\"target\")\n",
      "\t\tp = true\n", "druid: the bear against a player", "a mob gets the STUN! hint"),
+    ("druid: CASTING! for a cat against a mob", "Core.lua", "\t\tlocal isP = UnitIsPlayer and UnitIsPlayer(\"target\")\n",
+     "\t\tisP = true\n", "interrupt: the target casts, the druid", "a cat is told to Bash a mob's cast"),
     ("shaman: no shared shock cooldown", "Classes.lua", "\tshared = { fs = { \"es\", \"frost\" }, frost = { \"es\", \"fs\" }, es = { \"fs\", \"frost\" } },\n",
      "\tshared = {},\n", "shaman: against a player Frost Shock", "Earth Shock named while the shared cooldown runs"),
     ("warrior: the interrupt hint ignores usable", "OneKey.lua", "\t\tlocal ok = true\n",

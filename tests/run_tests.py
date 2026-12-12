@@ -1680,12 +1680,19 @@ def main():
         p += lua_list(tick(1, 0.25))
         if "Bash" in (ns.DruidAlert() or ""):
             p.append("the cast was stopped, the text stays: %r" % ns.DruidAlert())
-        # as a cat: the same key, twice (the bear, then Bash), big as well
+        # as a cat against a mob: nothing (0.49.2, REQ-96: the log showed the
+        # hint in 44 cat fights against mobs and Alt+F pressed in none)
         lua.execute("STUB.form = 3")
         p += lua_list(fire("UPDATE_SHAPESHIFT_FORM"))
         p += lua_list(fire("UNIT_SPELLCAST_CHANNEL_START", "target", "x", 695))
         p += lua_list(tick(1, 0.25))
+        if "Bash" in (ns.DruidAlert() or ""):
+            p.append("a cat is told to Bash a mob's cast: %r" % ns.DruidAlert())
+        # as a cat against a player: the same key, twice (the bear, then Bash)
+        lua.execute("STUB.targetIsPlayer = true")
+        p += lua_list(tick(1, 0.25))
         h = ns.DruidAlert() or ""
+        lua.execute("STUB.targetIsPlayer = false")
         if "Bash" not in h or "Alt+" not in h or "twice" not in h:
             p.append("a cat, the target casts, the big text says %r" % h)
         # the key itself: in a fight the bear first, then Bash; Roots only out of a fight
@@ -1728,8 +1735,11 @@ def main():
         if not [w for w in code("W") if w[2] == "afk alarm"]:
             p.append("no AFK alarm in the log: %r" % code("W"))
         # the target casts: the warning is in the log once, as plain text
+        # (a cat is told only against a player, 0.49.2)
+        lua.execute("STUB.targetIsPlayer = true")
         p += lua_list(fire("UNIT_SPELLCAST_START", "target", "x", 695))
         p += lua_list(tick(3, 0.25))
+        lua.execute("STUB.targetIsPlayer = false")
         cast = [w for w in code("W") if "Bash" in "|".join(w[2:])]
         if len(cast) != 1:
             p.append("the cast warning is in the log %d times: %r" % (len(cast), code("W")))

@@ -19,7 +19,7 @@ local function macroText(t) return (ns.Ranks and ns.Ranks.MacroText) and ns.Rank
 local _, CLASS = UnitClass("player")
 if CLASS ~= "DRUID" then return end
 
-local VERSION = "0.49.1"
+local VERSION = "0.49.2"
 local BUTTON = "OneKeyDruidButton"
 -- The buttons of the modifier keys.
 local NAMES = { heal = "OneKeyDruidHeal", cc = "OneKeyDruidStop", behind = "OneKeyDruidBehind",
@@ -471,6 +471,15 @@ local function interruptText(now, form, key, sos, target)
 	if not known.bash or not known.bear or not (macros.cc or ""):find(N.bash, 1, true) then return nil end
 	if now - bashAt < 60 then return nil end
 	if form == "bear" then return "|cffff8040" .. tr("cCast", key, N.bash) .. "|r" end
+	-- Outside bear form (mostly a cat) nothing against a mob (0.49.2): the log of 0.49.1 showed it
+	-- in 44 cat fights and Alt+F pressed in none; leaving cat form for a
+	-- mob's cast costs more damage than the cast (PvE: damage first, owner
+	-- 12.12.). Against a player it stays.
+	local ok, player = pcall(function()
+		local isP = UnitIsPlayer and UnitIsPlayer("target")
+		return not secret(isP) and isP == true
+	end)
+	if not (ok and player) then return nil end
 	return "|cffff8040" .. tr("cCastCat", key, N.bash) .. "|r"
 end
 
