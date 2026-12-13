@@ -93,6 +93,9 @@ The spell id is used only when it is a plain value; the glow changes no
 macro and casts nothing. Each glow's spell name goes in the session log
 once a show, so the logs can say which procs this client shows. The owner
 approved this hint on 12.12.2026.
+From 0.49.3 the Ice Lance hint also counts the player's own Shift+F
+presses and Frostbolt casts (times only) to say whether one press or two
+reaches Ice Lance; it still changes no macro and casts nothing.
 
 The quest list (`/okd solo`) is made of plain frames. A click on a row
 sets the game's own map pin and arrow and prints the task; it never

@@ -157,7 +157,11 @@ function UnitRace(u) return STUB.race, STUB.race, STUB.raceId end
 function UnitFactionGroup() return STUB.faction end
 function UnitLevel(u) if u == "player" then return STUB.level end return STUB.targetLevel or STUB.level end
 function UnitName(u) if u == "target" then return STUB.targetName end return "Tester" end
-function UnitIsPlayer(u) return u == "target" and STUB.targetIsPlayer == true end
+function UnitIsPlayer(u)
+	-- STUB.targetIsPlayer = "secret": the client hides it (a secret boolean)
+	if u == "target" and STUB.targetIsPlayer == "secret" then return secretValue() end
+	return u == "target" and STUB.targetIsPlayer == true
+end
 function UnitExists(u) if u == "target" then return STUB.targetName ~= nil end return u == "player" end
 function UnitIsDead() return false end
 -- the target's cast, as the tests set it: STUB.targetCast = { name, endMs,

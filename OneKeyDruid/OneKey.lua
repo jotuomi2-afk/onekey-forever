@@ -19,7 +19,7 @@ local Logic = ns.Logic
 -- starts the /castsequence lines afresh)
 local function macroText(t) return (ns.Ranks and ns.Ranks.MacroText) and ns.Ranks.MacroText(t) or t end
 
-local VERSION = "0.49.2"
+local VERSION = "0.49.3"
 local PREFIX = "|cff7fd4ffOneKey|r "
 local LIMIT = 255
 local NAMES = { fight = "OneKeyMain", heal = "OneKeyHeal", cc = "OneKeyAlt", behind = "OneKeyCtrl",
@@ -37,6 +37,7 @@ local current = { text = nil }
 local clicks = {}
 local fightPress = 0 -- the last key-down of the fight key
 local sosPress = 0 -- and of the emergency key
+local healPress = -999 -- and of Shift+F (the mage's Frostbolt, Ice Lance sequence)
 local live = { start = 0, times = {} }
 local adds = { n = 0, at = 0, warned = false }
 local logEvent -- the session log, further down
@@ -457,7 +458,7 @@ local TEXT = {
 		aMelee = "IN MELEE: Ctrl+%s  %s, then step back and %s", aNova = "IN MELEE: Shift+%s  %s", aLance = "FROZEN: step back, Shift+%s x2  %s + %s",
 		aBack = "FROZEN: step back, %s", aCone = "WINTER'S CHILL x%d: close in, Ctrl+%s until %s",
 		aShield = "%s: Ctrl+%s", aKey = "%s: %s%s", aNovaKey = "IN MELEE: %s  %s, then %s", aCast = "CASTING! %s: %s", stun = " (stun lock)", pvp = " (PvP)", aBehind = "%s!  If it is stunned, get behind it: %s%s  %s",
-		aRange = "OUT OF %s RANGE: step closer, %s waits", aProc = "%s GLOWS: Shift+%s x2  %s + %s", aProcBar = "%s GLOWS: cast it now" },
+		aRange = "OUT OF %s RANGE: step closer, %s waits", aProc = "%s GLOWS: Shift+%s x2  %s + %s", aProcNext = "%s GLOWS: Shift+%s  %s", aProcBar = "%s GLOWS: cast it now" },
 	fi = { target = "%s: etsi kohde", fight = "%s: hyökkää", buff = "%s: buffaa (%s)", conjure = "%s: loihdi (%s)",
 		hold = "ÄLÄ VEDÄ: liian vahva (%s). /okd brave on", dead = "Olet kuollut", mounted = "Ratsailla",
 		cFight = "%s: taistele", cMany = "%d vihollista: paina %s tai pakene", run = "PAKENE!  %s",
@@ -466,7 +467,7 @@ local TEXT = {
 		aMelee = "LÄHITAISTELU: Ctrl+%s  %s, sitten taakse ja %s", aNova = "LÄHITAISTELU: Shift+%s  %s", aLance = "JÄÄSSÄ: peräänny, Shift+%s x2  %s + %s",
 		aBack = "JÄÄSSÄ: peräänny, %s", aCone = "WINTER'S CHILL x%d: lähelle, Ctrl+%s kunnes %s",
 		aShield = "%s: Ctrl+%s", aKey = "%s: %s%s", aNovaKey = "LÄHITAISTELU: %s  %s, sitten %s", aCast = "LOITSII! %s: %s", stun = " (stun-lukitus)", pvp = " (PvP)", aBehind = "%s!  Jos se on tainnutettu, taakse: %s%s  %s",
-		aRange = "%s EI YLLÄ: mene lähemmäs, %s odottaa", aProc = "%s HEHKUU: Shift+%s x2  %s + %s", aProcBar = "%s HEHKUU: casti se nyt" },
+		aRange = "%s EI YLLÄ: mene lähemmäs, %s odottaa", aProc = "%s HEHKUU: Shift+%s x2  %s + %s", aProcNext = "%s HEHKUU: Shift+%s  %s", aProcBar = "%s HEHKUU: casti se nyt" },
 }
 local function tr(key, ...)
 	local t = TEXT[db and db.lang] or TEXT.en
@@ -1121,6 +1122,13 @@ local function alertText(now)
 		local name = known[P.spell] and N[P.spell]
 		if name and glow[name] and now - glow[name] < 15 and targetKind() == "hostile" then
 			if P.key == "heal" and (macros.heal or ""):find(name, 1, true) then
+				-- Shift+F is "reset=6/combat Frostbolt, Ice Lance": a Frostbolt
+				-- cast after a press less than 6 s ago, and no Ice Lance since
+				-- that press (it starts the sequence over), left Ice Lance next
+				local fb = A.bolt and lastCast[A.bolt]
+				if now - healPress < 6 and fb and fb >= healPress and (lastCast[P.spell] or -999) < healPress then
+					return tr("aProcNext", name:upper(), key, name)
+				end
 				return tr("aProc", name:upper(), key, N[A.bolt] or "", name)
 			end
 			return tr("aProcBar", name:upper())
@@ -1249,6 +1257,7 @@ local function secureButton(name)
 			fightPress, pressedOffer = GetTime(), (not locked()) and onKey or nil
 		end
 		if what == "sos" and down ~= false then sosPress = GetTime() end
+		if what == "heal" and down ~= false then healPress = GetTime() end
 		-- a key held down clicks on both down and up; count one press
 		if logEvent and down ~= false then logEvent("P", (what == "fight" and not locked()) and (current.what or "out") or what) end
 	end)

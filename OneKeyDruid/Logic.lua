@@ -986,12 +986,28 @@ function Logic.BuildMacros(known, N, forms, mode, cfg, items)
 	-- mana potion (Core leaves out a potion still cooling as a fight starts)
 	if items.potion and not manaFirst then sos[#sos + 1] = { ("/use [combat] item:%d"):format(items.potion), 1 } end
 	local plain, with = {}, {}
+	-- In bear form too (0.49.3): Forever's Nature's Grasp is "castable while
+	-- shapeshifted" (its tooltip), so the bear keeps its armour and still
+	-- roots the next one to hit it. It is the last line, and with it the
+	-- healing potion is once a fight (a castsequence that rests on null):
+	-- a potion on its cooldown fails and stops the macro, so on every press
+	-- after the drink Nature's Grasp was never reached (review of 0.49.3).
+	-- Only when the mana covers the pull, Grasp and the run key's roots or
+	-- cat. The owner, 13.12.: "Nature's Grasp does not go off from G".
+	local runAfter = (C and known.cat) and (mc.cat or mc.form or 0) or (mc.roots or 0)
+	local bearGrasp = known.grasp and B and afford(opener + (mc.grasp or 0) + runAfter)
+		and ("/cast [combat,form:%d] %s"):format(B, N.grasp)
 	for i = 1, #sos do
 		plain[i] = { sos[i][1], sos[i][2] }
-		with[i] = { sos[i].grasp or sos[i][1], sos[i][2] }
+		local l = sos[i].grasp or sos[i][1]
+		if bearGrasp and items.potion and l == ("/use [combat] item:%d"):format(items.potion) then
+			l = ("/castsequence [combat] reset=combat item:%d, null"):format(items.potion)
+		end
+		with[i] = { l, sos[i][2] }
 	end
+	if bearGrasp then with[#with + 1] = { bearGrasp, 5 } end
 	out.sos = fit(plain)
-	if graspLine then out.sosGrasp = fit(with) end
+	if graspLine or bearGrasp then out.sosGrasp = fit(with) end
 
 	-- Shift + emergency key: break free. Entering a form removes roots and
 	-- slows. WoW: Forever has no powershifting (shifting into the form you

@@ -724,11 +724,22 @@ def main():
         lines = g.split("\n")
         want = ["/cancelform [form:3]",
                 "/castsequence [@player,noform:1] reset=20/combat Rejuvenation, Nature's Grasp, Bear Form, null",
-                "/use [combat] item:118"]
+                "/castsequence [combat] reset=combat item:118, null",
+                "/cast [combat,form:1] Nature's Grasp"]
         if lines != want:
             p.append("G with Grasp is %r" % lines)
         if "Nature's Grasp" in plain or "Bear Form, null" not in plain:
             p.append("G without Grasp is %r" % plain)
+        # a potion on its cooldown fails and stops the macro: in G with Grasp
+        # no plain /use comes before the bear's Nature's Grasp, or every press
+        # after the drink stops short of it (review of 0.49.3); the bear too
+        for mode in ("cat", "bear"):
+            gl = (druid_macros(lua, nsl, 23, mode).sosGrasp or "").split("\n")
+            at = next((i for i, l in enumerate(gl) if l.startswith("/cast [combat,form:1] Nature's Grasp")), None)
+            if at is None:
+                p.append("%s: G with Grasp has no bear Nature's Grasp: %r" % (mode, gl))
+            elif any(l.startswith("/use ") for l in gl[:at]):
+                p.append("%s: a /use before the bear's Nature's Grasp in G: %r" % (mode, gl))
         # Core: the fight start picks the version
         lua = new_lua()
         set_class(lua, "DRUID", 11, 23, druid_spells(23))
@@ -822,8 +833,9 @@ def main():
         costs = "form=180,cat=180,bear=180,rejuv=105,wrath=55,moonfire=75,grasp=50,ff=60"
         poor = "{cost={%s},est=700,max=700}" % costs
         o = druid_macros(lua, nsl, 24, "cat", mana=poor)
-        if o.sosGrasp:
-            p.append("Nature's Grasp in G when the pull and G cost more than the mana: %r" % o.sosGrasp)
+        # only the bear's own Grasp (last line, in form, 0.49.3): never out of form
+        if any("Nature's Grasp" in l and l != "/cast [combat,form:1] Nature's Grasp" for l in (o.sosGrasp or "").split("\n")):
+            p.append("Nature's Grasp out of form in G when the pull and G cost more than the mana: %r" % o.sosGrasp)
         if "/cancelform" in (o.sos or ""):
             p.append("G leaves cat form with no mana for the bear after: %r" % o.sos)
         if "/cast [form:3][noform] Bear Form" not in (o.sos or ""):
@@ -981,8 +993,12 @@ def main():
             lua.eval("STUB.slash")(cmd)
         run = lambda: str(macro_attrs(lua).get("OneKeyDruidRun:macrotext", ""))
         p += lua_list(fire("PLAYER_REGEN_DISABLED"))
-        if "Nature's Grasp" not in run() or "Entangling Roots" not in run():
+        # 0.49.3: Nature's Grasp is on G in bear form (Forever casts it in a
+        # form), so Alt+G is the roots alone
+        if "Nature's Grasp" in run() or "Entangling Roots" not in run():
             p.append("level 16, Nature's Grasp ready: Alt+G is %r" % run())
+        if "Nature's Grasp" not in str(macro_attrs(lua).get("OneKeyDruidSOS:macrotext", "")):
+            p.append("level 16 bear, Nature's Grasp ready: G lacks it")
         lua.execute("""STUB.combat = true STUB.shown = {} STUB.targetName = "Murloc Warrior" STUB.targetLevel = 16 STUB.targetClass = "normal"
             C_NamePlate.GetNamePlates = function()
               local t = {} for i = 1, 2 do t[i] = { namePlateUnitToken = "nameplate" .. i } end return t end
@@ -1016,8 +1032,8 @@ def main():
         p += lua_list(fire("PLAYER_REGEN_ENABLED"))
         p += lua_list(tick(300, 0.25))
         p += lua_list(fire("PLAYER_REGEN_DISABLED"))
-        if "Nature's Grasp" not in run() or "Nature's Grasp" in sos():
-            p.append("in bear form Nature's Grasp is not on the run key alone: %r / %r" % (run(), sos()))
+        if "Nature's Grasp" in run() or "Nature's Grasp" not in sos():
+            p.append("in bear form Nature's Grasp is not on G alone: %r / %r" % (run(), sos()))
         lua.execute('STUB.combat = false STUB.form = 0')
         p += lua_list(fire("PLAYER_REGEN_ENABLED"))
         p += lua_list(tick(4, 0.25))
@@ -1695,6 +1711,12 @@ def main():
         lua.execute("STUB.targetIsPlayer = false")
         if "Bash" not in h or "Alt+" not in h or "twice" not in h:
             p.append("a cat, the target casts, the big text says %r" % h)
+        # a secret answer from UnitIsPlayer: no error, no hint for the cat
+        lua.execute('STUB.targetIsPlayer = "secret"')
+        p += lua_list(tick(1, 0.25))
+        if "Bash" in (ns.DruidAlert() or ""):
+            p.append("UnitIsPlayer secret, a cat is still told to Bash: %r" % ns.DruidAlert())
+        lua.execute("STUB.targetIsPlayer = false")
         # the key itself: in a fight the bear first, then Bash; Roots only out of a fight
         cc = next((v for k, v in macro_attrs(lua).items() if "Bash" in str(v) and "Entangling Roots" in str(v)), "")
         if "/cast [combat,noform:1] Bear Form; [combat,harm,nodead] Bash" not in cc:
@@ -4545,6 +4567,41 @@ def main():
         lines = [l for l in lua_list(lua.eval("OneKeyDruidDB.lines")) if l.split("|")[1] == "O"]
         if [l.split("|")[2] for l in lines] != ["Ice Lance", "Pyroblast"]:
             p.append("the glows in the log: %r" % lines)
+        return p
+
+    @S.test("mage: Ice Lance glows right after Shift+F's Frostbolt - the hint says one press, not x2; after 6 s x2 again")
+    def _():
+        lua, ns, p, fire, tick = mage_session(40, ("icelance",))
+        lua.execute('STUB.targetName = "Boar" STUB.targetLevel = 40')
+        p += lua_list(fire("PLAYER_TARGET_CHANGED"))
+        p += lua_list(fire("PLAYER_REGEN_DISABLED"))
+        lua.execute("STUB.combat = true")
+        p += lua_list(tick(2, 0.25))
+        p += lua_list(lua.eval("STUB.click")("OneKeyHeal", True))
+        p += lua_list(tick(1, 0.5))
+        p += lua_list(lua.eval("STUB.castDone")(116))
+        p += lua_list(fire("SPELL_ACTIVATION_OVERLAY_GLOW_SHOW", 30455))
+        p += lua_list(tick(1, 0.25))
+        a = ns.OneKeyAlert() or ""
+        if "ICE LANCE GLOWS" not in a or "x2" in a:
+            p.append("Shift+F's next step is Ice Lance, the HUD says %r" % a)
+        p += lua_list(tick(12, 0.5))
+        p += lua_list(fire("SPELL_ACTIVATION_OVERLAY_GLOW_SHOW", 30455))
+        p += lua_list(tick(1, 0.25))
+        a = ns.OneKeyAlert() or ""
+        if "x2" not in a:
+            p.append("6 s after the press the sequence starts over, the HUD says %r" % a)
+        # Shift+F's Ice Lance starts the sequence over; F's Frostbolt after it
+        # does not make Ice Lance the next step (review of 0.49.3)
+        p += lua_list(lua.eval("STUB.click")("OneKeyHeal", True))
+        p += lua_list(lua.eval("STUB.castDone")(30455))
+        p += lua_list(tick(3, 0.5))
+        p += lua_list(lua.eval("STUB.castDone")(116))
+        p += lua_list(fire("SPELL_ACTIVATION_OVERLAY_GLOW_SHOW", 30455))
+        p += lua_list(tick(1, 0.25))
+        a = ns.OneKeyAlert() or ""
+        if "ICE LANCE GLOWS" in a and "x2" not in a:
+            p.append("after Shift+F's Ice Lance and F's Frostbolt, the HUD says %r" % a)
         return p
 
     @S.test("traceability: every requirement has a test")

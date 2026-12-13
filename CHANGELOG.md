@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.49.3
+
+- Druid, G in bear form: Nature's Grasp now goes off from G (the owner:
+  "it does not go off from G"). WoW: Forever's Nature's Grasp is
+  castable while shapeshifted, so the bear casts it in form, after the
+  potion, when it is ready as the fight starts and the mana covers it and
+  the run key. With Nature's Grasp on G the healing potion is once a fight:
+  a potion on its cooldown stopped every later press before the Grasp.
+  Alt+G then roots without Nature's Grasp: it stays on one key a fight.
+- Mage: the glow hint for Ice Lance now follows Shift+F's sequence
+  (Frostbolt, then Ice Lance, reset 6 s after the last press). Right after
+  a Frostbolt from Shift+F it says "Shift+F" once, not "x2"; a second
+  press would have cast Frostbolt again.
+- Security scan: a C_ table hidden in brackets and indexed with a built
+  key, such as `(C_Spell)[string.format(...)]` or `(x or C_Spell)[k]`, is
+  now found (two new faults in the mutation check).
+- Tests: a secret answer from UnitIsPlayer gives the druid's cat no
+  CASTING! hint and no error.
+- tools/sim/feral_low.py: the level 20-23 cat (Claw and Rip only). F as it
+  is does 96-98 % of the best sequence on 650-1300 HP mobs; no change.
+
 ## 0.49.2
 
 - Druid, cat form against a mob: no "CASTING! Alt+F twice: bear, then

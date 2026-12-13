@@ -322,13 +322,33 @@ def scan_doors(name, toks, hit):
                 or prev[1] in (")", "]")
             if not indexed:
                 continue
-            if prev[0] == "name" and prev[1].startswith("C_") and _tok(toks, k - 2)[1] not in (".", ":"):
+            base, before = prev, _tok(toks, k - 2)
+            if prev[1] == ")":
+                # (C_Spell)[key], ((C_Spell))[key], (x or C_Spell)[key]: the
+                # brackets only hide the table, so look for a C_ table inside
+                depth, j = 0, k - 1
+                while j >= 0:
+                    if toks[j][0] == "op" and toks[j][1] == ")":
+                        depth += 1
+                    elif toks[j][0] == "op" and toks[j][1] == "(":
+                        depth -= 1
+                        if depth == 0:
+                            break
+                    j -= 1
+                for t in range(j + 1, k - 1):
+                    # C_X or _G.C_X; not C_X.Func(...) or C_X:m(), whose result is indexed
+                    via_g = _tok(toks, t - 1)[1] == "." and _tok(toks, t - 2)[1] == "_G"
+                    if toks[t][0] == "name" and toks[t][1].startswith("C_") and \
+                            (_tok(toks, t - 1)[1] not in (".", ":") or via_g) and _tok(toks, t + 1)[1] not in (".", ":"):
+                        base, before = toks[t], ("op", "", 0)
+                        break
+            if base[0] == "name" and base[1].startswith("C_") and before[1] not in (".", ":"):
                 if literal and inner[0][0] == "str":
-                    full = prev[1] + "." + inner[0][1]
+                    full = base[1] + "." + inner[0][1]
                     if full in ALL_FORBIDDEN and (name, full) not in ALLOWED_USES:
                         hit(line, ALL_FORBIDDEN[full], "uses " + full)
                 elif not literal:
-                    hit(line, "R3", prev[1] + " indexed with a computed key")
+                    hit(line, "R3", base[1] + " indexed with a computed key")
             computed = any(t[1] == ".." or (t[0] == "op" and t[1] in ("(", ":")) for t in inner)
             if computed and _tok(toks, end + 1)[1] == "(":
                 hit(line, "R3", "calls a field by a computed name")

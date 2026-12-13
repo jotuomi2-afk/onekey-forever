@@ -19,7 +19,7 @@ local function macroText(t) return (ns.Ranks and ns.Ranks.MacroText) and ns.Rank
 local _, CLASS = UnitClass("player")
 if CLASS ~= "DRUID" then return end
 
-local VERSION = "0.49.2"
+local VERSION = "0.49.3"
 local BUTTON = "OneKeyDruidButton"
 -- The buttons of the modifier keys.
 local NAMES = { heal = "OneKeyDruidHeal", cc = "OneKeyDruidStop", behind = "OneKeyDruidBehind",
@@ -1625,16 +1625,16 @@ local function pickSos()
 		local run = macros.runSlow or ""
 		if macros.run and dashReady() then
 			run = macros.run
-		elseif macros.runGrasp and graspReady() and (formNow() == "bear" or not macros.sosGrasp) then
-			-- Nature's Grasp on one key a fight: on the run key when the fight
-			-- starts in bear form (G is the potion there), else on G. On both,
-			-- G could cast it first, and the run key's step would fail on the
-			-- cooldown and never move on to the roots.
+		elseif macros.runGrasp and graspReady() and not macros.sosGrasp then
+			-- Nature's Grasp on one key a fight: on G whenever G has it (in
+			-- bear form too since 0.49.3: Forever casts it in a form), else on
+			-- the run key. On both, G could cast it first, and the run key's
+			-- step would fail on the cooldown and never move on to the roots.
 			run = macros.runGrasp
 		end
 		kids.run:SetAttribute("macrotext", macroText(run))
 	end
-	local text = (macros.sosGrasp and graspReady() and not (macros.runGrasp and formNow() == "bear"))
+	local text = (macros.sosGrasp and graspReady())
 		and macros.sosGrasp or macros.sos or ""
 	text = withoutCooling(text)
 	kids.sos:SetAttribute("macrotext", macroText(text))
