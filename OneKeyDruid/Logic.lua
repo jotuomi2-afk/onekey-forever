@@ -713,10 +713,22 @@ function Logic.BuildMacros(known, N, forms, mode, cfg, items)
 	-- chains at their best): the same chain with more combo points, a new
 	-- start each fight, Faerie Fire first against a class that stealths.
 	-- The main druid (level 33) had no PvP chain at all before.
-	if mode == "cat" and F and biteLine then
+	-- A cat before Rake and Ferocious Bite (levels 20-23; 0.50.0): it had no
+	-- chain against a player at all and fought one with the mob macro,
+	-- Wrath from caster form first. Three Claws, Rip, four Claws, Rip.
+	local pvpBase = biteLine
+	if not pvpBase and mode == "cat" and F and known.claw and known.rip then
+		local t = {}
+		for _ = 1, 3 do t[#t + 1] = N.claw end
+		t[#t + 1] = N.rip
+		for _ = 1, 4 do t[#t + 1] = N.claw end
+		t[#t + 1] = known.fb and N.fb or N.rip
+		pvpBase = seq(("[form:%d] "):format(F), "target", t)
+	end
+	if mode == "cat" and F and pvpBase then
 		-- reset=target/combat: against a player the same target can start a
 		-- new fight (a vanish, a duel again) and the sequence starts over
-		local pvpLine = biteLine:gsub("reset=target ", "reset=target/combat ", 1)
+		local pvpLine = pvpBase:gsub("reset=target ", "reset=target/combat ", 1)
 		-- [nostealth] (owner left it to us, 6.12.2026): with too little
 		-- energy for Pounce (50; Rake 40) the sequence would Rake or Faerie
 		-- Fire out of our own stealth. Now a press in stealth is Pounce only;
@@ -737,7 +749,7 @@ function Logic.BuildMacros(known, N, forms, mode, cfg, items)
 		local last = #v
 		local text = fit(v)
 		local function whole(t)
-			return (not known.pounce or t:find(N.pounce, 1, true)) and t:find(N.fb, 1, true) and t:find("/castsequence", 1, true)
+			return (not known.pounce or t:find(N.pounce, 1, true)) and (not known.fb or t:find(N.fb, 1, true)) and t:find(N.rip, 1, true) and t:find("/castsequence", 1, true)
 				and (not known.pounce or t:find(",nostealth]", 1, true))
 				and #t <= Logic.MACRO_LIMIT
 		end
@@ -893,7 +905,7 @@ function Logic.BuildMacros(known, N, forms, mode, cfg, items)
 	-- comes last. It does not use the global cooldown, so it goes in on the
 	-- same press as the heal, and when it is on cooldown nothing is lost
 	-- after it. Bash stays on Alt+F.
-	local sos, graspLine, manaFirst = {}, nil, false
+	local sos, graspLine, manaFirst, backToBear = {}, nil, false, nil
 	-- Leaving the form costs mana to get back into it: only when the mana
 	-- is proven to cover Rejuvenation and the form; otherwise the bear stays
 	-- (and the potion) and the heal key does the healing.
@@ -926,8 +938,9 @@ function Logic.BuildMacros(known, N, forms, mode, cfg, items)
 		and afford(opener + (mc.rejuv or 0) + bearCost)
 	local graspOk = afford(opener + (mc.rejuv or 0) + (mc.grasp or 0) + bearCost)
 	-- One pass, not a loop: Rejuvenation on yourself (and the potion), then
-	-- Nature's Grasp (once a fight, only when it is ready as the fight
-	-- starts: Core picks out.sosGrasp then), then the BEAR (more health and armour when they are on
+	-- the BEAR, then Nature's Grasp in it (once a fight, only when it is
+	-- ready as the fight starts: Core picks out.sosGrasp then; the order
+	-- until 0.49.3 was Grasp before the bear) (more health and armour when they are on
 	-- you; a cat or travel form only without one), then nothing more but the
 	-- potion until 20 s without a press or the end of the fight. A loop
 	-- came back to Nature's Grasp on its cooldown, and a failed cast stops
@@ -944,7 +957,13 @@ function Logic.BuildMacros(known, N, forms, mode, cfg, items)
 		if known.ht then steps[#steps + 1] = N.ht end
 	end
 	if #steps > 0 then
-		local stand = (B and bearName) or (known.cat and N.cat) or (known.travel and N.travel) or nil
+		-- The bear is a line of its own after the potion (0.50.0), not a
+		-- step: the sequence rests on null while /cancelform above still
+		-- drops the cat on every press, so G, G, Alt+G (the cat), G left a
+		-- caster and a dead key (review of 0.50.0). Now that press is the
+		-- bear again. On the first press it fails on the heal's global
+		-- cooldown, behind everything that had to go off.
+		local stand = (not B) and ((known.cat and N.cat) or (known.travel and N.travel)) or nil
 		if stand then steps[#steps + 1] = stand end
 		steps[#steps + 1] = "null"
 	end
@@ -955,10 +974,9 @@ function Logic.BuildMacros(known, N, forms, mode, cfg, items)
 	local stay = B and ("[@player,noform:%d]"):format(B) or "[@player]"
 	if leave and #steps > 0 then
 		local plainSeq = ("/castsequence %s reset=20/combat %s"):format(stay, table.concat(steps, ", "))
-		if known.grasp and graspOk then
-			-- the heal (and the potion) on the first press, Nature's Grasp on
-			-- the second: near death the heal cannot wait a global cooldown
-			-- (a death in the log of 20.11. came with Grasp first)
+		-- Without a bear to stand in (not seen in play: both are trained at
+		-- level 10) Nature's Grasp stays in the sequence, after the heal.
+		if known.grasp and graspOk and not B then
 			local g = {}
 			for i, v in ipairs(steps) do
 				g[#g + 1] = v
@@ -967,6 +985,7 @@ function Logic.BuildMacros(known, N, forms, mode, cfg, items)
 			graspLine = ("/castsequence %s reset=20/combat %s"):format(stay, table.concat(g, ", "))
 		end
 		sos[#sos + 1] = { plainSeq, 1, nil, nil, grasp = graspLine }
+		if B then backToBear = ("/cast [noform] %s"):format(bearName) end
 	elseif B then
 		-- no mana to leave: stay a bear, a cat goes straight into the bear
 		-- (one shift, more armour and health), or back into it from caster.
@@ -986,28 +1005,52 @@ function Logic.BuildMacros(known, N, forms, mode, cfg, items)
 	-- mana potion (Core leaves out a potion still cooling as a fight starts)
 	if items.potion and not manaFirst then sos[#sos + 1] = { ("/use [combat] item:%d"):format(items.potion), 1 } end
 	local plain, with = {}, {}
-	-- In bear form too (0.49.3): Forever's Nature's Grasp is "castable while
-	-- shapeshifted" (its tooltip), so the bear keeps its armour and still
-	-- roots the next one to hit it. It is the last line, and with it the
-	-- healing potion is once a fight (a castsequence that rests on null):
-	-- a potion on its cooldown fails and stops the macro, so on every press
-	-- after the drink Nature's Grasp was never reached (review of 0.49.3).
-	-- Only when the mana covers the pull, Grasp and the run key's roots or
-	-- cat. The owner, 13.12.: "Nature's Grasp does not go off from G".
-	local runAfter = (C and known.cat) and (mc.cat or mc.form or 0) or (mc.roots or 0)
-	local bearGrasp = known.grasp and B and afford(opener + (mc.grasp or 0) + runAfter)
-		and ("/cast [combat,form:%d] %s"):format(B, N.grasp)
+	local bearAt = backToBear and #sos + 1
+	-- Nature's Grasp is cast IN the bear, as the key's last line, on every
+	-- path (0.50.0). Forever's Nature's Grasp is "castable while
+	-- shapeshifted" (its tooltip) and roots the next one to hit, every time
+	-- (35 % in Classic). The owner, 13.12.: "Nature's Grasp does not go off
+	-- from G", and 15.12.: "G as a feral still does not root". Until 0.49.3
+	-- it sat in the caster sequence (Rejuvenation, Nature's Grasp, the bear)
+	-- and was held to a budget of the whole caster pull, both heals, Grasp
+	-- and the bear against the most mana there can be: 825 for a level 22
+	-- cat with 600 to 700 mana, so G never had it. The budget guarded the
+	-- bear behind Grasp (the death of 21.11.: caster form, no mana for the
+	-- bear). With the bear first that cannot happen: Grasp is the last
+	-- line, and a last line that fails stops nothing. So only mana proven
+	-- short of the bear and Grasp holds it back.
+	-- It is a sequence that rests on null: once a fight, and no error on
+	-- every later press. With it the healing potion is once a fight as well
+	-- (a potion on its cooldown fails and stops the macro before Grasp;
+	-- review of 0.49.3).
+	local graspMana = afford((mc.grasp or 0) + bearCost)
+	local bearGrasp = known.grasp and B and graspMana
+		and ("/castsequence [combat,form:%d] reset=combat %s, null"):format(B, N.grasp)
 	for i = 1, #sos do
 		plain[i] = { sos[i][1], sos[i][2] }
 		local l = sos[i].grasp or sos[i][1]
+		-- with the bear behind it the potion is once a fight in the plain
+		-- key too: on its cooldown it would stop the key before the bear
+		if backToBear and items.potion and l == ("/use [combat] item:%d"):format(items.potion) then
+			plain[i][1] = ("/castsequence [combat] reset=combat item:%d, null"):format(items.potion)
+		end
 		if bearGrasp and items.potion and l == ("/use [combat] item:%d"):format(items.potion) then
 			l = ("/castsequence [combat] reset=combat item:%d, null"):format(items.potion)
 		end
 		with[i] = { l, sos[i][2] }
 	end
-	if bearGrasp then with[#with + 1] = { bearGrasp, 5 } end
+	if bearAt then
+		plain[bearAt] = { backToBear, 1 }
+		with[bearAt] = { backToBear, 1 }
+	end
+	if bearGrasp then with[#with + 1] = { bearGrasp, 2 } end
 	out.sos = fit(plain)
-	if graspLine or bearGrasp then out.sosGrasp = fit(with) end
+	if graspLine or bearGrasp then
+		-- only if Nature's Grasp is still in it (long spell names can push
+		-- it out): else Core would keep it off the run key as well
+		local t = fit(with)
+		if t:find(N.grasp, 1, true) then out.sosGrasp = t end
+	end
 
 	-- Shift + emergency key: break free. Entering a form removes roots and
 	-- slows. WoW: Forever has no powershifting (shifting into the form you

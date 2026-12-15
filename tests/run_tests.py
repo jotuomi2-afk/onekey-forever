@@ -723,19 +723,23 @@ def main():
         g, plain = o.sosGrasp or "", o.sos or ""
         lines = g.split("\n")
         want = ["/cancelform [form:3]",
-                "/castsequence [@player,noform:1] reset=20/combat Rejuvenation, Nature's Grasp, Bear Form, null",
+                "/castsequence [@player,noform:1] reset=20/combat Rejuvenation, null",
                 "/castsequence [combat] reset=combat item:118, null",
-                "/cast [combat,form:1] Nature's Grasp"]
+                "/cast [noform] Bear Form",
+                "/castsequence [combat,form:1] reset=combat Nature's Grasp, null"]
         if lines != want:
             p.append("G with Grasp is %r" % lines)
-        if "Nature's Grasp" in plain or "Bear Form, null" not in plain:
+        # the bear is a line of its own behind the heal and the potion: after
+        # Alt+G's cat a press of G is the bear again, not a caster with a
+        # dead key (review of 0.50.0); the potion once, so it cannot stop it
+        if plain.split("\n") != want[:4]:
             p.append("G without Grasp is %r" % plain)
         # a potion on its cooldown fails and stops the macro: in G with Grasp
         # no plain /use comes before the bear's Nature's Grasp, or every press
         # after the drink stops short of it (review of 0.49.3); the bear too
         for mode in ("cat", "bear"):
             gl = (druid_macros(lua, nsl, 23, mode).sosGrasp or "").split("\n")
-            at = next((i for i, l in enumerate(gl) if l.startswith("/cast [combat,form:1] Nature's Grasp")), None)
+            at = next((i for i, l in enumerate(gl) if l == "/castsequence [combat,form:1] reset=combat Nature's Grasp, null"), None)
             if at is None:
                 p.append("%s: G with Grasp has no bear Nature's Grasp: %r" % (mode, gl))
             elif any(l.startswith("/use ") for l in gl[:at]):
@@ -758,7 +762,17 @@ def main():
         if "Nature's Grasp" not in sos():
             p.append("fight start, Grasp ready: G lacks it: %r" % sos())
         lua.execute("STUB.combat = true")
+        p += lua_list(tick(2, 0.25))
+        if "NATURE'S GRASP" in str(ns.DruidHud() or ""):
+            p.append("the HUD names Nature's Grasp before it is cast: %r" % ns.DruidHud())
         p += lua_list(lua.eval("STUB.castDone")(16689))
+        p += lua_list(tick(2, 0.25))
+        # REQ-100: the roots hold the attacker next to you; say to step away
+        if "NATURE'S GRASP UP" not in str(ns.DruidHud() or ""):
+            p.append("Nature's Grasp is up and the HUD does not say to step back: %r" % ns.DruidHud())
+        p += lua_list(tick(40, 0.25))
+        if "NATURE'S GRASP UP" in str(ns.DruidHud() or ""):
+            p.append("the Nature's Grasp hint is still up after 10 s: %r" % ns.DruidHud())
         lua.execute("STUB.combat = false")
         p += lua_list(fire("PLAYER_REGEN_ENABLED"))
         p += lua_list(tick(4, 0.25))
@@ -833,9 +847,33 @@ def main():
         costs = "form=180,cat=180,bear=180,rejuv=105,wrath=55,moonfire=75,grasp=50,ff=60"
         poor = "{cost={%s},est=700,max=700}" % costs
         o = druid_macros(lua, nsl, 24, "cat", mana=poor)
-        # only the bear's own Grasp (last line, in form, 0.49.3): never out of form
-        if any("Nature's Grasp" in l and l != "/cast [combat,form:1] Nature's Grasp" for l in (o.sosGrasp or "").split("\n")):
-            p.append("Nature's Grasp out of form in G when the pull and G cost more than the mana: %r" % o.sosGrasp)
+        # REQ-99 (owner, 15.12.: "G as a feral still does not root"): these
+        # are a level 22-24 cat's real numbers, and until 0.49.3 G had no
+        # Nature's Grasp at all with them. Now: the bear, the potion once,
+        # and Nature's Grasp in the bear as the last line; never out of form
+        gl = (o.sosGrasp or "").split("\n")
+        if gl != ["/cast [form:3][noform] Bear Form", "/castsequence [combat] reset=combat item:118, null", "/castsequence [combat,form:1] reset=combat Nature's Grasp, null"]:
+            p.append("a cat short of mana: G with Grasp is %r" % gl)
+        # in every mode and at every level with the bear, Nature's Grasp is
+        # only ever cast in the bear, as the last line, once a fight
+        for lvl in (10, 16, 22, 33, 44, 60):
+            for mode in ("cat", "bear"):
+                for mana in (poor, None):
+                    kw = dict(mana=mana) if mana else {}
+                    o3 = druid_macros(lua, nsl, lvl, mode, **kw)
+                    gl = (o3.sosGrasp or "").split("\n")
+                    if gl[-1] != "/castsequence [combat,form:1] reset=combat Nature's Grasp, null" or sum("Nature's Grasp" in l for l in gl) != 1:
+                        p.append("level %d %s: Nature's Grasp is not G's last line in the bear: %r" % (lvl, mode, gl))
+                    if "Nature's Grasp" in (o3.sos or ""):
+                        p.append("level %d %s: G without Grasp has it: %r" % (lvl, mode, o3.sos))
+                    if len(o3.sosGrasp or "") > 255:
+                        p.append("level %d %s: G with Grasp is %d characters" % (lvl, mode, len(o3.sosGrasp)))
+        # mana proven short of the bear and Grasp: no Grasp (it would only
+        # fail on every press)
+        broke = "{cost={%s},est=100,ub=105,max=700}" % costs
+        o3 = druid_macros(lua, nsl, 24, "cat", mana=broke)
+        if o3.sosGrasp:
+            p.append("mana proven short of the bear and Grasp, and G has Grasp: %r" % o3.sosGrasp)
         if "/cancelform" in (o.sos or ""):
             p.append("G leaves cat form with no mana for the bear after: %r" % o.sos)
         if "/cast [form:3][noform] Bear Form" not in (o.sos or ""):
@@ -1093,8 +1131,18 @@ def main():
                 p.append("level %d: no PvP chain before Pounce, or a wrong one: %r" % (lvl, v))
             if "reset=target/combat Faerie Fire (Feral)(), Rake" not in w or len(w) > 255:
                 p.append("level %d: no chain against a stealth class before Pounce: %r" % (lvl, w))
-        if druid_macros(lua, nsl, 22, "cat").pvp:
-            p.append("a PvP macro without both finishers")
+        # REQ-101 (0.50.0): a cat before Rake and the Bite (20-23) has a
+        # chain against a player too: Claws and Rip, no caster pull; Faerie
+        # Fire first against a class that stealths
+        o = druid_macros(lua, nsl, 22, "cat")
+        v, w = str(o.pvp or ""), str(o.pvpStealth or "")
+        if v.split("\n") != ["/targetenemy [noharm][dead]", "/cast [noform,harm,nodead] Cat Form",
+                             "/castsequence [form:3] reset=target/combat Claw, Claw, Claw, Rip, Claw, Claw, Claw, Claw, Rip"]:
+            p.append("level 22: the cat's chain against a player is %r" % v)
+        if "reset=target/combat Faerie Fire (Feral)(), Claw" not in w or "Wrath" in w or len(w) > 255:
+            p.append("level 22: the chain against a stealth class is %r" % w)
+        if druid_macros(lua, nsl, 19, "cat").pvp:
+            p.append("a cat's PvP chain before Cat Form is learned")
         if druid_macros(lua, nsl, 22, "cat").fightBite or druid_macros(lua, nsl, 30, "bear").fightBite:
             p.append("a second plan without both finishers, or for the bear")
         # in the client

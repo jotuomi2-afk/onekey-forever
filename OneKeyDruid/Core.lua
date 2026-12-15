@@ -19,7 +19,7 @@ local function macroText(t) return (ns.Ranks and ns.Ranks.MacroText) and ns.Rank
 local _, CLASS = UnitClass("player")
 if CLASS ~= "DRUID" then return end
 
-local VERSION = "0.49.3"
+local VERSION = "0.50.0"
 local BUTTON = "OneKeyDruidButton"
 -- The buttons of the modifier keys.
 local NAMES = { heal = "OneKeyDruidHeal", cc = "OneKeyDruidStop", behind = "OneKeyDruidBehind",
@@ -410,7 +410,7 @@ local TEXT = {
 		heal = "%s: heal first (%s)", cure = "%s: cure (%s)", buff = "%s: buff (%s)",
 		cFight = "%s: hit", cFinish = "%s: finish it", cForm = "%s: back to your form",
 		cCast = "CASTING! Alt+%s: %s", cCastCat = "CASTING! Alt+%s twice: bear, then %s",
-		cStun = "STUN! Alt+%s: %s (ready)", cStunCat = "STUN! Alt+%s twice: bear, then %s", cRoot = "ROOTED: Shift+%s breaks free", cBack = "Back to caster form: Ctrl+%s",
+		cStun = "STUN! Alt+%s: %s (ready)", cStunCat = "STUN! Alt+%s twice: bear, then %s", cRoot = "ROOTED: Shift+%s breaks free", cGrasp = "NATURE'S GRASP UP: the next one to hit you is rooted - then step back out of its reach", cBack = "Back to caster form: Ctrl+%s",
 		cHits = "Many hits taken: Shift+%s to heal", cTwo = "2 enemies: Alt+%s stops one, %s if it gets bad", cTwoRun = "2 enemies: Alt+%s stops one, Alt+%s if it gets bad",
 		cMany = "%d enemies: press %s or run", cManyRun = "%d ENEMIES: Alt+%s runs (%s to stand)", cElite = "ELITE: Alt+%s runs (%s to stand)", cManyRoot = "%d ENEMIES: Alt+%s roots one, walk off (%s to stand)", cEliteRoot = "ELITE: Alt+%s roots it, walk off (%s to stand)", mHeal = "Shift held: healing", mStop = "Alt held: stop the mob",
 		mRest = "Alt held: eat and drink", mLeave = "Ctrl held: leave the form", mBehind = "Ctrl held: leave form / attack from behind",
@@ -425,7 +425,7 @@ local TEXT = {
 		heal = "%s: paranna ensin (%s)", cure = "%s: poista (%s)", buff = "%s: buffaa (%s)",
 		cFight = "%s: lyö", cFinish = "%s: viimeistele", cForm = "%s: takaisin muotoon",
 		cCast = "LOITSII! Alt+%s: %s", cCastCat = "LOITSII! Alt+%s kahdesti: karhu, sitten %s",
-		cStun = "TAINNUTA! Alt+%s: %s (valmis)", cStunCat = "TAINNUTA! Alt+%s kahdesti: karhu, sitten %s", cRoot = "JUURISSA: Shift+%s vapauttaa", cBack = "Takaisin caster-muotoon: Ctrl+%s",
+		cStun = "TAINNUTA! Alt+%s: %s (valmis)", cStunCat = "TAINNUTA! Alt+%s kahdesti: karhu, sitten %s", cRoot = "JUURISSA: Shift+%s vapauttaa", cGrasp = "NATURE'S GRASP PÄÄLLÄ: seuraava lyöjä jää juuriin - astu sitten pois sen ulottuvilta", cBack = "Takaisin caster-muotoon: Ctrl+%s",
 		cHits = "Paljon osumia: Shift+%s parantaa", cTwo = "2 vihollista: Alt+%s pysäyttää yhden, %s jos pahenee", cTwoRun = "2 vihollista: Alt+%s pysäyttää yhden, Alt+%s jos pahenee",
 		cMany = "%d vihollista: paina %s tai pakene", cManyRun = "%d VIHOLLISTA: Alt+%s pakenee (%s kestää)", cElite = "ELIITTI: Alt+%s pakenee (%s kestää)", cManyRoot = "%d VIHOLLISTA: Alt+%s juurruttaa yhden, kävele pois (%s kestää)", cEliteRoot = "ELIITTI: Alt+%s juurruttaa, kävele pois (%s kestää)", mHeal = "Shift pohjassa: parannat", mStop = "Alt pohjassa: pysäytä kohde",
 		mRest = "Alt pohjassa: syö ja juo", mLeave = "Ctrl pohjassa: muodosta pois", mBehind = "Ctrl pohjassa: muodosta pois / lyö takaa",
@@ -465,6 +465,9 @@ ns.DruidHud = function() return currentLabel end -- read by the tests
 -- so, big. In another form the same key makes the bear first (two presses). Bash's minute is counted from the player's own
 -- cast (cooldowns are secret in a fight). Text only. /okd interrupt off.
 local bashAt = -999
+-- when Nature's Grasp was last cast (the HUD's hint and, with a secret
+-- cooldown, whether it is ready)
+local graspAt = -999
 local function interruptText(now, form, key, sos, target)
 	if target ~= "hostile" then return nil end
 	if db.interrupt == false or not (ns.TargetCast and ns.TargetCast.Active(now)) then return nil end
@@ -1354,6 +1357,14 @@ local function combatHud()
 		end
 	elseif stun then
 		text = stun
+	elseif now - graspAt < 8 then
+		-- Nature's Grasp has just gone up (0.50.0): the roots hold the
+		-- attacker where it stands, next to you, where it goes on hitting.
+		-- They help only if you step away, so say so (owner, 15.12.: "G
+		-- does not root": it had not been cast, and when it is, nothing on
+		-- the screen said what to do with it). Below the warnings to run
+		-- and STUN! (review of 0.50.0).
+		text = "|cff80ff80" .. tr("cGrasp") .. "|r"
 	elseif formNow() == "none" and Logic.Mode(db, known) ~= "caster" and now - live.at > 8 then
 		-- out of the form well into a fight: you have been healing
 		text = tr("cForm", key)
@@ -1567,7 +1578,6 @@ end
 
 -- Nature's Grasp ready? From the client's cooldown when it is plain, else
 -- from our own record of the last cast (a minute).
-local graspAt = 0
 local function graspReady()
 	if not known.grasp then return false end
 	if C_Spell and C_Spell.GetSpellCooldown and N.grasp then
@@ -1626,8 +1636,8 @@ local function pickSos()
 		if macros.run and dashReady() then
 			run = macros.run
 		elseif macros.runGrasp and graspReady() and not macros.sosGrasp then
-			-- Nature's Grasp on one key a fight: on G whenever G has it (in
-			-- bear form too since 0.49.3: Forever casts it in a form), else on
+			-- Nature's Grasp on one key a fight: on G whenever G has it (from
+			-- 0.50.0 always in the bear, as G's last line), else on
 			-- the run key. On both, G could cast it first, and the run key's
 			-- step would fail on the cooldown and never move on to the roots.
 			run = macros.runGrasp

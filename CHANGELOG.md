@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.50.0
+
+- Druid, G as a feral: Nature's Grasp now really goes off (the owner,
+  15.12.: "G as a feral still does not root"). Until now G cast it out of
+  form, between Rejuvenation and the bear, and only when the whole caster
+  pull, both heals, Nature's Grasp and the bear fitted the most mana you
+  can have. For a level 22 cat that is about 825 mana against 600 to 700,
+  so G never had it. WoW: Forever casts Nature's Grasp in a form and it
+  always roots (35 % in Classic), so G now casts it in the bear, as its
+  last line, once a fight: Rejuvenation, the bear, Nature's
+  Grasp with mana to spare; the bear, Nature's Grasp without; at once for
+  a bear. The bear now comes a global cooldown sooner. A last line that
+  fails stops nothing, so only mana proven short of the bear and Nature's
+  Grasp leaves it out. It can cost the mana for the cat on Alt+G afterwards.
+- Druid, G: the bear is a line of its own behind the heal and the potion.
+  After G, G, Alt+G (the cat) another G dropped the cat and did nothing
+  more; now it is the bear again. The healing potion on G is once a fight.
+- Druid HUD: for 8 s after Nature's Grasp goes up, "NATURE'S GRASP UP: the
+  next one to hit you is rooted - then step back out of its reach". Roots
+  hold the attacker next to you, where it goes on hitting. The warnings
+  to run and STUN! come before it.
+- Druid, F against another player as a cat of level 20 to 23 (before Rake
+  and Ferocious Bite): a chain of its own, Cat Form, three Claws, Rip, four
+  Claws, Rip, with Faerie Fire first against a rogue or a druid. Until now
+  such a cat fought a player with the mob macro, Wrath from caster form
+  first.
+
 ## 0.49.3
 
 - Druid, G in bear form: Nature's Grasp now goes off from G (the owner:

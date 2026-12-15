@@ -114,7 +114,7 @@ point to several tests; names are matched on their beginning.
 | REQ-26 | Rooted, the druid breaks free with Shift+G in any form (cat and bear swap: Forever has no powershift); from caster form the HUD offers Ctrl+G back | druid: rooted |
 | REQ-27 | From the log of 20.11.: Faerie Fire once per round at most (not every sequence), Ctrl+F follows the pull guard, half health after a corpse run makes F heal or rest | druid: log of 20.11. |
 | REQ-28 | No heal at full health before a pull: a heal needs at least 15 % health missing; buffs come first | logic: no heal at full health |
-| REQ-29 | The druid's G: Rejuvenation with the potion first, then Nature's Grasp (only when ready at the fight's start), then the bear; never a loop back onto a cooldown | druid: G is |
+| REQ-29 | The druid's G: Rejuvenation with the potion first, then the bear (a line of its own from 0.50.0), then Nature's Grasp in the bear (only when ready at the fight's start; from 0.50.0, REQ-99); never a loop back onto a cooldown | druid: G is |
 | REQ-30 | Prowl pressed outside cat form shifts to cat first: Prowl on the bars becomes the OKD Prowl macro, once per slot, out of combat | druid: Prowl on the bar |
 | REQ-31 | Out of combat, in water F holds Aquatic Form, and on land again the fighting form | druid: in water |
 | REQ-32 | Hunter: in melee the HUD points to Ctrl+F (Wing Clip, Mongoose Bite, Raptor Strike); the spoken error is off (restorable) | hunter: in melee |
@@ -187,6 +187,9 @@ point to several tests; names are matched on their beginning.
 | REQ-96 | The druid's CASTING! hint (Alt+F: Bash on the target's cast) shows in bear form against any target, in any other form only against a player: a cat is not told to leave the form for a mob's cast | interrupt: the target casts, the druid is told Alt+F |
 | REQ-97 | The mage's glow hint for Ice Lance counts Shift+F's sequence (reset=6/combat Frostbolt, Ice Lance): after a Frostbolt from a press less than 6 s ago it says one press, otherwise x2; the security scan sees a C_ table in brackets indexed with a computed key | mage: Ice Lance glows right after Shift+F's Frostbolt |
 | REQ-98 | The druid's G casts Nature's Grasp in bear form (Forever: "castable while shapeshifted"), as its last line after the potion, when Nature's Grasp is ready as the fight starts; never out of form when the mana is short; the run key then has the roots without Nature's Grasp. Owner, 13.12.2026: "Nature's Grasp does not go off from G" | druid: G is; druid: Alt+G runs |
+| REQ-99 | The druid's G casts Nature's Grasp only in the bear, as its last line, once a fight (a sequence that rests): after Rejuvenation and the bear (a line of its own behind the potion, so G after Alt+G's cat is the bear again), after the straight shift into the bear when the mana is short, and for a bear. It is not held to the budget of the whole pull (with a level 22-24 cat's real costs and mana G never had it); only mana proven short of the bear and Grasp leaves it out. Owner, 15.12.2026: "G as a feral still does not root" | druid: G is; druid: G fits the mana |
+| REQ-100 | For 8 s after Nature's Grasp is cast in a fight the druid's HUD says the next one to hit is rooted and to step back (not with 3+ enemies, where the run warning stays) | druid: G is |
+| REQ-101 | A cat before Rake and Ferocious Bite (levels 20-23) has its own chain against another player: Cat Form, three Claws, Rip, four Claws, Rip, starting over each fight, Faerie Fire first against a rogue or druid, and no caster pull | druid: the usual sequence and the one with more combo points take turns |
 
 ## 6. Threat model (STRIDE)
 
