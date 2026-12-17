@@ -484,7 +484,7 @@ function Logic.BuildMacros(known, N, forms, mode, cfg, items)
 	-- the lines that do not fit. Priorities (higher goes first when the text
 	-- is over 255 characters) keep what matters.
 	local L = { { TARGET, 1 } }
-	local bitePrefix, biteLine, bossLine
+	local bitePrefix, biteLine, bossLine, dryLine
 	local F = (mode == "cat" and C) or (mode == "bear" and B) or nil
 	local formName = F and (mode == "cat" and N.cat or bearName)
 	if F then
@@ -634,6 +634,19 @@ function Logic.BuildMacros(known, N, forms, mode, cfg, items)
 				-- doing nothing (review of 0.48.0)
 				bossLine = seq(inForm, "target", t) .. ("\n/cast %s%s"):format(inForm, N.claw)
 			end
+			-- Against a mob that cannot bleed (0.52.0): Rip did nothing in
+			-- 33 casts on skeletons and elementals in the logs of 0.50.0, and
+			-- Rake only its first hit. Faerie Fire, four Claws, the Bite: in
+			-- the simulator (feral_pvp.py --immune) such a mob dies 11-25 %
+			-- sooner, the more the less health it has. Core learns which mobs they are from the damage
+			-- meter, and picks this before the pull.
+			if known.rip and known.rake and known.fb then
+				local t = {}
+				if known.ff then t[#t + 1] = N.ff end
+				for _ = 1, 4 do t[#t + 1] = N.claw end
+				t[#t + 1] = N.fb
+				dryLine = seq(inForm, "target", t)
+			end
 			if cfg.shiftpower and known.shiftpower then L[#L + 1] = { "/cast " .. nos .. M(N.shiftpower), 8 } end
 		end
 	else
@@ -687,7 +700,7 @@ function Logic.BuildMacros(known, N, forms, mode, cfg, items)
 	end
 	local fightBite = swapSeq(biteLine)
 
-	local out = { fight = fight, fightBite = fightBite, fightBoss = swapSeq(bossLine) }
+	local out = { fight = fight, fightBite = fightBite, fightBoss = swapSeq(bossLine), fightDry = swapSeq(dryLine) }
 
 	-- A bear against a mob well under its level: the same macro without
 	-- Rejuvenation before the form. In the log of 8.12. (level 10-11, mobs
@@ -724,6 +737,18 @@ function Logic.BuildMacros(known, N, forms, mode, cfg, items)
 		for _ = 1, 4 do t[#t + 1] = N.claw end
 		t[#t + 1] = known.fb and N.fb or N.rip
 		pvpBase = seq(("[form:%d] "):format(F), "target", t)
+	elseif pvpBase and F then
+		-- With Rake, Rip and the Bite (0.51.0): Rake again after Rip and
+		-- three Claws, in place of four Claws. Rake lasts 9 s and the second
+		-- one comes about as the first runs out. The simulator
+		-- (tools/sim/feral_pvp.py, numbers from the owner's log of
+		-- 17.12.2026) killed a player 1-8 % sooner with it at the healths
+		-- tried, in reach all the time or not. The Bite in Rip's place did
+		-- better still on a target with little health (by about a tenth at
+		-- 800), but on guessed Rip and Bite numbers; Rip stays by choice:
+		-- it goes on while he runs and keeps him from stealthing.
+		pvpBase = seq(("[form:%d] "):format(F), "target",
+			{ N.rake, N.claw, N.claw, N.claw, N.rip, N.rake, N.claw, N.claw, N.claw, N.fb })
 	end
 	if mode == "cat" and F and pvpBase then
 		-- reset=target/combat: against a player the same target can start a
@@ -740,29 +765,52 @@ function Logic.BuildMacros(known, N, forms, mode, cfg, items)
 		if at then
 			pvpLine = pvpLine:sub(1, at - 1) .. ("[form:%d,nostealth]"):format(F) .. pvpLine:sub(at + #formCond)
 		end
-		local v = {
-			{ TARGET, 1 },
-			{ "/cast [noform,harm,nodead] " .. formName, 2 },
-		}
-		if known.pounce then v[#v + 1] = { ("/cast [form:%d,stealth] %s"):format(F, M(N.pounce)), 1 } end
-		v[#v + 1] = { pvpLine, 1 }
-		local last = #v
-		local text = fit(v)
-		local function whole(t)
-			return (not known.pounce or t:find(N.pounce, 1, true)) and (not known.fb or t:find(N.fb, 1, true)) and t:find(N.rip, 1, true) and t:find("/castsequence", 1, true)
+		-- A cat that went bear in the duel (0.51.0; Alt+F for Bash): F hits
+		-- there too, with Maul. Without it the key was dead as a bear. In
+		-- one line with Pounce, which saves the room; left out where the
+		-- names are too long.
+		local stealthPounce = known.pounce and ("[form:%d,stealth] %s"):format(F, M(N.pounce))
+		local bearMaul = B and known.maul and ("[form:%d] !%s"):format(B, N.maul)
+		local function whole(t, noRip)
+			return (not known.pounce or t:find(N.pounce, 1, true)) and (not known.fb or t:find(N.fb, 1, true)) and (noRip or t:find(N.rip, 1, true)) and t:find("/castsequence", 1, true)
 				and (not known.pounce or t:find(",nostealth]", 1, true))
 				and #t <= Logic.MACRO_LIMIT
 		end
-		if whole(text) then out.pvp = text end
+		-- a fresh list each time: fit() takes lines out of the one it gets
+		local function chain(line, noRip)
+			local function with(maul)
+				local v = { { TARGET, 1 }, { "/cast [noform,harm,nodead] " .. formName, 2 } }
+				local c = {}
+				if maul then c[1] = bearMaul end
+				if stealthPounce then c[#c + 1] = stealthPounce end
+				if #c > 0 then v[#v + 1] = { "/cast " .. table.concat(c, "; "), 1 } end
+				v[#v + 1] = { line, 1 }
+				local t = fit(v)
+				-- Maul must not push the way into the cat out
+				if whole(t, noRip) and (not maul or t:find("[noform,harm,nodead]", 1, true)) then return t end
+			end
+			return (bearMaul and with(true)) or with(false)
+		end
+		out.pvp = chain(pvpLine)
+		-- Against cloth (mage, priest, warlock; 0.52.0): Rake, three Claws,
+		-- the Bite, over and over. Ferocious Bite is held back by armour and
+		-- Rip is not, so on cloth the Bite wins (in the simulator 7-14 %
+		-- sooner at 800-1100 health, 2-4 % at 1500). On mail and plate the
+		-- two are closer and Rip leads at high health: it stays by choice. A rogue or a druid keeps the chain
+		-- with Faerie Fire and Rip, which hold them out of stealth.
+		if out.pvp and known.rake and known.fb then
+			local cloth = seq(known.pounce and ("[form:%d,nostealth] "):format(F) or ("[form:%d] "):format(F), "target/combat",
+				{ N.rake, N.claw, N.claw, N.claw, N.fb })
+			out.pvpCloth = chain(cloth, true)
+		end
 		-- Against a class that stealths (rogue, druid; owner, 6.12.2026):
 		-- Faerie Fire first in the sequence, as the rogue's opener does
 		-- with its bleeds: it shows the target if it vanishes and it does
 		-- not break our own stealth, because Pounce comes before it.
 		if out.pvp and known.ff then
 			local withFF = pvpLine:gsub("reset=target/combat ", function(m) return m .. M(N.ff) .. ", " end, 1)
-			v[last] = { withFF, 1 }
-			local t2 = fit(v)
-			if whole(t2) and t2:find(N.ff, 1, true) then out.pvpStealth = t2 end
+			local t2 = chain(withFF)
+			if t2 and t2:find(N.ff, 1, true) then out.pvpStealth = t2 end
 		end
 	end
 
@@ -1055,14 +1103,15 @@ function Logic.BuildMacros(known, N, forms, mode, cfg, items)
 	-- Shift + emergency key: break free. Entering a form removes roots and
 	-- slows. WoW: Forever has no powershifting (shifting into the form you
 	-- are in), so the key swaps: cat to bear, bear to cat, caster form into
-	-- the fighting form. Ctrl + emergency key brings you back to caster form.
+	-- the fighting form. Ctrl + emergency key brings you back to caster
+	-- form (with Feral Charge on it, the heal key does).
 	if F then
 		-- in the fighting form the other one, anywhere else (caster, water,
 		-- travel) the fighting form: "/cast [form:3] Bear Form; Cat Form"
 		if C and B and known.cat then
 			-- In a fight it is one way, into the bear: pressed 69 times in one
 			-- fight on 24.11. the swap went bear, cat, bear. Out of a fight it
-			-- swaps as before. Back to the cat in a fight: Ctrl + emergency key.
+			-- swaps as before. Back to the cat in a fight: Alt + emergency key.
 			local inFight = (formName == N.cat) and C or B
 			local other = (formName == N.cat) and bearName or N.cat
 			-- As a bear in a fight the key hits: Swipe (Maul before Swipe is
@@ -1082,10 +1131,37 @@ function Logic.BuildMacros(known, N, forms, mode, cfg, items)
 
 	-- Ctrl + emergency key: hide before going away. Shadowmeld (night elf)
 	-- holds while you stand still; Prowl as a cat otherwise.
-	if known.shadowmeld then
-		out.hide = "/cancelform [form]\n/cast [nocombat] " .. N.shadowmeld
-	elseif known.prowl and C then
-		out.hide = ("/cast [noform:%d] %s\n/cast [form:%d,nostealth] %s"):format(C, N.cat, C, N.prowl)
+	-- In a fight, with Feral Charge learned (a talent, from level 20), the
+	-- key charges in the form you are in (0.51.0), as Ctrl + emergency key
+	-- is the interrupt of the other classes. The bear's (5 rage, 8-25 yd,
+	-- 15 s) stops a cast and roots for 4 s; the cat's (free, 8-25 yd, 30 s)
+	-- leaps behind the target. From any other form, and for a cat without
+	-- its own, the bear comes first. Bash stays on Alt+F: in one macro the
+	-- one out of its range would stop the other. Without the talent the
+	-- key leaves the form in a fight, as before.
+	local charge = B and (known.bear or known.direbear) and known.chargeBear
+	local leap = charge and C and known.charge and N.charge ~= N.chargeBear
+	local function hideKey(fights)
+		if known.shadowmeld then
+			return (fights and "/cancelform [form,nocombat]" or "/cancelform [form]") .. "\n/cast [nocombat] " .. N.shadowmeld
+		elseif known.prowl and C then
+			local calm = fights and "nocombat," or ""
+			return ("/cast [%snoform:%d] %s\n/cast [%sform:%d,nostealth] %s"):format(calm, C, N.cat, calm, C, N.prowl)
+		end
+	end
+	out.hide = hideKey(false)
+	if charge then
+		local function line(both)
+			return ("/cast [combat,form:%d,harm,nodead] %s; "):format(B, M(N.chargeBear))
+			.. (both and ("[combat,form:%d,harm,nodead] %s; [combat,noform:%d/%d] %s"):format(C, M(N.charge), B, C, bearName)
+				or ("[combat,noform:%d] %s"):format(B, bearName))
+		end
+		local calm = hideKey(true)
+		calm = calm and (calm .. "\n") or ""
+		local t = calm .. line(leap)
+		-- very long names: the bear's alone
+		if leap and #t > Logic.MACRO_LIMIT then leap, t = false, calm .. line(false) end
+		if #t <= Logic.MACRO_LIMIT then out.hide, out.hideCharge, out.hideLeap = t, true, leap and true or false end
 	end
 
 	-- Alt + emergency key: run. The emergency key stands and heals (the

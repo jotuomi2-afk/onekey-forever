@@ -19,7 +19,7 @@ local function macroText(t) return (ns.Ranks and ns.Ranks.MacroText) and ns.Rank
 local _, CLASS = UnitClass("player")
 if CLASS ~= "DRUID" then return end
 
-local VERSION = "0.50.0"
+local VERSION = "0.52.0"
 local BUTTON = "OneKeyDruidButton"
 -- The buttons of the modifier keys.
 local NAMES = { heal = "OneKeyDruidHeal", cc = "OneKeyDruidStop", behind = "OneKeyDruidBehind",
@@ -38,7 +38,9 @@ local SPELLS = {
 	rip = { 1079, "Rip" }, fb = { 22568, "Ferocious Bite" }, pounce = { 9005, "Pounce" },
 	shred = { 5221, "Shred" }, ravage = { 6785, "Ravage" }, swipe = { 779, "Swipe" },
 	ff = { 16857, "Faerie Fire (Feral)", 770, "Faerie Fire" },
-	charge = { 49376, "Feral Charge - Cat", false, "Feral Charge (Cat)", 16979, "Feral Charge" },
+	-- the cat's is 414924 on Forever (Wowhead); 49376 is Wrath's. Until 0.51.0
+	-- only the old one was here, and the cat's leap was never found.
+	charge = { 414924, "Feral Charge (Cat)", 49376, "Feral Charge - Cat" },
 	chargeBear = { 16979, "Feral Charge", false, "Feral Charge - Bear", false, "Feral Charge (Bear)" },
 	shiftpower = { false, "Shifting Power" },
 	roots = { 339, "Entangling Roots" },
@@ -119,6 +121,18 @@ local function readSpells()
 				break
 			end
 		end
+	end
+	-- Feral Charge is one talent (1238122) that gives the bear's and the
+	-- cat's spell: one of them found means both, whatever the spellbook says
+	-- to a name that ends in a bracket
+	local taught = known.chargeBear or known.charge
+	if not taught and IsPlayerSpell then
+		local ok, v = pcall(IsPlayerSpell, 1238122)
+		taught = ok and not secret(v) and v or false
+	end
+	if taught then
+		known.chargeBear = true
+		if spellName(414924) then known.charge, N.charge = true, spellName(414924) end
 	end
 	-- a passive spell (Omen of Clarity is a talent in WoW: Forever) is no
 	-- buff to cast: without this the key would ask for it forever
@@ -410,7 +424,7 @@ local TEXT = {
 		heal = "%s: heal first (%s)", cure = "%s: cure (%s)", buff = "%s: buff (%s)",
 		cFight = "%s: hit", cFinish = "%s: finish it", cForm = "%s: back to your form",
 		cCast = "CASTING! Alt+%s: %s", cCastCat = "CASTING! Alt+%s twice: bear, then %s",
-		cStun = "STUN! Alt+%s: %s (ready)", cStunCat = "STUN! Alt+%s twice: bear, then %s", cRoot = "ROOTED: Shift+%s breaks free", cGrasp = "NATURE'S GRASP UP: the next one to hit you is rooted - then step back out of its reach", cBack = "Back to caster form: Ctrl+%s",
+		cStun = "STUN! Alt+%s: %s (ready)", cStunCat = "STUN! Alt+%s twice: bear, then %s", cRoot = "ROOTED: Shift+%s breaks free", cCharge = "CASTING! Ctrl+%s: %s", cFar = "OUT OF REACH: Ctrl+%s: %s", cOpen = "BEHIND HIM? Ctrl+%s = %s", cStunned = "IF HE IS STUNNED: get behind him, or Shift+%s heals", cRage = "NO RAGE: %s, then Alt+%s: %s", cAgain = "NO FORM: press %s AGAIN for the bear", cGrasp = "NATURE'S GRASP UP: the next one to hit you is rooted - then step back out of its reach", cBack = "Back to caster form: Ctrl+%s",
 		cHits = "Many hits taken: Shift+%s to heal", cTwo = "2 enemies: Alt+%s stops one, %s if it gets bad", cTwoRun = "2 enemies: Alt+%s stops one, Alt+%s if it gets bad",
 		cMany = "%d enemies: press %s or run", cManyRun = "%d ENEMIES: Alt+%s runs (%s to stand)", cElite = "ELITE: Alt+%s runs (%s to stand)", cManyRoot = "%d ENEMIES: Alt+%s roots one, walk off (%s to stand)", cEliteRoot = "ELITE: Alt+%s roots it, walk off (%s to stand)", mHeal = "Shift held: healing", mStop = "Alt held: stop the mob",
 		mRest = "Alt held: eat and drink", mLeave = "Ctrl held: leave the form", mBehind = "Ctrl held: leave form / attack from behind",
@@ -425,7 +439,7 @@ local TEXT = {
 		heal = "%s: paranna ensin (%s)", cure = "%s: poista (%s)", buff = "%s: buffaa (%s)",
 		cFight = "%s: lyö", cFinish = "%s: viimeistele", cForm = "%s: takaisin muotoon",
 		cCast = "LOITSII! Alt+%s: %s", cCastCat = "LOITSII! Alt+%s kahdesti: karhu, sitten %s",
-		cStun = "TAINNUTA! Alt+%s: %s (valmis)", cStunCat = "TAINNUTA! Alt+%s kahdesti: karhu, sitten %s", cRoot = "JUURISSA: Shift+%s vapauttaa", cGrasp = "NATURE'S GRASP PÄÄLLÄ: seuraava lyöjä jää juuriin - astu sitten pois sen ulottuvilta", cBack = "Takaisin caster-muotoon: Ctrl+%s",
+		cStun = "TAINNUTA! Alt+%s: %s (valmis)", cStunCat = "TAINNUTA! Alt+%s kahdesti: karhu, sitten %s", cRoot = "JUURISSA: Shift+%s vapauttaa", cCharge = "LOITSII! Ctrl+%s: %s", cFar = "EI YLETY: Ctrl+%s: %s", cOpen = "TAKANA? Ctrl+%s = %s", cStunned = "JOS HÄN ON TAINNUKSISSA: mene taakse, tai Shift+%s parantaa", cRage = "EI RAIVOA: %s, sitten Alt+%s: %s", cAgain = "EI MUOTOA: paina %s UUDESTAAN, niin olet karhu", cGrasp = "NATURE'S GRASP PÄÄLLÄ: seuraava lyöjä jää juuriin - astu sitten pois sen ulottuvilta", cBack = "Takaisin caster-muotoon: Ctrl+%s",
 		cHits = "Paljon osumia: Shift+%s parantaa", cTwo = "2 vihollista: Alt+%s pysäyttää yhden, %s jos pahenee", cTwoRun = "2 vihollista: Alt+%s pysäyttää yhden, Alt+%s jos pahenee",
 		cMany = "%d vihollista: paina %s tai pakene", cManyRun = "%d VIHOLLISTA: Alt+%s pakenee (%s kestää)", cElite = "ELIITTI: Alt+%s pakenee (%s kestää)", cManyRoot = "%d VIHOLLISTA: Alt+%s juurruttaa yhden, kävele pois (%s kestää)", cEliteRoot = "ELIITTI: Alt+%s juurruttaa, kävele pois (%s kestää)", mHeal = "Shift pohjassa: parannat", mStop = "Alt pohjassa: pysäytä kohde",
 		mRest = "Alt pohjassa: syö ja juo", mLeave = "Ctrl pohjassa: muodosta pois", mBehind = "Ctrl pohjassa: muodosta pois / lyö takaa",
@@ -461,29 +475,123 @@ local live = { hits = 0, at = 0, times = {}, start = 0, lastKill = nil }
 
 ns.DruidHud = function() return currentLabel end -- read by the tests
 
+-- When the player last cast each of these (cooldowns are secret in a fight),
+-- and pressed the emergency key out of the cat. One table: Lua allows a
+-- file 200 locals, and this one is near it.
+local own = setmetatable({}, { __index = function() return -999 end })
+
 -- The target is casting and Bash (Alt, the bear's stun) would stop it: say
 -- so, big. In another form the same key makes the bear first (two presses). Bash's minute is counted from the player's own
 -- cast (cooldowns are secret in a fight). Text only. /okd interrupt off.
-local bashAt = -999
 -- when Nature's Grasp was last cast (the HUD's hint and, with a secret
 -- cooldown, whether it is ready)
-local graspAt = -999
-local function interruptText(now, form, key, sos, target)
+-- Feral Charge, the bear's and the cat's (each has its own cooldown), and
+-- the emergency key's press that took the form off in a fight
+
+-- The target's class when it is another player, "?" when the class is
+-- secret, else nil. A secret answer to "is it a player" counts as no.
+local function playerClass()
+	local ok, class = pcall(function()
+		local p = UnitIsPlayer and UnitIsPlayer("target")
+		if secret(p) or not p then return nil end
+		local _, file = UnitClass("target")
+		if secret(file) or type(file) ~= "string" then return "?" end
+		return file
+	end)
+	return ok and class or nil
+end
+
+-- true or false when the client says whether the target is in the spell's
+-- range, nil when it does not. Asked by name, and by id when the name gets
+-- no answer: "Feral Charge (Bear)" ends in a bracket, which the client may
+-- read as a rank (the macros write "()" after it for the same reason).
+local reaches
+function reaches(name, id)
+	if not (name and C_Spell and C_Spell.IsSpellInRange) then return nil end
+	local ok, r = pcall(C_Spell.IsSpellInRange, name, "target")
+	if not ok or secret(r) or r == nil then return id and reaches(id) or nil end
+	return r == true or r == 1
+end
+
+-- false only when the client says plainly that the spell cannot be used
+-- now (the bear's Feral Charge costs 5 rage and a new bear may have none)
+-- (by id first where there is one: see reaches about the bracket)
+local usable
+function usable(spell, other)
+	local f = C_Spell and C_Spell.IsSpellUsable
+	if not (spell and f) then return true end
+	local ok, u = pcall(f, spell)
+	if ok and not secret(u) and type(u) == "boolean" then return u end
+	return not other or usable(other)
+end
+
+-- Feral Charge on Ctrl + emergency key, in the form you are in, against
+-- another player it reaches (0.51.0): its name, or nil. Not while rooted.
+-- A cat is never sent into the bear for it: without the rage (the talent
+-- Furor gives 10) she would stand there and reach nothing.
+local function chargeNow(now, form, isRooted)
+	if isRooted or not macros.hideCharge or not db.sos or not playerClass() then return nil end
+	local name, id
+	if form == "bear" and now - own.charge >= 15 then name, id = N.chargeBear, SPELLS.chargeBear[1]
+	elseif form == "cat" and macros.hideLeap and now - own.leap >= 30 then name, id = N.charge, SPELLS.charge[1] end
+	if name and reaches(name, id) == true and usable(id, name) then return name end
+	return nil
+end
+
+-- Within Bash's reach, unless the client says it is not. A cat asks with
+-- Claw, the same reach: whether the client answers for a spell of another
+-- form is not known.
+local function inMelee(form)
+	return reaches(form == "cat" and N.claw or N.bash) ~= false
+end
+
+-- The moment after a stun or a leap against another player (0.52.0): get
+-- behind him, and the key for it.
+local function openText(now, form, key, target)
+	if target ~= "hostile" or db.behind == false or not playerClass() then return nil end
+	if form == "cat" and macros.behindIsShred and now - own.behind < 3 then
+		return "|cffffd060" .. tr("cOpen", key, N.shred) .. "|r"
+	end
+	if form ~= "none" and now - own.hit < 4 then return "|cffffd060" .. tr("cStunned", key) .. "|r" end
+	return nil
+end
+
+-- Bash costs 10 rage and a new bear may have none (0.52.0): Enrage gives
+-- it at once (in the owner's logs Demoralizing Roar follows it within half a
+-- second). Enrage is on no key of the addon, so the text names the spell.
+local function rageText(now, key)
+	if not known.enrage or now - own.enrage < 60 then return nil end
+	return "|cffff8040" .. tr("cRage", N.enrage, key, N.bash) .. "|r"
+end
+
+local function interruptText(now, form, key, sos, target, isRooted)
 	if target ~= "hostile" then return nil end
 	if db.interrupt == false or not (ns.TargetCast and ns.TargetCast.Active(now)) then return nil end
+	if form == "bear" then
+		local charge = chargeNow(now, form, isRooted)
+		if charge then return "|cffff8040" .. tr("cCharge", sos, charge) .. "|r" end
+	end
 	if not known.bash or not known.bear or not (macros.cc or ""):find(N.bash, 1, true) then return nil end
-	if now - bashAt < 60 then return nil end
-	if form == "bear" then return "|cffff8040" .. tr("cCast", key, N.bash) .. "|r" end
+	if now - own.bash < 60 or not inMelee(form) then return nil end
+	if form == "bear" then
+		if usable(N.bash) then return "|cffff8040" .. tr("cCast", key, N.bash) .. "|r" end
+		return rageText(now, key)
+	end
 	-- Outside bear form (mostly a cat) nothing against a mob (0.49.2): the log of 0.49.1 showed it
 	-- in 44 cat fights and Alt+F pressed in none; leaving cat form for a
 	-- mob's cast costs more damage than the cast (PvE: damage first, owner
 	-- 12.12.). Against a player it stays.
-	local ok, player = pcall(function()
-		local isP = UnitIsPlayer and UnitIsPlayer("target")
-		return not secret(isP) and isP == true
-	end)
-	if not (ok and player) then return nil end
+	if not playerClass() then return nil end
 	return "|cffff8040" .. tr("cCastCat", key, N.bash) .. "|r"
+end
+
+-- Another player out of reach and Feral Charge reaches (0.51.0): say so.
+-- In the owner's duel of 13.12. the target stepped away after four seconds
+-- and the cat had nothing on its keys to follow with.
+local function farText(now, form, sos, target, isRooted)
+	if target ~= "hostile" or db.interrupt == false then return nil end
+	local charge = chargeNow(now, form, isRooted)
+	return charge and "|cffff8040" .. tr("cFar", sos, charge) .. "|r" or nil
 end
 
 -- Against a melee player (0.49.0; owner, 12.12.: Bash is not used by the
@@ -491,20 +599,24 @@ end
 -- stun; the player presses it. Against a caster it waits for his cast
 -- (the CASTING! text above). The target's class and whether it is a
 -- player are plain values; a secret answer names nothing.
-local MELEE_CLASS = { WARRIOR = true, ROGUE = true, PALADIN = true, HUNTER = true }
+-- From 0.52.0 also against a druid and a shaman (the owner, 17.12.: no
+-- recommendation of Bash came in a duel): they fight up close too, and heal.
+-- A mage, a priest or a warlock: Bash waits for the cast, for the first 8 s.
+-- In the owner's two duels with a priest on 17.12. (44 s and 19 s, 0.51.0)
+-- that meant CASTING! once each and Bash never used; after 8 s a stun now is
+-- worth more than one saved.
+local MELEE_CLASS = { WARRIOR = true, ROGUE = true, PALADIN = true, HUNTER = true, DRUID = true, SHAMAN = true }
 local function stunText(now, form, key, target)
 	if target ~= "hostile" or db.interrupt == false then return nil end
 	if not known.bash or not known.bear or not (macros.cc or ""):find(N.bash, 1, true) then return nil end
-	if now - bashAt < 60 then return nil end
-	local ok, melee = pcall(function()
-		local p = UnitIsPlayer and UnitIsPlayer("target")
-		if secret(p) or p ~= true then return false end
-		local _, file = UnitClass("target")
-		if secret(file) or type(file) ~= "string" then return false end
-		return MELEE_CLASS[file] == true
-	end)
-	if not (ok and melee) then return nil end
-	if form == "bear" then return "|cffff8040" .. tr("cStun", key, N.bash) .. "|r" end
+	if now - own.bash < 60 or not inMelee(form) then return nil end
+	local class = playerClass()
+	if not class or class == "?" then return nil end
+	if not MELEE_CLASS[class] and now - live.at < 8 then return nil end
+	if form == "bear" then
+		if usable(N.bash) then return "|cffff8040" .. tr("cStun", key, N.bash) .. "|r" end
+		return rageText(now, key)
+	end
 	return "|cffff8040" .. tr("cStunCat", key, N.bash) .. "|r"
 end
 
@@ -567,6 +679,17 @@ local function fightText()
 		end)
 		if okE and easy then return macros.fightEasy, "e" end
 	end
+	-- A mob that cannot bleed (0.52.0), learned from the player's own fights
+	-- (learnBleed): no Rake and no Rip. "d" on the log.
+	if macros.fightDry and db.dry then
+		local okD, dry = pcall(function()
+			if targetKind() ~= "hostile" then return false end
+			local pl, name = UnitIsPlayer and UnitIsPlayer("target"), UnitName("target")
+			if secret(pl) or pl or secret(name) or not name then return false end
+			return (db.dry[name] or 0) >= 3
+		end)
+		if okD and dry then return macros.fightDry, "d" end
+	end
 	-- An elite, a rare or a boss (0.48.0): the cat's bleed loop, which
 	-- the level 60 simulator found best for long fights. "x" on the log.
 	-- /okd finisher bite holds the Bite plan there too (review of 0.48.0).
@@ -598,6 +721,9 @@ local function fightText()
 			return file == "ROGUE" or file == "DRUID"
 		end)
 		if okC and stealthy and macros.pvpStealth then return macros.pvpStealth, "s" end
+		-- cloth: the Bite in Rip's place ("c" on the log; Logic.lua)
+		local file = playerClass()
+		if macros.pvpCloth and (file == "MAGE" or file == "PRIEST" or file == "WARLOCK") then return macros.pvpCloth, "c" end
 		return macros.pvp or macros.fightBite or macros.fight, "p"
 	end
 	if not macros.fightBite then return macros.fight, "" end
@@ -1326,18 +1452,31 @@ local function combatHud()
 	fromCaster.lastForm = form
 	local isRooted = rooted()
 	fromCaster.wasRooted = isRooted and form == "none"
-	local casting = interruptText(now, form, key, sos, state.target)
+	local casting = interruptText(now, form, key, sos, state.target, isRooted)
 	-- STUN! stays while Bash is ready, so it comes after the warnings to
 	-- run or break free (review of 0.49.1)
-	local stun = not casting and stunText(now, form, key, state.target)
+	local stun = not casting and (stunText(now, form, key, state.target) or farText(now, form, sos, state.target, isRooted))
+	local open = not casting and openText(now, form, key, state.target)
+	if ns.TargetCast then
+		local class = state.target == "hostile" and db.interrupt ~= false and db.hud ~= false and playerClass() or nil
+		ns.TargetCast.Show(class, now, db.lang, db.sound)
+	end
+	-- G let go of the form for the heal and was not pressed again: the bear
+	-- is its next press (0.51.0; the log of 17.12.: G once, Rejuvenation,
+	-- fourteen seconds in caster form with three mobs on, dead)
+	local again = form == "none" and now - own.sos < 10 and forms.B
+		and (macros.sos or ""):find("/cast [noform] ", 1, true) and usable(known.direbear and N.direbear or N.bear)
 	if mod and macros[mod] then
 		text = modLabel(mod)
+	elseif again then
+		text = "|cffff4040" .. tr("cAgain", sos) .. "|r"
 	elseif casting then
 		text = casting
 	elseif isRooted and macros.free and form ~= "bear" then
 		-- (a bear in a fight: the key hits there and does not shift)
 		text = "|cffff8040" .. tr("cRoot", sos) .. "|r"
-	elseif form ~= "none" and now - fromCaster.at < 8 then
+	elseif form ~= "none" and now - fromCaster.at < 8 and not macros.hideCharge then
+		-- (with Feral Charge on it, Ctrl + emergency key does not leave the form)
 		text = "|cff80d0ff" .. tr("cBack", sos) .. "|r"
 	elseif adds.n >= 3 then
 		-- before the cat the run key roots one mob and you walk off: say so
@@ -1346,6 +1485,13 @@ local function combatHud()
 	elseif (macros.run or macros.runSlow) and now - live.at < 8 and targetElite() then
 		-- the first seconds only: after that the other hints are worth more
 		text = "|cffff4040" .. tr(macros.runRoots and "cEliteRoot" or "cElite", sos, sos) .. "|r"
+	elseif open then
+		text = open
+	elseif stun then -- (only against a player)
+		-- before "2 enemies": a hunter's or a warlock's pet is the second one,
+		-- and that text kept STUN! off the screen for the whole duel. With two
+		-- real ones it names the same key, the one that stops one of them.
+		text = stun
 	elseif adds.n == 2 then
 		-- a bear: the emergency key stays in the form and only drinks a
 		-- potion, so point to the way out (10.12.: told "G", pressed G
@@ -1355,9 +1501,7 @@ local function combatHud()
 		else
 			text = "|cffffa040" .. tr("cTwo", key, sos) .. "|r"
 		end
-	elseif stun then
-		text = stun
-	elseif now - graspAt < 8 then
+	elseif now - own.grasp < 8 then
 		-- Nature's Grasp has just gone up (0.50.0): the roots hold the
 		-- attacker where it stands, next to you, where it goes on hitting.
 		-- They help only if you step away, so say so (owner, 15.12.: "G
@@ -1402,6 +1546,7 @@ end
 local function update()
 	updateWarnings()
 	if locked() then combatHud() return end
+	if ns.TargetCast then ns.TargetCast.Show(nil) end
 	hideRun()
 	if bagsDirty then
 		local f, w, p, mp = food, water, potion, manaPotion
@@ -1477,12 +1622,16 @@ local function update()
 			local lvl, mine = UnitLevel("target"), UnitLevel("player")
 			local class = UnitClassification and UnitClassification("target")
 			local red = false
+			local versus = playerClass() ~= nil
 			if not (secret(lvl) or secret(mine) or secret(class)) and lvl and mine then
 				local _, sev = Logic.Danger(lvl > 0 and (lvl - mine) or nil, class)
 				red = sev == "red"
 				-- three levels over you, a skull or an elite: the key does not pull
+				-- Not against another player (0.51.0): in the owner's duel of
+				-- 13.12. F did nothing for eleven presses, the player was
+				-- three levels up. A skull (ten or more) still holds.
 				local diff = lvl > 0 and (lvl - mine) or 99
-				if not db.brave and (diff >= 3 or class == "elite" or class == "rareelite" or class == "worldboss") then
+				if not db.brave and not (versus and lvl > 0) and (diff >= 3 or class == "elite" or class == "rareelite" or class == "worldboss") then
 					action = "hold"
 					label = "|cffff3030" .. tr("hold", diff < 99 and ("+" .. diff) or "??") .. "|r"
 				end
@@ -1491,7 +1640,7 @@ local function update()
 			-- a camp: four more enemies close holds the key, two warn
 			if action ~= "hold" and not UnitAffectingCombat("player") then
 				local more = crowd()
-				if more >= 4 and not db.brave then
+				if more >= 4 and not db.brave and not versus then
 					action = "hold"
 					label = "|cffff3030" .. tr("camp", more) .. "|r"
 				elseif more >= 2 then
@@ -1587,7 +1736,7 @@ local function graspReady()
 			return cd.duration <= 1.5 or cd.startTime + cd.duration <= GetTime()
 		end
 	end
-	return GetTime() - graspAt >= 60
+	return GetTime() - own.grasp >= 60
 end
 
 -- The emergency key for this fight, set as it starts (it cannot change once
@@ -1688,6 +1837,9 @@ local function logClick(self, mouse, down)
 	clicks[#clicks + 1] = { GetTime(), ("%s %s%s%s%s  %s"):format(self:GetName(), down and "down" or "up",
 		mods ~= "" and (" +" .. mods) or "", locked() and " combat" or "", mouse ~= "LeftButton" and (" " .. tostring(mouse)) or "", text) }
 	if #clicks > 12 then table.remove(clicks, 1) end
+	-- the press that takes the form off, not the ones after it: the hint to
+	-- press again is for a few seconds, not for as long as the key is held
+	if down == keyDown() and locked() and self:GetName() == NAMES.sos and formNow() == "cat" then own.sos = GetTime() end
 	-- The session log keeps what each press was for (on the edge that acts).
 	if logEvent and down == keyDown() then
 		local what = locked() and "fight" or current.what or "?"
@@ -1991,7 +2143,7 @@ local function meterSpells()
 	local ok, source = pcall(M.GetCombatSessionSourceFromType, E.DamageMeterSessionType.Current,
 		E.DamageMeterType.DamageDone, guid)
 	if not ok or type(source) ~= "table" or type(source.combatSpells) ~= "table" then return nil, "no spells" end
-	local rows, hidden = {}, 0
+	local rows, hidden, ripped = {}, 0, false
 	for _, sp in ipairs(source.combatSpells) do
 		local id, amount = sp.spellID, sp.totalAmount
 		if secret(id) or secret(amount) then
@@ -1999,6 +2151,7 @@ local function meterSpells()
 		elseif type(amount) == "number" and amount > 0 then
 			local name = (type(id) == "number" and spellName(id)) or (id == 0 and "Melee") or nil
 			if name and not secret(name) then
+				if name == N.rip then ripped = true end
 				name = tostring(name):gsub("[|=]", "")
 				rows[#rows + 1] = { name, math.floor(amount + 0.5) }
 			end
@@ -2009,7 +2162,33 @@ local function meterSpells()
 	table.sort(rows, function(a, b) return a[2] > b[2] end)
 	local parts = {}
 	for i = 1, math.min(6, #rows) do parts[i] = rows[i][1] .. "=" .. rows[i][2] end
-	return parts
+	-- also: did Rip do any damage (nil when some rows were hidden)
+	if hidden > 0 then ripped = nil end
+	return parts, nil, ripped
+end
+
+-- Which mobs cannot bleed (0.52.0): after a clean fight (one mob, one kill)
+-- with a Rip at least five seconds before its end (it ticks every two, to the kill), no
+-- Rip damage on the meter counts against that kind of mob; three in a row
+-- and F leaves the bleeds out (fightText). One may be a dodge, so any Rip
+-- damage clears it, and after ten such fights F tries Rip once more
+-- (dryAgain). By the mob's name, never a player's.
+local DRY = 3
+local function learnBleed(name, ripped)
+	if not name or name == "?" or name == "player" or ripped == nil then return end
+	if ripped then
+		if db.dry then db.dry[name] = nil end
+		return
+	end
+	db.dry = db.dry or {}
+	local n = 0
+	for _ in pairs(db.dry) do n = n + 1 end
+	if n >= 300 and not db.dry[name] then return end
+	db.dry[name] = math.min(DRY, (db.dry[name] or 0) + 1)
+end
+local function dryAgain(name)
+	local n = name and db.dry and db.dry[name]
+	if n and n >= DRY then db.dry[name] = n + 1 < DRY + 10 and n + 1 or DRY - 1 end
 end
 
 local function createDps()
@@ -2326,7 +2505,7 @@ local function targetInfo()
 	local class = UnitClassification and UnitClassification("target")
 	-- other players' names stay out of the log (it may be shared for analysis)
 	local isPlayer = UnitIsPlayer and UnitIsPlayer("target")
-	if isPlayer and not secret(isPlayer) then name = "player" end
+	if secret(isPlayer) then name = nil elseif isPlayer then name = "player" end
 	return plain(name), plain(lvl), plain(class)
 end
 
@@ -2368,7 +2547,7 @@ local function logXp()
 	if lg.inFight then lg.fightXp = (lg.fightXp or 0) + gain end
 	if lg.inFight and source == "kill" then
 		lg.kills = (lg.kills or 0) + 1
-		lg.killName, lg.killLevel = lg.lastName, lg.lastLevel
+		lg.killName, lg.killLevel, lg.killAt = lg.lastName, lg.lastLevel, GetTime()
 	end
 	if source == "kill" then
 		logEvent("X", gain, source, lg.lastName, lg.lastLevel)
@@ -2407,16 +2586,36 @@ logger:SetScript("OnEvent", function(_, event, a1, a2, a3)
 		if ok and not secret(cp) and type(cp) == "number" and cp > 0 then lg.cp = cp end
 		return
 	end
+	-- the player's own casts the hints count from (log or no log)
+	if event == "UNIT_SPELLCAST_SUCCEEDED" and a1 == "player" and not secret(a3) and a3 then
+		local name = spellName(a3)
+		if name and not secret(name) then
+			local t = GetTime()
+			if name == N.grasp then own.grasp = t
+			elseif name == N.bash then own.bash, own.hit = t, t
+			elseif name == N.enrage then own.enrage = t
+			elseif name == N.pounce then own.pounce, own.behind = t, t
+			elseif name == N.chargeBear then own.charge = t
+			elseif name == N.charge then own.leap, own.behind = t, t end
+		end
+	elseif event == "PLAYER_TARGET_CHANGED" then
+		own.hit, own.behind = nil, nil -- another target: not the one stunned
+	end
 	-- the other finisher plan for the next fight (log or no log)
 	if event == "PLAYER_REGEN_ENABLED" and db then db.biteTurn = not db.biteTurn end
 	if not db or not db.log or not db.lines then return end
 	if event == "PLAYER_REGEN_DISABLED" then
 		lg.inFight, lg.fightAt, lg.fightXp, lg.hits, lg.most, lg.kills = true, GetTime(), 0, 0, 0, 0
-		lg.cp = nil
+		lg.cp, lg.ripAt, lg.ripMob, lg.killAt = nil, nil, nil, nil
 		local name, lvl, class = targetInfo()
 		if name then lg.lastName, lg.lastLevel = name, lvl end
 		-- "n": the spells-only macro for a weak mob was on the key
-		logEvent("C+", name, lvl, class, formNow(), current.what == "nuke" and "n" or (select(2, fightText())))
+		local letter = current.what == "nuke" and "n" or (select(2, fightText()))
+		-- against a player also the class (never the name): which chain
+		-- works against whom (0.51.0)
+		local versus = playerClass()
+		if versus then logEvent("C+", name, lvl, class, formNow(), letter, versus)
+		else logEvent("C+", name, lvl, class, formNow(), letter) end
 	elseif event == "PLAYER_REGEN_ENABLED" then
 		if lg.inFight then
 			local secs = GetTime() - (lg.fightAt or GetTime())
@@ -2425,7 +2624,9 @@ logger:SetScript("OnEvent", function(_, event, a1, a2, a3)
 			if lg.roared then lg.roarFights = (lg.roarFights or 0) + 1 end
 			lg.roared = false
 			-- A clean fight (one mob, one kill) teaches what that mob is worth.
-			lg.sampleKeys = nil
+			lg.sampleKeys, lg.ripMob = nil, nil
+			if lg.kills == 1 and (lg.most or 0) <= 1 and lg.ripAt and lg.killAt and lg.killAt - lg.ripAt >= 5 then lg.ripMob = lg.killName end
+			if lg.kills == 1 and not lg.ripAt then dryAgain(lg.killName) end
 			if lg.kills == 1 and (lg.most or 0) <= 1 then addSample(lg.killName, lg.killLevel, lg.fightXp, secs) end
 		end
 		-- hits taken earn heals for the key to cast before the next pull
@@ -2438,8 +2639,12 @@ logger:SetScript("OnEvent", function(_, event, a1, a2, a3)
 				if locked() then return end
 				local ok, done, taken, healed = pcall(meterTotals, false)
 				if ok then logEvent("M", done, taken, healed, UnitHealthMax("player")) end
-				local okS, parts = pcall(meterSpells)
-				if okS and type(parts) == "table" and #parts > 0 then logEvent("Y", unpack(parts)) end
+				local okS, parts, _, ripped = pcall(meterSpells)
+				if okS and type(parts) == "table" and #parts > 0 then
+					logEvent("Y", unpack(parts))
+					if lg.ripMob then learnBleed(lg.ripMob, ripped) end
+				end
+				lg.ripMob = nil
 				local t, h = ok and tonumber(taken), ok and tonumber(healed)
 				if t and h then
 					-- the fight's net loss goes onto the estimate, and into
@@ -2504,8 +2709,8 @@ logger:SetScript("OnEvent", function(_, event, a1, a2, a3)
 					logEvent("A", name)
 				end
 				if name == N.roar and lg.inFight then lg.roared = true end
-				if name == N.grasp then graspAt = GetTime() end
-				if name == N.bash then bashAt = GetTime() end
+				-- when the first Rip of the fight went out (learnBleed)
+				if name == N.rip and lg.inFight then lg.ripAt = lg.ripAt or GetTime() end
 				if name == N.dash then dashAt = GetTime() end
 				if name == N.ht or name == N.regrowth then lg.paying = false end
 				if (name == N.ht or name == N.regrowth or name == N.rejuv) and not locked() and hpEst.frac then

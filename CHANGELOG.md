@@ -1,5 +1,72 @@
 # Changelog
 
+## 0.52.0
+
+- Every class, PvP: while the player you target casts, the spell's own name
+  is big on the screen ("CASTING: ...") with a sound, and under it the casts
+  of his class worth an interrupt (a mage: Polymorph, Pyroblast; a priest:
+  Flash Heal, Greater Heal, Mind Control; and so on). The client keeps the
+  name secret from addons: it can be shown, not judged, so you compare the
+  two lines. `/okd interrupt off` turns it off.
+- Druid: the cat's Feral Charge was looked up by an old id and never found,
+  so 0.51.0 neither put the leap on Ctrl+G as a cat nor said "OUT OF REACH".
+- Druid HUD, PvP: STUN! (Bash on Alt+F) also against druids and shamans,
+  from 8 s into the fight against mages, priests and warlocks,
+  and no longer hidden by "2 enemies" when the second one is a pet. After
+  Bash: "IF HE IS STUNNED: get behind him, or Shift+F heals"; after the
+  leap or Pounce: "BEHIND HIM? Ctrl+F = Shred".
+- Casters: the keys listed here, with an instant interrupt, stun, fear or
+  escape, stop your own cast first (also when that spell is still on its
+  cooldown: a macro cannot know). The client refuses a spell while another is being
+  cast, and with F held down a caster is nearly always casting, so
+  Counterspell did nothing until the Frostbolt was done. Mage (Shift+G
+  Counterspell, G Frost Nova / Blink / Mana Shield), priest (Ctrl+G Silence,
+  Alt+F Psychic Scream), warlock (Death Coil), hunter (Scatter
+  Shot, Feign Death), paladin (Hammer of Justice, Divine Shield), shaman (Earth Shock).
+- Druid, F as a cat against a mage, a priest or a warlock: Rake, three
+  Claws, Ferocious Bite. Armour holds the Bite back and Rip not, so on cloth
+  the Bite wins: in the simulator 7-14 % sooner at 800-1100 health, 2-4 %
+  at 1500. Other classes as before.
+- Druid, F as a cat against a mob that cannot bleed: Faerie Fire, four
+  Claws, Ferocious Bite. In the logs of 0.50.0 Rip did nothing to skeletons
+  and elementals in 33 casts. The addon learns such mobs from your own
+  fights (three in a row with a Rip that did no damage) and tries Rip again
+  every ten fights; in the simulator they die 11-25 % sooner.
+- Druid HUD: Bash is named only with the rage for it; without it "NO RAGE:
+  Enrage, then Alt+F: Bash".
+
+## 0.51.0
+
+PvP, from the owner's duel in the log of 13.12. and play on 0.50.0.
+
+- Every class: F attacks another player three or more levels over you. The
+  guard made for mobs ("DO NOT PULL: too strong") held it too, and in that
+  duel eleven presses did nothing. Nor does a camp hold it when the target
+  is a player. A skull (ten levels or more) still does.
+- Druid with Feral Charge (a talent): Ctrl+G in a fight charges in the form
+  you are in. The bear's stops a cast, roots for 4 s and closes the gap (5
+  rage); the cat's leaps behind the target. From caster form the key makes
+  the bear. Against another player the big text names it ("CASTING! Ctrl+G"
+  as a bear, "OUT OF REACH: Ctrl+G" in both forms) when the client says it
+  reaches. Ctrl+G then no longer leaves the form in a fight: Shift+F does,
+  with a heal, and Alt+G is the cat. Without the talent nothing changes.
+- Druid HUD: CASTING! and STUN! no longer name Bash when the client says
+  the target is out of its reach.
+- Druid HUD: "NO FORM: press G AGAIN for the bear". G takes the cat off for
+  the heal and the bear is its next press; in the log of 17.12. G was
+  pressed once, and the druid died in caster form fourteen seconds later.
+- Druid, F against a player as a cat with Rake, Rip and Ferocious Bite: Rake
+  goes on again after Rip (Rake, three Claws, Rip, Rake, three Claws, the
+  Bite). In the simulator (tools/sim/feral_pvp.py) it kills 1-8 % sooner
+  than the old chain at the healths tried, also when the target keeps
+  running. Ferocious Bite in Rip's place was better still against little
+  health, on guessed numbers; Rip stays for its bleed, which goes on while
+  he runs and keeps him from stealthing.
+- Druid, F against a player: a cat that went bear in the fight (for Bash or
+  Feral Charge) has Maul on F, unless long spell names leave no room. The key did nothing there before.
+- The log notes the class of a player you fight, never the name, and the
+  analyser counts PvP fights per class.
+
 ## 0.50.0
 
 - Druid, G as a feral: Nature's Grasp now really goes off (the owner,

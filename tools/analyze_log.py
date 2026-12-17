@@ -240,8 +240,10 @@ def pvp(e):
     chain on its fight line: p = the PvP chain, s = from stealth; the druid
     from 0.46.0). The target is logged as "player". Fights, wins (a kill or
     the fight over with no death), deaths, the median seconds, and how many
-    times each stun, slow or interrupt went off in them. None without one."""
+    times each stun, slow or interrupt went off in them. From 0.51.0 the
+    line ends with the other player's class: fights per class. None without one."""
     fights = wins = deaths = 0
+    against = collections.Counter()
     secs, control, chains = [], collections.Counter(), collections.Counter()
     inside, died, start = False, False, 0.0
     for x in e:
@@ -251,6 +253,8 @@ def pvp(e):
             if inside:
                 fights += 1
                 chains[x[6] if len(x) > 6 and x[6] else "-"] += 1
+                if len(x) > 7 and x[7] not in ("", "?"):
+                    against[x[7]] += 1
         elif not inside:
             continue
         elif x[1] == "A" and x[2] in PVP_CONTROL:
@@ -266,7 +270,7 @@ def pvp(e):
         return None
     return {"fights": fights, "won_or_left": wins, "deaths": deaths, "chains": dict(chains),
             "median_s": round(statistics.median(secs), 1) if secs else None,
-            "control": dict(control.most_common(8))}
+            "control": dict(control.most_common(8)), "against": dict(against)}
 
 
 # Spells a chain casts once per target and that never repeat by design (a

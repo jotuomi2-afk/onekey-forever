@@ -84,6 +84,27 @@ only whether the target is a player and its class, both plain values.
 Outside bear form the cast hint is shown only against a player (0.49.2): the
 logs showed it unused against mobs. The owner approved the Ctrl+G
 interrupt hints and STUN! on 12.12.2026.
+From 0.51.0 a druid with Feral Charge has it on Ctrl+G in a fight, and the
+hint chooses between it and Bash by the client's plain answers to "is the
+target in this spell's range" and "can this spell be used" (a secret one is
+ignored) and by the time of the player's own last cast. The same answer gives "OUT OF REACH" against
+another player. "NO FORM: press G AGAIN" counts the player's own press of
+the emergency key. All of it is text: no macro changes in a fight. The log
+line of a fight against a player ends with his class, never his name.
+From 0.52.0 the name of a hostile player's cast is put on the screen as the
+client gives it. It is a secret value: it goes straight into the text, is
+never compared or stored in the log, and changes no macro. The line under it
+comes from his class alone. The owner asked for it on 17.12.2026.
+Also from 0.52.0 STUN! is shown against every class (casters
+from 8 s into the fight), and for a few
+seconds after the player's own Bash, Pounce or Feral Charge the druid's big
+text says to get behind the other player; it counts the player's own cast
+and cannot know whether it landed, so it asks ("IF HE IS STUNNED").
+From 0.52.0 the hint for Bash asks the same about Bash ("NO RAGE: Enrage"),
+some helper keys' macros begin with the game's own `/stopcasting`, which
+stops the player's own cast when he presses that key, and the druid's list
+of mobs that cannot bleed (names of mobs, never of players) is kept in the
+SavedVariables; it is read out of combat, to choose F's macro for the pull.
 
 One hint reads what the client lights up (0.49.0): the
 `SPELL_ACTIVATION_OVERLAY_GLOW_SHOW`/`_HIDE` events, which the game sends

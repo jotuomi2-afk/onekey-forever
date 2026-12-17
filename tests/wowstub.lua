@@ -276,6 +276,7 @@ C_Spell = {
 	-- STUB.usable[name] = false: a reactive spell that cannot be used now
 	-- STUB.secretUsable: the answer is a secret value in combat
 	IsSpellUsable = function(name)
+		if type(name) == "number" then name = STUB.names and STUB.names[name] or name end
 		if STUB.secretUsable and STUB.combat then return STUB_secret(), STUB_secret() end
 		if STUB.usable and STUB.usable[name] ~= nil then return STUB.usable[name], false end
 		return true, false

@@ -15,7 +15,7 @@
 | **G** | emergency: heal, then the bear, potion; short of mana a mana potion and straight into the bear | one emergency spell, then the potion |
 | **Alt+G** | run: cat form, then Dash (Travel Form when Dash is not ready) | |
 | **Shift+G** | in a fight: bear, then Swipe; out of a fight cat ↔ bear | get away (mage: Blink) |
-| **Ctrl+G** | hide before going away (Shadowmeld) | Stealth / Shadowmeld |
+| **Ctrl+G** | hide before going away (Shadowmeld); in a fight, with the talent, Feral Charge | Stealth / Shadowmeld |
 
 Class rotations follow the usual leveling advice: the warlock and priest put their damage over time on once and then use the wand, the mage opens with Fireball and keeps the mob slowed with Frostbolt, the rogue chains its stuns, the hunter keeps its pet and Auto Shot going.
 

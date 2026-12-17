@@ -19,7 +19,7 @@ local Logic = ns.Logic
 -- starts the /castsequence lines afresh)
 local function macroText(t) return (ns.Ranks and ns.Ranks.MacroText) and ns.Ranks.MacroText(t) or t end
 
-local VERSION = "0.50.0"
+local VERSION = "0.52.0"
 local PREFIX = "|cff7fd4ffOneKey|r "
 local LIMIT = 255
 local NAMES = { fight = "OneKeyMain", heal = "OneKeyHeal", cc = "OneKeyAlt", behind = "OneKeyCtrl",
@@ -727,7 +727,8 @@ local function decide()
 		local class = UnitClassification and UnitClassification("target")
 		if not (secret(lvl) or secret(mine) or secret(class)) and lvl and mine and not db.brave then
 			local diff = lvl > 0 and (lvl - mine) or 99
-			if diff >= 3 or class == "elite" or class == "rareelite" or class == "worldboss" then
+			-- not against another player, unless a skull (0.51.0; see Core.lua)
+			if not (lvl > 0 and playerTarget()) and (diff >= 3 or class == "elite" or class == "rareelite" or class == "worldboss") then
 				return "", "|cffff3030" .. tr("hold", diff < 99 and ("+" .. diff) or "??") .. "|r"
 			end
 		end
@@ -1155,6 +1156,15 @@ ns.OneKeyAlert = function() return shownAlert end -- read by the tests
 local function updateAlert(now)
 	if not hud or not hud.alert then return end
 	local text = locked() and alertText(now) or nil
+	-- another player's cast, by name (Casting.lua)
+	if ns.TargetCast then
+		local class
+		if locked() and db.interrupt ~= false and db.hud ~= false and playerTarget() then
+			local ok, _, f = pcall(UnitClass, "target")
+			class = (ok and not secret(f) and type(f) == "string") and f or "?"
+		end
+		ns.TargetCast.Show(class, now, db.lang, db.sound ~= false)
+	end
 	if text ~= shownAlert then
 		shownAlert = text
 		hud.alert:SetText(text and ("|cff80d0ff" .. text .. "|r") or "")
@@ -1352,9 +1362,16 @@ local function logTarget()
 	if targetKind() ~= "hostile" then return nil end
 	local name, lvl = UnitName("target"), UnitLevel("target")
 	local class = UnitClassification and UnitClassification("target")
-	local isPlayer = UnitIsPlayer and UnitIsPlayer("target")
-	if isPlayer and not secret(isPlayer) then name = "player" end
-	return plain(name), plain(lvl), plain(class)
+	-- a player's class (never the name): which chain works against whom
+	local file
+	if playerTarget() then
+		name = "player"
+		local ok, _, f = pcall(UnitClass, "target")
+		if ok and type(f) == "string" and not secret(f) then file = f end
+	elseif UnitIsPlayer and secret(UnitIsPlayer("target")) then
+		name = nil -- perhaps a player: no name in the log
+	end
+	return plain(name), plain(lvl), plain(class), file
 end
 
 local function logStart()
@@ -1367,11 +1384,12 @@ end
 
 local function logCombat(on, letter)
 	if on then
-		local name, lvl, class = logTarget()
+		local name, lvl, class, file = logTarget()
 		if name then lg.lastName, lg.lastLevel = name, lvl end
 		lg.inFight, lg.fightAt, lg.fightXp, lg.hits, lg.most = true, GetTime(), 0, 0, 0
 		lg.cp = nil
-		if letter and letter ~= "" then logEvent("C+", name, lvl, class, "", letter)
+		if file then logEvent("C+", name, lvl, class, "", letter or "", file)
+		elseif letter and letter ~= "" then logEvent("C+", name, lvl, class, "", letter)
 		else logEvent("C+", name, lvl, class) end
 	elseif lg.inFight then
 		lg.inFight, lg.fightEnd = false, GetTime()

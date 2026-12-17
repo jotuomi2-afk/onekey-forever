@@ -1116,6 +1116,8 @@ def main():
             v = str(o.pvp or "")
             if "[form:3,nostealth] reset=target/combat" not in v or "[form:3,nostealth] reset=target/combat" not in str(o.pvpStealth or ""):
                 p.append("level %d: the PvP sequence can fire out of our own stealth (no [nostealth]): %r" % (lvl, v))
+            if "/cast [form:1] !Maul; [form:3,stealth] Pounce" not in v or "/cast [form:1] !Maul; [form:3,stealth] Pounce" not in str(o.pvpStealth or ""):
+                p.append("level %d: a cat with Pounce that went bear in a duel has nothing on F: %r" % (lvl, v))
             if "[form:3,stealth] Pounce" not in v or "reset=target/combat Rake" not in v or "Faerie Fire" in v or "Ferocious Bite" not in v or len(v) > 255:
                 p.append("level %d: the PvP macro is wrong (Pounce from stealth, no Faerie Fire, the Bite, 255): %r" % (lvl, v))
             w = str(o.pvpStealth or "")
@@ -1129,6 +1131,10 @@ def main():
             v, w = str(o.pvp or ""), str(o.pvpStealth or "")
             if "Pounce" in v or "nostealth" in v or "[form:3] reset=target/combat Rake" not in v or "Ferocious Bite" not in v or len(v) > 255:
                 p.append("level %d: no PvP chain before Pounce, or a wrong one: %r" % (lvl, v))
+            if "/cast [form:1] !Maul" not in v or "/cast [form:1] !Maul" not in w:
+                p.append("level %d: a cat that went bear in a duel has nothing on F: %r" % (lvl, v))
+            if not v.endswith("reset=target/combat Rake, Claw, Claw, Claw, Rip, Rake, Claw, Claw, Claw, Ferocious Bite"):
+                p.append("level %d: the PvP chain does not put Rake on again after Rip: %r" % (lvl, v))
             if "reset=target/combat Faerie Fire (Feral)(), Rake" not in w or len(w) > 255:
                 p.append("level %d: no chain against a stealth class before Pounce: %r" % (lvl, w))
         # REQ-101 (0.50.0): a cat before Rake and the Bite (20-23) has a
@@ -1136,7 +1142,7 @@ def main():
         # Fire first against a class that stealths
         o = druid_macros(lua, nsl, 22, "cat")
         v, w = str(o.pvp or ""), str(o.pvpStealth or "")
-        if v.split("\n") != ["/targetenemy [noharm][dead]", "/cast [noform,harm,nodead] Cat Form",
+        if v.split("\n") != ["/targetenemy [noharm][dead]", "/cast [noform,harm,nodead] Cat Form", "/cast [form:1] !Maul",
                              "/castsequence [form:3] reset=target/combat Claw, Claw, Claw, Rip, Claw, Claw, Claw, Claw, Rip"]:
             p.append("level 22: the cat's chain against a player is %r" % v)
         if "reset=target/combat Faerie Fire (Feral)(), Claw" not in w or "Wrath" in w or len(w) > 255:
@@ -1214,7 +1220,8 @@ def main():
             p.append("forced plans are not noted apart: %r" % notes()[8:])
         # another player as the target: the plan with no Faerie Fire and more combo points
         lua.execute('STUB.targetIsPlayer = true')
-        if [fight(), fight()] != ["B", "B"] or notes()[-2:] != ["p", "p"]:
+        fight(); fight()
+        if "Rip, Rake, Claw, Claw, Claw, Ferocious Bite" not in main() or notes()[-2:] != ["p", "p"]:
             p.append("a player as the target does not get the PvP plan: %r, noted %r" % (plan(main()), notes()[-2:]))
         if "Faerie Fire" in main():
             p.append("PvP: Faerie Fire is on the key (it breaks nothing but costs a global): %r" % main())
@@ -1930,7 +1937,7 @@ def main():
             want = [n for n, l in (("Frost Nova", 10), ("Blink", 20)) if level >= l]
             # reset by time only: the end of a fight must not put the sequence
             # back on Frost Nova while its cooldown still runs
-            if want and not (sos.startswith("/castsequence reset=25 " + ", ".join(want)) and sos.split("\n")[0].endswith(", null")):
+            if want and not (sos.startswith("/stopcasting [combat]\n/castsequence reset=25 " + ", ".join(want)) and sos.split("\n")[1].endswith(", null")):
                 p.append("level %d: G is not %s once through, starting over after 25 s: %r" % (level, ", ".join(want), sos))
             if level >= 6 and "Fire Blast" not in behind:
                 p.append("level %d: Ctrl+F has no Fire Blast: %r" % (level, behind))
@@ -2395,14 +2402,14 @@ def main():
         # G: the sequence ends in null, so once through it lets the potion
         # line run; its reset (25 s) is not shorter than its longest cooldown
         CL = ns.CLASSES.MAGE
-        seq = CL.sos[1]
+        seq = CL.sos[2]
         longest = max(CL.alert.cd[k] or 0 for k in seq[2].values())
         if not str(seq[4]).isdigit():
             p.append("G: the sequence resets on more than time (%r): after a fight it would stand on a spell still cooling" % seq[4])
         reset = int(str(seq[4]).split("/")[0])
         if not seq.stop or reset < longest:
             p.append("G: the sequence does not end, or resets (%d s) before its longest cooldown (%d s)" % (reset, longest))
-        if CL.sos[2][1] != "potion":
+        if CL.sos[3][1] != "potion":
             p.append("G: the potion is not the last line")
         return p
 
@@ -2636,6 +2643,453 @@ def main():
             a = ns.OneKeyAlert() or ""
             if "EXECUTE" not in a or "Shift+F" not in a:
                 p.append("no Execute hint: %r" % a)
+        return p
+
+    @S.test("pvp: another player's cast is shown by its name with the casts of his class worth an interrupt; STUN! past a pet, then go behind him")
+    def _():
+        p = []
+        SEC = 'STUB.sec = STUB_secret() STUB.targetCast = { STUB.sec, STUB_secret(), STUB_secret() }'
+        cases = (("DRUID", 11), ("MAGE", 8), ("WARRIOR", 1))
+        for cls, cid in cases:
+            if cls == "DRUID":
+                lua = new_lua()
+                spells = druid_spells(40)
+                spells.update({16979: "Feral Charge (Bear)", 414924: "Feral Charge (Cat)"})
+                set_class(lua, cls, cid, 40, spells)
+                lua.execute('STUB.buffs = { ["Mark of the Wild"] = true, ["Thorns"] = true } STUB.form = 3')
+                ns, errs = load_addon(lua)
+                fire, tick = lua.eval("STUB.fire"), lua.eval("STUB.tick")
+                for e in ("ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD"):
+                    p += lua_list(fire(e, "OneKeyDruid"))
+            else:
+                lua, ns, errs, fire, tick = class_session(cls, cid, 40)
+            p += errs
+            lua.execute('STUB.names = STUB.names or {} STUB.names[118] = "Verwandlung"')
+            TC = ns.TargetCast
+
+            def cast(player="true", victim="MAGE", what=SEC):
+                lua.execute('STUB.targetName = "Someone" STUB.targetLevel = 40 STUB.targetIsPlayer = %s STUB.targetClassFile = "%s" %s' % (player, victim, what))
+                p.extend(lua_list(fire("UNIT_SPELLCAST_START", "target", "x", 133)))
+                p.extend(lua_list(tick(2, 0.25)))
+
+            p += lua_list(fire("PLAYER_TARGET_CHANGED"))
+            cast()
+            if TC.shown:
+                p.append("%s: a cast is shown out of a fight" % cls)
+            p += lua_list(fire("UNIT_SPELLCAST_STOP", "target", "x", 133))
+            p += in_combat(lua, fire, tick)
+            cast()
+            if not TC.shown or TC.line != "interrupt Verwandlung, Pyroblast":
+                p.append("%s: a mage casts, the screen says %r" % (cls, TC.line))
+            elif not lua.eval("function(t) return rawequal(t._text, STUB.sec) end")(TC.box.spell):
+                p.append("%s: the cast's own (secret) name is not on the screen" % cls)
+            p += lua_list(fire("UNIT_SPELLCAST_STOP", "target", "x", 133))
+            p += lua_list(tick(2, 0.25))
+            if TC.shown:
+                p.append("%s: the cast is over and still shown" % cls)
+            cast(victim="PRIEST")
+            if "Flash Heal" not in str(TC.line) or "Mind Control" not in str(TC.line):
+                p.append("%s: a priest casts, the screen says %r" % (cls, TC.line))
+            cast(victim="ROGUE")
+            if not TC.shown or TC.line != "":
+                p.append("%s: a rogue's cast (a bandage, a hearthstone) has a list: %r" % (cls, TC.line))
+            for pl in ("false", '"secret"'):
+                cast(player=pl)
+                if TC.shown:
+                    p.append("%s: a cast of a target that is no player (%s) is shown" % (cls, pl))
+            # the fight ends in the middle of a cast
+            cast()
+            lua.execute("STUB.combat = false")
+            p += lua_list(fire("PLAYER_REGEN_ENABLED"))
+            p += lua_list(tick(2, 0.25))
+            if TC.shown:
+                p.append("%s: the fight is over and the cast is still shown" % cls)
+            p += lua_list(fire("PLAYER_REGEN_DISABLED"))
+            lua.execute("STUB.combat = true")
+            # a long cast whose end is secret stays till it stops
+            cast()
+            p += lua_list(tick(20, 0.25))
+            if not TC.shown:
+                p.append("%s: a cast of five seconds is gone before its end" % cls)
+            if TC.Y - 40 < 170 + 30:
+                p.append("the cast's text lies on RUN AWAY")
+            lua.eval("STUB.slash")("interrupt off")
+            cast()
+            if TC.shown:
+                p.append("%s: /okd interrupt off still shows the cast" % cls)
+            lua.eval("STUB.slash")("interrupt on")
+            if cls != "DRUID":
+                continue
+            # a hunter and his pet: two enemies, and STUN! all the same
+            p += lua_list(fire("UNIT_SPELLCAST_STOP", "target", "x", 133))
+            lua.execute("""STUB.targetCast = nil STUB.targetIsPlayer = true STUB.targetClassFile = "HUNTER" STUB.form = 1 STUB.plates = 2
+                C_NamePlate.GetNamePlates = function()
+                  local t = {} for i = 1, STUB.plates do t[i] = { namePlateUnitToken = "nameplate" .. i } end return t end
+                local ca = UnitCanAttack
+                UnitCanAttack = function(a, b) if tostring(b):find("^nameplate") then return true end return ca(a, b) end
+                UnitThreatSituation = function() return 3 end UnitAffectingCombat = function() return true end""")
+            p += lua_list(tick(4, 0.25))
+            hud = lambda: str(ns.DruidHud() or "")
+            if "STUN! Alt+F: Bash" not in hud():
+                p.append("a hunter with his pet: %r" % hud())
+            lua.execute("STUB.plates = 3")
+            p += lua_list(tick(4, 0.25))
+            if "3 ENEMIES" not in hud():
+                p.append("three enemies and no word to run: %r" % hud())
+            lua.execute("STUB.plates = 1")
+            p += lua_list(tick(4, 0.25))
+            p += lua_list(lua.eval("STUB.castDone")(5211))
+            p += lua_list(tick(2, 0.25))
+            if "IF HE IS STUNNED: get behind him, or Shift+F heals" not in hud():
+                p.append("after Bash: %r" % hud())
+            p += lua_list(tick(16, 0.25))
+            if "STUNNED" in hud():
+                p.append("4 s after Bash still STUNNED: %r" % hud())
+            for sid, what in ((414924, "the leap"), (9005, "Pounce")):
+                lua.execute("STUB.form = 3")
+                p += lua_list(lua.eval("STUB.castDone")(sid))
+                p += lua_list(tick(2, 0.25))
+                if "BEHIND HIM? Ctrl+F = Shred" not in hud():
+                    p.append("after %s: %r" % (what, hud()))
+                p += lua_list(fire("PLAYER_TARGET_CHANGED"))
+                p += lua_list(tick(2, 0.25))
+                if "BEHIND HIM" in hud():
+                    p.append("another target and still BEHIND HIM: %r" % hud())
+                p += lua_list(tick(14, 0.25))
+                if "BEHIND HIM" in hud():
+                    p.append("4 s after %s still BEHIND HIM: %r" % (what, hud()))
+            lua.execute("STUB.targetIsPlayer = false")
+            p += lua_list(lua.eval("STUB.castDone")(5211))
+            p += lua_list(tick(2, 0.25))
+            if "STUNNED" in hud():
+                p.append("a mob after Bash: %r" % hud())
+        # the name is secret: in the source it goes to the text and nowhere else
+        src = open(os.path.join(ROOT, "OneKeyDruid", "Casting.lua"), encoding="utf-8").read()
+        uses = [l.strip() for l in src.split("\n") if re.search(r"TC\.name|\bname\b", l.split("--")[0])]
+        allowed = ("TC.name, TC.n = name, TC.n + 1", "if not pcall(box.spell.SetText, box.spell, TC.name)", "local TC = {", "local name", "if ok then name = v end",
+                   "local ok, name = pcall(info,", "if ok and not secret(name) and name ~= nil then")
+        for l in uses:
+            if not l.startswith(allowed):
+                p.append("Casting.lua uses the secret cast name: %r" % l)
+        # the talent known, the cat's spell not found by its bracketed name:
+        # the leap is on Ctrl+G all the same
+        lua = new_lua()
+        spells = druid_spells(27)
+        spells[16979] = "Feral Charge (Bear)"
+        set_class(lua, "DRUID", 11, 27, spells)
+        lua.execute('STUB.buffs = {} STUB.form = 3 local f = C_Spell.GetSpellName C_Spell.GetSpellName = function(id) if id == 414924 then return "Feral Charge (Cat)" end return f(id) end')
+        ns, errs = load_addon(lua)
+        p += errs
+        for e in ("ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD"):
+            p += lua_list(lua.eval("STUB.fire")(e, "OneKeyDruid"))
+        p += lua_list(lua.eval("STUB.tick")(4, 0.25))
+        h = macro_attrs(lua).get("OneKeyDruidHide:macrotext", "")
+        if "Feral Charge (Cat)()" not in h:
+            p.append("the talent is known and the cat's leap is not on Ctrl+G: %r" % h)
+        return p
+
+    @S.test("interrupt: a caster's instant interrupt, stun or escape stops his own cast first, a spell with a cast time never")
+    def _():
+        p = []
+        # the keys that must start with /stopcasting; and, on every key of
+        # every class, nothing with a cast time behind one
+        want = {"MAGE": (("sos", " [combat]"), ("free", " [harm,nodead]")), "PRIEST": (("cc", " [combat]"), ("hide", " [combat]")), "WARLOCK": (("hide", " [combat]"),),
+                "HUNTER": (("hide", " [combat]"), ("sos", " [combat]")), "PALADIN": (("cc", " [harm,nodead]"), ("sos", " [combat]")), "SHAMAN": (("hide", " [combat]"),),
+                "WARRIOR": (), "ROGUE": ()}
+        ids = {"MAGE": 8, "PRIEST": 5, "WARLOCK": 9, "HUNTER": 3, "PALADIN": 2, "SHAMAN": 7, "WARRIOR": 1, "ROGUE": 4}
+        slow = ("Polymorph", "Fear", "Frostbolt", "Fireball", "Shadow Bolt", "Immolate", "Drain Life", "Heal", "Holy Light",
+                "Flash of Light", "Healing Wave", "Lightning Bolt", "Mind Blast", "Smite", "Mind Flay", "Aimed Shot")
+        for cls, keys in want.items():
+            lua, ns, errs, fire, tick = class_session(cls, ids[cls], 44)
+            p += errs
+            got = {k: str(ns.OneKeyMacros[k] or "") for k in ("fight", "heal", "cc", "behind", "sos", "free", "hide")}
+            for k, cond in keys:
+                if not got[k].startswith("/stopcasting%s\n/cast" % cond):
+                    p.append("%s: %s does not stop the own cast first: %r" % (cls, k, got[k]))
+            for k, t in got.items():
+                if "/stopcasting" in t and k not in [x[0] for x in keys]:
+                    p.append("%s: /stopcasting on %s: %r" % (cls, k, t))
+                names = [n.strip() for l in t.split("\n") if l.startswith("/cast") for n in re.sub(r"\[[^]]*\]|reset=\S+|^/\w+", "", l).split(",")]
+                if "/stopcasting" in t and [n for n in names if n in slow]:
+                    p.append("%s: %s would stop its own cast on the next press: %r" % (cls, k, t))
+                if len(t) > 255:
+                    p.append("%s: %s is %d characters" % (cls, k, len(t)))
+        # not learned: no key that only stops casts
+        lua, ns, errs, fire, tick = class_session("MAGE", 8, 8, drop=("Counterspell", "Frost Nova", "Blink", "Mana Shield"))
+        if "/stopcasting" in str(ns.OneKeyMacros.free or "") + str(ns.OneKeyMacros.sos or ""):
+            p.append("a mage before Counterspell and Frost Nova has /stopcasting alone on a key")
+        return p
+
+    @S.test("druid: the cat's chain against cloth, the one for a mob that cannot bleed (learned from the meter), and no Bash without the rage")
+    def _():
+        p = []
+        lua = new_lua()
+        nsl, _e = load_addon(lua, ["Logic.lua"])
+        for lvl in (24, 27, 36, 60):
+            o = druid_macros(lua, nsl, lvl, "cat")
+            c, d = str(o.pvpCloth or ""), str(o.fightDry or "")
+            if not c.endswith("reset=target/combat Rake, Claw, Claw, Claw, Ferocious Bite") or "Rip" in c or "Cat Form" not in c or "!Maul" not in c or len(c) > 255:
+                p.append("level %d: the chain against cloth is %r" % (lvl, c))
+            if lvl >= 36 and ("[form:3,stealth] Pounce" not in c or "[form:3,nostealth]" not in c):
+                p.append("level %d: the chain against cloth breaks our own stealth: %r" % (lvl, c))
+            if "reset=target Faerie Fire (Feral)(), Claw, Claw, Claw, Claw, Ferocious Bite" not in d or "Rip" in d or "Rake" in d or len(d) > 255:
+                p.append("level %d: F against a mob that cannot bleed is %r" % (lvl, d))
+        if druid_macros(lua, nsl, 22, "cat").pvpCloth or druid_macros(lua, nsl, 22, "cat").fightDry or druid_macros(lua, nsl, 30, "bear").fightDry:
+            p.append("a Bite chain before the Bite, or for the bear")
+        lua = new_lua()
+        set_class(lua, "DRUID", 11, 27, druid_spells(27))
+        lua.execute('STUB.buffs = { ["Mark of the Wild"] = true, ["Thorns"] = true } STUB.form = 3 STUB.meter = true STUB.usable = {} '
+                    'XP = 100 UnitXP = function() return XP end UnitXPMax = function() return 1000000 end')
+        ns, errs = load_addon(lua)
+        p += errs
+        fire, tick = lua.eval("STUB.fire"), lua.eval("STUB.tick")
+        for e in ("ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD"):
+            p += lua_list(fire(e, "OneKeyDruid"))
+        lua.eval("STUB.slash")("log on")
+        main = lambda: macro_attrs(lua).get("OneKeyDruidButton:macrotext", "")
+        letter = lambda: [l.split("|")[6] for l in lua_list(lua.eval("OneKeyDruidDB.lines")) if l.split("|")[1] == "C+"][-1]
+
+        def fight(name, player="false", cls="WARRIOR", rip=None, meter=None, after=8, kill=True, lvl=26):
+            """One fight; Rip `after` s before its end. Returns F's macro in it and the log's letter."""
+            lua.execute('STUB.targetName = "%s" STUB.targetLevel = %d STUB.targetClass = "normal" STUB.targetIsPlayer = %s STUB.targetClassFile = "%s"' % (name, lvl, player, cls))
+            lua.execute("STUB.meterSpells = " + ("{ { spellID = 1082, totalAmount = 500 }%s }" % (", { spellID = 1079, totalAmount = 90 }" if meter else "")))
+            p.extend(lua_list(fire("PLAYER_TARGET_CHANGED")))
+            p.extend(lua_list(tick(4, 0.25)))
+            p.extend(lua_list(fire("PLAYER_REGEN_DISABLED")))
+            lua.execute("STUB.combat = true")
+            t, n = main(), letter()
+            p.extend(lua_list(tick(4, 0.25)))
+            if rip:
+                p.extend(lua_list(lua.eval("STUB.castDone")(1079)))
+            p.extend(lua_list(tick(after * 4, 0.25)))
+            if kill:
+                lua.execute("XP = XP + 100")
+                p.extend(lua_list(fire("PLAYER_XP_UPDATE", "player")))
+            lua.execute("STUB.combat = false")
+            p.extend(lua_list(fire("PLAYER_REGEN_ENABLED")))
+            p.extend(lua_list(tick(12, 0.25)))
+            return t, n
+
+        dry = "Claw, Claw, Claw, Claw, Ferocious Bite"
+        for cls, want in (("MAGE", "c"), ("PRIEST", "c"), ("WARLOCK", "c"), ("WARRIOR", "p"), ("PALADIN", "p"), ("HUNTER", "p"), ("ROGUE", "s"), ("DRUID", "s")):
+            t, n = fight("Someone", "true", cls, kill=False)
+            if n != want or ("Rip" in t) == (want == "c"):
+                p.append("%s: F holds %r, noted %r" % (cls, t, n))
+        # learned after three clean fights in a row with a Rip that did nothing
+        seen = [fight("Skeletal Horror", rip=True)[1] for _ in range(3)]
+        t, n = fight("Skeletal Horror", rip=False)
+        if "d" in seen or n != "d" or dry not in t:
+            p.append("three Rips that did nothing: noted %r, then %r: %r" % (seen, n, t))
+        # ten fights on, Rip is tried once more; nothing again: back to no bleeds
+        later = [fight("Skeletal Horror")[1] for _ in range(10)]
+        if later[:8] != ["d"] * 8 or "d" == later[-1]:
+            p.append("the mob that cannot bleed is never tried again: %r" % later)
+        fight("Skeletal Horror", rip=True)
+        if fight("Skeletal Horror")[1] != "d":
+            p.append("tried again and still no damage: F goes back to the bleeds")
+        if fight("Boar")[1] == "d":
+            p.append("another mob gets the chain without bleeds")
+        # damage from Rip, a Rip just before the end, no kill: nothing learned
+        for kw in (dict(rip=True, meter=True), dict(rip=True, after=3), dict(rip=True, kill=False), dict()):
+            for _ in range(3):
+                n = fight("Wolf", **kw)[1]
+            if n == "d":
+                p.append("%r taught that a wolf cannot bleed" % kw)
+        # once, then a Rip that bled: forgotten
+        fight("Bear Cub", rip=True); fight("Bear Cub", rip=True); fight("Bear Cub", rip=True, meter=True); fight("Bear Cub", rip=True)
+        if fight("Bear Cub")[1] == "d":
+            p.append("a mob that bled in between counts as one that cannot")
+        # a player killed, with a Rip that did nothing: never in the list
+        for _ in range(4):
+            fight("Someone", "true", "WARRIOR", rip=True)
+            fight("Hidden", '"secret"', rip=True)
+        if "Hidden" in list(lua.eval("OneKeyDruidDB.dry").keys()) or "Hidden" in str(lua_list(lua.eval("OneKeyDruidDB.lines"))):
+            p.append("a target that may be a player is stored by name")
+        if "Someone" in str(list(lua.eval("OneKeyDruidDB.dry").keys())) or "player" in list(lua.eval("OneKeyDruidDB.dry").keys()):
+            p.append("a player is in the list of mobs that cannot bleed")
+        # Bash without the rage: Enrage first, and with Enrage used no Bash
+        lua.execute('STUB.targetName = "Someone" STUB.targetIsPlayer = true STUB.targetClassFile = "WARRIOR" STUB.form = 1 STUB.usable = { Bash = false }')
+        p += lua_list(fire("PLAYER_TARGET_CHANGED"))
+        p += lua_list(fire("PLAYER_REGEN_DISABLED"))
+        lua.execute("STUB.combat = true")
+        for casting in (False, True):
+            p += lua_list(fire("UNIT_SPELLCAST_START" if casting else "UNIT_SPELLCAST_STOP", "target", "x", 133))
+            p += lua_list(tick(2, 0.25))
+            if "NO RAGE: Enrage, then Alt+F: Bash" not in str(ns.DruidHud() or ""):
+                p.append("Bash without rage (casting %s): %r" % (casting, ns.DruidHud()))
+        p += lua_list(lua.eval("STUB.castDone")(5229))
+        p += lua_list(tick(2, 0.25))
+        if "Bash" in str(ns.DruidHud() or ""):
+            p.append("Enrage is used and Bash cannot be: %r" % ns.DruidHud())
+        lua.execute("STUB.usable = {}")
+        p += lua_list(tick(2, 0.25))
+        if "CASTING! Alt+F: Bash" not in str(ns.DruidHud() or ""):
+            p.append("with the rage there Bash is not named: %r" % ns.DruidHud())
+        return p
+
+    @S.test("pvp: the pull guard does not hold the key against another player (druid and the general engine), a skull and a mob still do")
+    def _():
+        p = []
+        # the spell that shows F would attack
+        cases = (("DRUID", 11, 25, "OneKeyDruidButton", "Rake"), ("WARRIOR", 1, 25, "OneKeyMain", "Rend"), ("ROGUE", 4, 25, "OneKeyMain", "Sinister Strike"))
+        for cls, cid, lvl, btn, hit in cases:
+            if cls == "DRUID":
+                lua = new_lua()
+                set_class(lua, cls, cid, lvl, druid_spells(lvl))
+                lua.execute('STUB.buffs = { ["Mark of the Wild"] = true, ["Thorns"] = true } STUB.form = 3')
+                ns, errs = load_addon(lua)
+                fire, tick = lua.eval("STUB.fire"), lua.eval("STUB.tick")
+                for e in ("ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD"):
+                    p += lua_list(fire(e, "OneKeyDruid"))
+            else:
+                lua, ns, errs, fire, tick = class_session(cls, cid, lvl, setup='''
+                    STUB.buffs = { ["Battle Shout"] = true, ["Arcane Intellect"] = true, ["Frost Armor"] = true, ["Ice Armor"] = true }''')
+            p += errs
+            for tl, player, held in ((28, "true", False), (30, "true", False), (28, "false", True), (-1, "true", True),
+                                     (28, '"secret"', True), (25, "true", False)):
+                lua.execute('STUB.targetName = "Someone" STUB.targetLevel = %d STUB.targetIsPlayer = %s STUB.targetClassFile = "MAGE"' % (tl, player))
+                p += lua_list(fire("PLAYER_TARGET_CHANGED"))
+                p += lua_list(tick(120, 0.25))  # past the pre-pull buff offers
+                a = macro_attrs(lua)
+                t = a.get(btn + ":macrotext", "")
+                if (hit not in t) != held:
+                    p.append("%s, target level %d, player %s: the key %s: %r" % (cls, tl, player, "is dead" if not held else "pulls", t))
+                if cls == "WARRIOR" and tl == 28 and player == "true":
+                    # the fight line: the class, never the name (0.51.0)
+                    lua.eval("STUB.slash")("log on")
+                    p += lua_list(fire("PLAYER_REGEN_DISABLED"))
+                    line = [l for l in lua_list(lua.eval("OneKeyDruidDB.lines")) if l.split("|")[1] == "C+"][-1].split("|")
+                    p += lua_list(fire("PLAYER_REGEN_ENABLED"))
+                    if line[2] != "player" or line[6:] != ["p", "MAGE"]:
+                        p.append("the warrior's fight line against a player is %r" % line)
+                if cls == "DRUID" and (a.get("OneKeyDruidBehind:macrotext", "") == "") != held:
+                    p.append("druid, target level %d, player %s: Ctrl+F held is not %s" % (tl, player, held))
+        return p
+
+    @S.test("druid: Feral Charge on Ctrl+G in a fight, named by the HUD by range and cooldown; G AGAIN when the form is off")
+    def _():
+        p = []
+        lua = new_lua()
+        nsl, _e = load_addon(lua, ["Logic.lua"])
+        for mode in ("cat", "bear"):
+            o = druid_macros(lua, nsl, 27, mode)
+            want = ["/cancelform [form,nocombat]", "/cast [nocombat] Shadowmeld",
+                    "/cast [combat,form:1,harm,nodead] Feral Charge; [combat,form:3,harm,nodead] Feral Charge - Cat; [combat,noform:1/3] Bear Form"]
+            if str(o.hide or "").split("\n") != want or not o.hideCharge or not o.hideLeap:
+                p.append("%s: Ctrl+G with Feral Charge is %r" % (mode, o.hide))
+        if druid_macros(lua, nsl, 15, "bear").hideCharge or "Feral Charge" in str(druid_macros(lua, nsl, 15, "bear").hide):
+            p.append("Feral Charge on Ctrl+G before it is learned")
+        BEAR, CAT = "Feral Charge (Bear)", "Feral Charge (Cat)"  # as the client names them
+
+        def session(names):
+            spells = druid_spells(27)
+            spells.update(names)
+            lua = new_lua()
+            set_class(lua, "DRUID", 11, 27, spells)
+            lua.execute('STUB.buffs = { ["Mark of the Wild"] = true, ["Thorns"] = true } STUB.form = 3 STUB.inRange = {} STUB.usable = {} '
+                        'STUB.targetName = "Someone" STUB.targetLevel = 28 STUB.targetClass = "normal" STUB.targetIsPlayer = true STUB.targetClassFile = "MAGE"')
+            ns, errs = load_addon(lua)
+            p.extend(errs)
+            fire, tick = lua.eval("STUB.fire"), lua.eval("STUB.tick")
+            for e in ("ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD"):
+                p.extend(lua_list(fire(e, "OneKeyDruid")))
+            lua.eval("STUB.slash")("log on")
+            p.extend(lua_list(tick(6, 0.25)))
+            p.extend(lua_list(fire("PLAYER_TARGET_CHANGED")))
+            p.extend(lua_list(tick(2, 0.25)))
+            return lua, ns, fire, tick
+
+        # the bear's charge only: a cat goes bear first, and is not told to
+        lua, ns, fire, tick = session({16979: BEAR})
+        h = macro_attrs(lua).get("OneKeyDruidHide:macrotext", "")
+        if not h.endswith("/cast [combat,form:1,harm,nodead] Feral Charge (Bear)(); [combat,noform:1] Bear Form"):
+            p.append("without the cat's charge Ctrl+G is %r" % h)
+        lua, ns, fire, tick = session({16979: BEAR, 414924: CAT})
+        h = macro_attrs(lua).get("OneKeyDruidHide:macrotext", "")
+        if "[combat,form:3,harm,nodead] Feral Charge (Cat)(); [combat,noform:1/3] Bear Form" not in h or len(h) > 255:
+            p.append("with both charges Ctrl+G is %r" % h)
+        p += lua_list(fire("PLAYER_REGEN_DISABLED"))
+        lua.execute("STUB.combat = true")
+        # the log: the other player's class, never the name
+        line = [l for l in lua_list(lua.eval("OneKeyDruidDB.lines")) if l.split("|")[1] == "C+"][-1].split("|")
+        if line[2] != "player" or line[7:] != ["MAGE"]:
+            p.append("the fight line against a player is %r" % line)
+
+        def hud(bash, charge, form=1, cls="MAGE", casting=True, player="true", usable="true", rooted="false"):
+            b = {True: "true", False: "false", None: "nil"}
+            lua.execute('STUB.inRange = { Bash = %s, Claw = %s, ["%s"] = %s, ["%s"] = %s } STUB.form = %d STUB.targetClassFile = "%s" STUB.targetIsPlayer = %s '
+                        'STUB.usable = { ["%s"] = %s } STUB.rooted = %s'
+                        % (b[bash], b[bash], BEAR, b[charge], CAT, b[charge], form, cls, player, BEAR, usable, rooted))
+            p.extend(lua_list(fire("UNIT_SPELLCAST_START" if casting else "UNIT_SPELLCAST_STOP", "target", "x", 133)))
+            p.extend(lua_list(tick(2, 0.25)))
+            return str(ns.DruidHud() or "")
+
+        for args, want in (((False, True), "CASTING! Ctrl+G: " + BEAR), ((False, True, 3), "OUT OF REACH: Ctrl+G: " + CAT),
+                           ((True, False), "CASTING! Alt+F: Bash"), ((None, None), "CASTING! Alt+F: Bash"),
+                           ((None, None, 3), "CASTING! Alt+F twice: bear, then Bash"),
+                           ((False, True, 1, "MAGE", False), "OUT OF REACH: Ctrl+G: " + BEAR),
+                           ((False, True, 3, "MAGE", False), "OUT OF REACH: Ctrl+G: " + CAT),
+                           ((True, False, 1, "WARRIOR", False), "STUN! Alt+F: Bash")):
+            h = hud(*args)
+            if want not in h:
+                p.append("%r: the HUD says %r, not %r" % (args, h, want))
+        for args, bad in (((False, False), "CASTING!"), ((False, False, 1, "WARRIOR", False), "STUN!"),
+                          ((False, True, 1, "WARRIOR", False, "false"), "OUT OF REACH"), ((True, False, 1, "MAGE", False), "OUT OF REACH"),
+                          ((False, True, 1, "MAGE", True, "true", "false"), "Feral Charge"),          # no rage
+                          ((False, True, 1, "MAGE", True, "true", "true", "true"), "Feral Charge"),   # rooted
+                          ((None, None, 3, "MAGE", False), "OUT OF REACH")):
+            h = hud(*args)
+            if bad in h:
+                p.append("%r: the HUD says %r" % (args, h))
+        # a client that answers by id only (the name ends in a bracket)
+        hud(False, None)
+        lua.execute("STUB.inRange = { Bash = false, [16979] = true }")
+        p += lua_list(tick(2, 0.25))
+        if BEAR not in str(ns.DruidHud() or ""):
+            p.append("the range answered by id only: %r" % ns.DruidHud())
+        # the cooldowns, the bear's 15 s and the cat's 30 s, from the player's own casts
+        for sid, form, name, early, late in ((16979, 1, BEAR, 52, 10), (414924, 3, CAT, 112, 10)):
+            p += lua_list(lua.eval("STUB.castDone")(sid))
+            if name in hud(False, True, form, "MAGE", False):
+                p.append("%s named right after it was cast: %r" % (name, ns.DruidHud()))
+            p += lua_list(tick(early, 0.25))
+            if name in hud(False, True, form, "MAGE", False):
+                p.append("%s named before its cooldown is over: %r" % (name, ns.DruidHud()))
+            p += lua_list(tick(late, 0.25))
+            if name not in hud(False, True, form, "MAGE", False):
+                p.append("%s not named after its cooldown: %r" % (name, ns.DruidHud()))
+        # G once from the cat: no form left, so say to press it again
+        hud(None, None, 0, "MAGE", False)
+        if "AGAIN" in str(ns.DruidHud()):
+            p.append("G AGAIN without a press of G: %r" % ns.DruidHud())
+        for down in (True, False):
+            p += lua_list(lua.eval("STUB.click")("OneKeyDruidSOS", down))
+        if "AGAIN" in hud(None, None, 0, "MAGE", False):
+            p.append("G AGAIN after a press that took no form off: %r" % ns.DruidHud())
+        lua.execute("STUB.form = 1")  # a bear stays a bear on G
+        for down in (True, False):
+            p += lua_list(lua.eval("STUB.click")("OneKeyDruidSOS", down))
+        if "AGAIN" in hud(None, None, 0, "MAGE", False):
+            p.append("G AGAIN after G as a bear: %r" % ns.DruidHud())
+        lua.execute("STUB.form = 3")
+        for down in (True, False):
+            p += lua_list(lua.eval("STUB.click")("OneKeyDruidSOS", down))
+        if "press G AGAIN for the bear" not in hud(None, None, 0, "MAGE", False):
+            p.append("G took the form off and the HUD does not say to press it again: %r" % ns.DruidHud())
+        if "AGAIN" in hud(None, None, 1, "MAGE", False):
+            p.append("G AGAIN in bear form: %r" % ns.DruidHud())
+        p += lua_list(tick(44, 0.25))
+        if "AGAIN" in hud(None, None, 0, "MAGE", False):
+            p.append("G AGAIN 11 s after the press: %r" % ns.DruidHud())
+        # a mob's fight line keeps its old form
+        lua.execute("STUB.combat = false STUB.form = 3")
+        p += lua_list(fire("PLAYER_REGEN_ENABLED"))
+        lua.execute('STUB.targetIsPlayer = false STUB.targetName = "Boar"')
+        p += lua_list(fire("PLAYER_TARGET_CHANGED"))
+        p += lua_list(fire("PLAYER_REGEN_DISABLED"))
+        line = [l for l in lua_list(lua.eval("OneKeyDruidDB.lines")) if l.split("|")[1] == "C+"][-1].split("|")
+        if len(line) != 7:
+            p.append("a mob's fight line grew: %r" % line)
         return p
 
     @S.test("pvp: every class has its chain against another player, chosen before the fight and when a player attacks first")
@@ -3548,12 +4002,12 @@ def main():
             "0.0|S|1|30|0|100|0|Duskwood|1|2|0.47.0",
             "1.0|C+|player|30|normal||p", "2.0|A|Sinister Strike", "3.0|A|Kidney Shot", "4.0|A|Gouge",
             "9.0|C-|8|0|1|1",
-            "20.0|C+|player|31|normal||s", "21.0|A|Cheap Shot", "22.0|D+|player|31", "23.0|C-|3|0|4|1",
+            "20.0|C+|player|31|normal||s|MAGE", "21.0|A|Cheap Shot", "22.0|D+|player|31", "23.0|C-|3|0|4|1",
             "30.0|C+|Wolf|30|normal", "31.0|A|Gouge", "35.0|C-|5|10|1|1",
         )]
         v = al.pvp(e)
         want = {"fights": 2, "won_or_left": 1, "deaths": 1, "chains": {"p": 1, "s": 1}, "median_s": 5.5,
-                "control": {"Kidney Shot": 1, "Gouge": 1, "Cheap Shot": 1}}
+                "control": {"Kidney Shot": 1, "Gouge": 1, "Cheap Shot": 1}, "against": {"MAGE": 1}}
         if v != want:
             p.append("pvp: %r" % v)
         if al.pvp(e[:1] + e[-3:]) is not None or al.summary(e)["pvp"] != want:
@@ -4453,7 +4907,7 @@ def main():
         notes = lambda: [l.split("|")[6] for l in lua_list(lua.eval("OneKeyDruidDB.lines")) if l.split("|")[1] == "C+"]
         lua.execute("STUB.form = 1")
         for cls, stun in (("WARRIOR", True), ("ROGUE", True), ("PALADIN", True), ("HUNTER", True),
-                          ("MAGE", False), ("PRIEST", False), ("DRUID", False)):
+                          ("MAGE", False), ("PRIEST", False), ("WARLOCK", False), ("DRUID", True), ("SHAMAN", True)):
             lua.execute('STUB.targetClassFile = "%s"' % cls)
             p.extend(lua_list(fire("PLAYER_TARGET_CHANGED")))
             p.extend(lua_list(tick(6, 0.25)))
@@ -4462,13 +4916,17 @@ def main():
             t = main()
             p.extend(lua_list(tick(2, 0.25)))
             hud = str(ns.DruidHud() or "")
+            if not stun:
+                p.extend(lua_list(tick(32, 0.25)))  # 8 s in: no more waiting for his cast
+                if "STUN! Alt+F: Bash" not in str(ns.DruidHud() or ""):
+                    p.append("%s: 8 s into the fight no STUN!: %r" % (cls, ns.DruidHud()))
             lua.execute("STUB.combat = false")
             p.extend(lua_list(fire("PLAYER_REGEN_ENABLED")))
             if "Rejuvenation" in t or "!Maul" not in t or "Bash" in t:
                 p.append("%s: the key holds no bear PvP chain without Bash: %r" % (cls, t))
             if ("STUN!" in hud) != stun:
                 p.append("%s: the STUN! hint is %s: %r" % (cls, "missing" if stun else "there", hud))
-        if notes()[-7:] != ["p"] * 7:
+        if notes()[-9:] != ["p"] * 9:
             p.append("the log does not note the bear's PvP chain p: %r" % notes())
         # after his own Bash no STUN! for its minute; in cat form two presses
         lua.execute('STUB.targetClassFile = "WARRIOR"')

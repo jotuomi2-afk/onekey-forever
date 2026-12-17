@@ -29,7 +29,7 @@ update from an older version.
 | G | emergency: Rejuvenation, then the bear, potion; short of mana a mana potion and straight into the bear | one emergency spell, then the potion (mage: Frost Nova, Blink, Mana Shield) |
 | Alt+G | run: cat form, then Dash (Travel Form when Dash is not ready) | |
 | Shift+G | in a fight: bear, then Swipe; out of a fight cat ↔ bear | get away (mage: Counterspell) |
-| Ctrl+G | hide before going away (Shadowmeld) | Stealth / Shadowmeld (mage: Ice Barrier) |
+| Ctrl+G | hide before going away (Shadowmeld); in a fight, with the talent, Feral Charge | Stealth / Shadowmeld (mage: Ice Barrier) |
 
 ## Quests on your own
 

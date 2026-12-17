@@ -35,6 +35,13 @@ local H = "[harm,nodead] "
 -- and the potion last. The potion does not use the global cooldown: it goes
 -- in on the same press, and when it is on cooldown nothing after it is lost.
 
+-- /stopcasting before an instant interrupt, stun, fear or escape (0.52.0):
+-- the client refuses a spell while another is being cast, and with F held
+-- down a caster is nearly always casting, so Counterspell on the key did
+-- nothing until the Frostbolt was done. The Forever PvP guides' macros for
+-- Counterspell and Blink start with it. Never before a spell with a cast time
+-- (Polymorph, Fear): the next press would stop that one. A press while the
+-- spell is on its cooldown stops the cast for nothing: a macro cannot know.
 C.MAGE = {
 	melee = false, wand = true, conjure = { water = "water", food = "food" },
 	spells = {
@@ -127,9 +134,9 @@ C.MAGE = {
 	-- on into the next fight, and a sequence back on a spell that is not
 	-- ready holds the key and the potion behind it). Frost Nova and Blink
 	-- are on no other key, for the same reason.
-	sos = { { "seq", { "nova", "blink", "manashield" }, "", "25", stop = true }, { "potion" } },
+	sos = { { "raw", "/stopcasting [combat]", needs = { "nova" } }, { "seq", { "nova", "blink", "manashield" }, "", "25", stop = true }, { "potion" } },
 	-- Shift+G: Counterspell
-	free = { { "cast", "cs", H } },
+	free = { { "raw", "/stopcasting [harm,nodead]", needs = { "cs" } }, { "cast", "cs", H } },
 	-- the target casts: the HUD names the key
 	interrupt = { { spell = "cs", key = "free" } },
 	-- Ctrl+G: Ice Barrier again in a long fight (the HUD says when)
@@ -377,10 +384,10 @@ C.HUNTER = {
 	-- Strike last (on its cooldown it fails, and nothing is after it).
 	behind = { { "once", "wing", H }, { "cast", "mongoose", H }, { "cast", "raptor", H } },
 	meleeHint = { spell = "raptor" },
-	sos = { { "cast", "fd", "" }, { "potion" } },
+	sos = { { "raw", "/stopcasting [combat]", needs = { "fd" } }, { "cast", "fd", "" }, { "potion" } },
 	free = { { "cast", "disengage", H } },
 	-- Ctrl+G in a fight: Scatter Shot, the interrupt (0.49.0)
-	hide = { { "cast", "scatter", "[combat,harm,nodead] " } },
+	hide = { { "raw", "/stopcasting [combat]", needs = { "scatter" } }, { "cast", "scatter", "[combat,harm,nodead] " } },
 	hideIsSpell = true, hideMeld = true,
 	interrupt = { { spell = "scatter", key = "hide" } },
 	cd = { scatter = 30 },
@@ -434,13 +441,13 @@ C.PRIEST = {
 		{ "cast", "smite", "[harm,nodead,nochanneling] ", without = "flay" },
 	},
 	heal = { { "cast", "flash", "[@player]" }, { "cast", "heal", "[@player]" }, { "cast", "lheal", "[@player]" } },
-	cc = { { "cast", "scream", "" } },
+	cc = { { "raw", "/stopcasting [combat]", needs = { "scream" } }, { "cast", "scream", "" } },
 	behind = { { "cast", "mb", H } },
 	hints = { { spell = "mb", key = "behind" } },
 	cd = { mb = 8, pws = 4, silence = 45 },
 	sos = { { "cast", "pws", "[@player]" }, { "potion" } },
 	-- Ctrl+G in a fight: Silence, the interrupt (0.49.0)
-	hide = { { "cast", "silence", "[combat,harm,nodead] " } },
+	hide = { { "raw", "/stopcasting [combat]", needs = { "silence" } }, { "cast", "silence", "[combat,harm,nodead] " } },
 	hideIsSpell = true, hideMeld = true,
 	interrupt = { { spell = "silence", key = "hide" } },
 }
@@ -486,7 +493,7 @@ C.WARLOCK = {
 	free = { { "cast", "tap", "" } },
 	-- Ctrl+G in a fight: Death Coil (level 42), instant: the horror stops
 	-- a cast and heals you (0.49.0)
-	hide = { { "cast", "coil", "[combat,harm,nodead] " } },
+	hide = { { "raw", "/stopcasting [combat]", needs = { "coil" } }, { "cast", "coil", "[combat,harm,nodead] " } },
 	hideIsSpell = true, hideMeld = true,
 	interrupt = { { spell = "coil", key = "hide" } },
 	cd = { coil = 120 },
@@ -595,12 +602,12 @@ C.PALADIN = {
 		{ "seq", { "seal", "judge", "strike", "judge", "strike" }, H, "target/combat", without = "soc" },
 	},
 	heal = { { "cast", "fol", "[@player]" }, { "cast", "hl", "[@player]" } },
-	cc = { { "cast", "hoj", H } },
+	cc = { { "raw", "/stopcasting [harm,nodead]", needs = { "hoj" } }, { "cast", "hoj", H } },
 	-- the target casts: the stun stops it
 	interrupt = { { spell = "hoj", key = "cc" } },
 	cd = { hoj = 60 },
 	behind = { { "cast", "purify", "[@player]" } },
-	sos = { { "cast", "ds", "" }, { "potion" } },
+	sos = { { "raw", "/stopcasting [combat]", needs = { "ds" } }, { "cast", "ds", "" }, { "potion" } },
 }
 
 C.SHAMAN = {
@@ -642,7 +649,7 @@ C.SHAMAN = {
 	free = { { "cast", "ghost", "[nocombat]" } },
 	-- Ctrl+G in a fight: Earth Shock, the interrupt (0.49.0). The shocks
 	-- share one cooldown, so a Flame or Frost Shock starts Earth Shock's.
-	hide = { { "cast", "es", "[combat,harm,nodead] " } },
+	hide = { { "raw", "/stopcasting [combat]", needs = { "es" } }, { "cast", "es", "[combat,harm,nodead] " } },
 	hideIsSpell = true, hideMeld = true,
 	interrupt = { { spell = "es", key = "hide" } },
 	cd = { es = 6 },
