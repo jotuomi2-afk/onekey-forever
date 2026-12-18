@@ -202,6 +202,7 @@ point to several tests; names are matched on their beginning.
 | REQ-111 | In a fight, while a hostile player in the target casts, every class sees the cast's own name big on the screen (handed to the text unread: it is secret) and the casts of that class worth an interrupt; nothing for a mob, a secret answer, out of a fight or with /okd interrupt off | pvp: another player's cast is shown |
 | REQ-112 | Against another player the druid's STUN! comes before the two-enemies text (a pet), also against a druid and a shaman, and from 8 s into the fight against a mage, a priest or a warlock; for 4 s after Bash the HUD says to get behind him or heal, for 3 s after the cat's Feral Charge or Pounce it names Ctrl+F and Shred | pvp: another player's cast is shown |
 | REQ-113 | With the Feral Charge talent known in any of its forms both charges count as known, the cat's by the id of Forever (414924) | pvp: another player's cast is shown |
+| REQ-114 | The addon counts the player's own stuns (and fears, incapacitates, roots) on the target: the second within 20 s is named "half (DR)", the third "a quarter (DR)", after the third none is named (the paladin is told how long); a new target or 20 s starts over; the general engine passes over an immune stun or Gouge in its interrupt hints, and a class with CL.stun (paladin: Hammer of Justice on Alt+F) is told STUN! against a player when it is ready and in range | pvp: diminishing returns |
 
 ## 6. Threat model (STRIDE)
 

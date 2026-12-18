@@ -100,6 +100,11 @@ from 8 s into the fight), and for a few
 seconds after the player's own Bash, Pounce or Feral Charge the druid's big
 text says to get behind the other player; it counts the player's own cast
 and cannot know whether it landed, so it asks ("IF HE IS STUNNED").
+From 0.53.0 the hints count the player's own stuns, fears, incapacitates
+and roots while that unit is the target (spell names and times of the
+player's own casts;
+a new target starts over) to know when a stun lasts half or not at all;
+the paladin is told STUN! for Hammer of Justice as the druid is for Bash.
 From 0.52.0 the hint for Bash asks the same about Bash ("NO RAGE: Enrage"),
 some helper keys' macros begin with the game's own `/stopcasting`, which
 stops the player's own cast when he presses that key, and the druid's list

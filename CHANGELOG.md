@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.53.0
+
+PvP stun locks: diminishing returns.
+
+- Every class: the addon counts your own stuns on the target. On the same
+  target a second stun within about 20 s lasts half as long, a third a
+  quarter, a fourth does not land (classic's rule; a Forever guide says
+  immune at the third, not confirmed). So the hint says "half (DR)" or "a
+  quarter (DR)", names no stun when the next would not land, and the
+  paladin is told "STUNS WILL NOT HOLD HIM (DR): n s". An interrupt hint
+  passes over a stun or Gouge he is immune to (a short stun still breaks a
+  cast). Fears, incapacitates (Gouge, Sap, Polymorph) and roots are
+  counted apart. A new target starts over. Only your own casts are seen: a
+  stun from someone else, or one he resisted, the addon cannot know.
+- Paladin: against a player "STUN! Alt+F: Hammer of Justice" whenever it is
+  ready and in range, as the druid's STUN! for Bash; you press it.
+
 ## 0.52.0
 
 - Every class, PvP: while the player you target casts, the spell's own name

@@ -2645,6 +2645,92 @@ def main():
                 p.append("no Execute hint: %r" % a)
         return p
 
+    @S.test("pvp: diminishing returns - a second stun on the target is named as half, a third not at all; a new target starts over; the paladin is told STUN! Alt+F")
+    def _():
+        p = []
+        lua = new_lua()
+        set_class(lua, "DRUID", 11, 40, druid_spells(40))
+        lua.execute('STUB.buffs = { ["Mark of the Wild"] = true, ["Thorns"] = true } STUB.form = 1 STUB.inRange = {} '
+                    'STUB.targetName = "Someone" STUB.targetLevel = 40 STUB.targetClass = "normal" STUB.targetIsPlayer = true STUB.targetClassFile = "WARRIOR"')
+        ns, errs = load_addon(lua)
+        p += errs
+        fire, tick = lua.eval("STUB.fire"), lua.eval("STUB.tick")
+        for e in ("ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD"):
+            p += lua_list(fire(e, "OneKeyDruid"))
+        lua.eval("STUB.slash")("mode bear")
+        p += lua_list(tick(4, 0.25))
+        p += lua_list(fire("PLAYER_TARGET_CHANGED"))
+        p += lua_list(fire("PLAYER_REGEN_DISABLED"))
+        lua.execute("STUB.combat = true")
+        hud = lambda: str(ns.DruidHud() or "")
+        p += lua_list(tick(4, 0.25))
+        if "STUN! Alt+F: Bash (ready)" not in hud() or "half" in hud():
+            p.append("no stun yet: %r" % hud())
+        p += lua_list(lua.eval("STUB.castDone")(9005))  # Pounce: a stun
+        p += lua_list(tick(28, 0.25))
+        if "STUN! Alt+F: Bash (ready) - half (DR)" not in hud():
+            p.append("after Pounce Bash is not named as half: %r" % hud())
+        DR = ns.TargetCast.DR
+        DR.Note("Pounce", lua.eval("STUB.now"))  # a second stun (not Bash: its minute would hide it)
+        p += lua_list(tick(2, 0.25))
+        if "STUN! Alt+F: Bash (ready) - a quarter (DR)" not in hud():
+            p.append("after two stuns Bash is not named as a quarter: %r" % hud())
+        DR.Note("Pounce", lua.eval("STUB.now"))  # a third: the next would not land
+        p += lua_list(tick(2, 0.25))
+        if "STUN!" in hud():
+            p.append("a fourth stun is offered: %r" % hud())
+        if DR.Level("stun", lua.eval("STUB.now"))[0] != 3:
+            p.append("three stuns: level %r" % DR.Level("stun", lua.eval("STUB.now"))[0])
+        p += lua_list(tick(84, 0.25))  # 21 s: full again
+        if DR.Level("stun", lua.eval("STUB.now"))[0] != 0:
+            p.append("21 s on the target is still on diminishing returns")
+        p += lua_list(lua.eval("STUB.castDone")(5211))
+        p += lua_list(fire("PLAYER_TARGET_CHANGED"))
+        if DR.Level("stun", lua.eval("STUB.now"))[0] != 0:
+            p.append("a new target starts with the last one's count")
+        # a mob's spell of another kind: no count
+        p += lua_list(lua.eval("STUB.castDone")(5185))
+        if DR.Level("stun", lua.eval("STUB.now"))[0]:
+            p.append("Healing Touch counted as a stun")
+        # the paladin
+        lua, ns, errs, fire, tick = class_session("PALADIN", 2, 40, setup='STUB.cooldown["Hammer of Justice"] = 60 STUB.targetName = "Someone" STUB.targetLevel = 40 STUB.targetIsPlayer = true STUB.targetClassFile = "MAGE" STUB.inRange = {}')
+        p += errs
+        p += lua_list(fire("PLAYER_TARGET_CHANGED"))
+        p += in_combat(lua, fire, tick)
+        a = lambda: str(ns.OneKeyAlert() or "")
+        if "STUN! Alt+F: Hammer of Justice" not in a():
+            p.append("paladin: no STUN! against a player: %r" % a())
+        lua.execute("STUB.inRange = { [\"Hammer of Justice\"] = false }")
+        p += lua_list(tick(2, 0.25))
+        if "STUN!" in a():
+            p.append("paladin: STUN! out of range: %r" % a())
+        lua.execute("STUB.inRange = {}")
+        p += lua_list(lua.eval("STUB.castDone")(853))
+        p += lua_list(tick(2, 0.25))
+        if "STUN!" in a():
+            p.append("paladin: STUN! with Hammer on its cooldown: %r" % a())
+        lua.execute('STUB.targetIsPlayer = false STUB.targetName = "Boar"')
+        p += lua_list(tick(260, 0.25))
+        if "STUN!" in a():
+            p.append("paladin: STUN! against a mob: %r" % a())
+        # a rogue: Kick on its cooldown, Gouge next; Gouge three times on this
+        # target within 20 s: no key named for his cast
+        lua, ns, errs, fire, tick = class_session("ROGUE", 4, 40, setup='STUB.cooldown.Kick = 10 STUB.targetName = "Someone" STUB.targetLevel = 40 STUB.targetIsPlayer = true STUB.targetClassFile = "MAGE"')
+        p += errs
+        p += lua_list(fire("PLAYER_TARGET_CHANGED"))
+        p += in_combat(lua, fire, tick)
+        p += lua_list(lua.eval("STUB.castDone")(1766))
+        p += lua_list(fire("UNIT_SPELLCAST_START", "target", "x", 133))
+        p += lua_list(tick(2, 0.25))
+        if "Gouge" not in a():
+            p.append("rogue: Kick cooling, Gouge is not named: %r" % a())
+        for _ in range(3):
+            ns.TargetCast.DR.Note("Gouge", lua.eval("STUB.now"))
+        p += lua_list(tick(2, 0.25))
+        if "Gouge" in a():
+            p.append("rogue: Gouge named on a target immune to it: %r" % a())
+        return p
+
     @S.test("pvp: another player's cast is shown by its name with the casts of his class worth an interrupt; STUN! past a pet, then go behind him")
     def _():
         p = []

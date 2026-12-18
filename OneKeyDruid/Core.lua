@@ -19,7 +19,7 @@ local function macroText(t) return (ns.Ranks and ns.Ranks.MacroText) and ns.Rank
 local _, CLASS = UnitClass("player")
 if CLASS ~= "DRUID" then return end
 
-local VERSION = "0.52.0"
+local VERSION = "0.53.0"
 local BUTTON = "OneKeyDruidButton"
 -- The buttons of the modifier keys.
 local NAMES = { heal = "OneKeyDruidHeal", cc = "OneKeyDruidStop", behind = "OneKeyDruidBehind",
@@ -424,7 +424,7 @@ local TEXT = {
 		heal = "%s: heal first (%s)", cure = "%s: cure (%s)", buff = "%s: buff (%s)",
 		cFight = "%s: hit", cFinish = "%s: finish it", cForm = "%s: back to your form",
 		cCast = "CASTING! Alt+%s: %s", cCastCat = "CASTING! Alt+%s twice: bear, then %s",
-		cStun = "STUN! Alt+%s: %s (ready)", cStunCat = "STUN! Alt+%s twice: bear, then %s", cRoot = "ROOTED: Shift+%s breaks free", cCharge = "CASTING! Ctrl+%s: %s", cFar = "OUT OF REACH: Ctrl+%s: %s", cOpen = "BEHIND HIM? Ctrl+%s = %s", cStunned = "IF HE IS STUNNED: get behind him, or Shift+%s heals", cRage = "NO RAGE: %s, then Alt+%s: %s", cAgain = "NO FORM: press %s AGAIN for the bear", cGrasp = "NATURE'S GRASP UP: the next one to hit you is rooted - then step back out of its reach", cBack = "Back to caster form: Ctrl+%s",
+		cStun = "STUN! Alt+%s: %s (ready)", cStunCat = "STUN! Alt+%s twice: bear, then %s", cRoot = "ROOTED: Shift+%s breaks free", cCharge = "CASTING! Ctrl+%s: %s", cFar = "OUT OF REACH: Ctrl+%s: %s", cHalf = " - half (DR)", cQuarter = " - a quarter (DR)", cOpen = "BEHIND HIM? Ctrl+%s = %s", cStunned = "IF HE IS STUNNED: get behind him, or Shift+%s heals", cRage = "NO RAGE: %s, then Alt+%s: %s", cAgain = "NO FORM: press %s AGAIN for the bear", cGrasp = "NATURE'S GRASP UP: the next one to hit you is rooted - then step back out of its reach", cBack = "Back to caster form: Ctrl+%s",
 		cHits = "Many hits taken: Shift+%s to heal", cTwo = "2 enemies: Alt+%s stops one, %s if it gets bad", cTwoRun = "2 enemies: Alt+%s stops one, Alt+%s if it gets bad",
 		cMany = "%d enemies: press %s or run", cManyRun = "%d ENEMIES: Alt+%s runs (%s to stand)", cElite = "ELITE: Alt+%s runs (%s to stand)", cManyRoot = "%d ENEMIES: Alt+%s roots one, walk off (%s to stand)", cEliteRoot = "ELITE: Alt+%s roots it, walk off (%s to stand)", mHeal = "Shift held: healing", mStop = "Alt held: stop the mob",
 		mRest = "Alt held: eat and drink", mLeave = "Ctrl held: leave the form", mBehind = "Ctrl held: leave form / attack from behind",
@@ -439,7 +439,7 @@ local TEXT = {
 		heal = "%s: paranna ensin (%s)", cure = "%s: poista (%s)", buff = "%s: buffaa (%s)",
 		cFight = "%s: lyö", cFinish = "%s: viimeistele", cForm = "%s: takaisin muotoon",
 		cCast = "LOITSII! Alt+%s: %s", cCastCat = "LOITSII! Alt+%s kahdesti: karhu, sitten %s",
-		cStun = "TAINNUTA! Alt+%s: %s (valmis)", cStunCat = "TAINNUTA! Alt+%s kahdesti: karhu, sitten %s", cRoot = "JUURISSA: Shift+%s vapauttaa", cCharge = "LOITSII! Ctrl+%s: %s", cFar = "EI YLETY: Ctrl+%s: %s", cOpen = "TAKANA? Ctrl+%s = %s", cStunned = "JOS HÄN ON TAINNUKSISSA: mene taakse, tai Shift+%s parantaa", cRage = "EI RAIVOA: %s, sitten Alt+%s: %s", cAgain = "EI MUOTOA: paina %s UUDESTAAN, niin olet karhu", cGrasp = "NATURE'S GRASP PÄÄLLÄ: seuraava lyöjä jää juuriin - astu sitten pois sen ulottuvilta", cBack = "Takaisin caster-muotoon: Ctrl+%s",
+		cStun = "TAINNUTA! Alt+%s: %s (valmis)", cStunCat = "TAINNUTA! Alt+%s kahdesti: karhu, sitten %s", cRoot = "JUURISSA: Shift+%s vapauttaa", cCharge = "LOITSII! Ctrl+%s: %s", cFar = "EI YLETY: Ctrl+%s: %s", cHalf = " - puolet (DR)", cQuarter = " - neljännes (DR)", cOpen = "TAKANA? Ctrl+%s = %s", cStunned = "JOS HÄN ON TAINNUKSISSA: mene taakse, tai Shift+%s parantaa", cRage = "EI RAIVOA: %s, sitten Alt+%s: %s", cAgain = "EI MUOTOA: paina %s UUDESTAAN, niin olet karhu", cGrasp = "NATURE'S GRASP PÄÄLLÄ: seuraava lyöjä jää juuriin - astu sitten pois sen ulottuvilta", cBack = "Takaisin caster-muotoon: Ctrl+%s",
 		cHits = "Paljon osumia: Shift+%s parantaa", cTwo = "2 vihollista: Alt+%s pysäyttää yhden, %s jos pahenee", cTwoRun = "2 vihollista: Alt+%s pysäyttää yhden, Alt+%s jos pahenee",
 		cMany = "%d vihollista: paina %s tai pakene", cManyRun = "%d VIHOLLISTA: Alt+%s pakenee (%s kestää)", cElite = "ELIITTI: Alt+%s pakenee (%s kestää)", cManyRoot = "%d VIHOLLISTA: Alt+%s juurruttaa yhden, kävele pois (%s kestää)", cEliteRoot = "ELIITTI: Alt+%s juurruttaa, kävele pois (%s kestää)", mHeal = "Shift pohjassa: parannat", mStop = "Alt pohjassa: pysäytä kohde",
 		mRest = "Alt pohjassa: syö ja juo", mLeave = "Ctrl pohjassa: muodosta pois", mBehind = "Ctrl pohjassa: muodosta pois / lyö takaa",
@@ -556,6 +556,20 @@ local function openText(now, form, key, target)
 	return nil
 end
 
+-- Bash on a target its stuns have reached twice within 20 s does nothing;
+-- the second time it lasts half (Casting.lua, DR). nil: no word.
+local function stunDR(now)
+	local DR = ns.TargetCast and ns.TargetCast.DR
+	if not DR then return 0, 0 end
+	return DR.Level("stun", now)
+end
+local function half(text, now)
+	local level = stunDR(now)
+	if level == 1 then return text:gsub("|r$", "") .. tr("cHalf") .. "|r" end
+	if level == 2 then return text:gsub("|r$", "") .. tr("cQuarter") .. "|r" end
+	return text
+end
+
 -- Bash costs 10 rage and a new bear may have none (0.52.0): Enrage gives
 -- it at once (in the owner's logs Demoralizing Roar follows it within half a
 -- second). Enrage is on no key of the addon, so the text names the spell.
@@ -572,9 +586,9 @@ local function interruptText(now, form, key, sos, target, isRooted)
 		if charge then return "|cffff8040" .. tr("cCharge", sos, charge) .. "|r" end
 	end
 	if not known.bash or not known.bear or not (macros.cc or ""):find(N.bash, 1, true) then return nil end
-	if now - own.bash < 60 or not inMelee(form) then return nil end
+	if now - own.bash < 60 or not inMelee(form) or stunDR(now) >= 3 then return nil end
 	if form == "bear" then
-		if usable(N.bash) then return "|cffff8040" .. tr("cCast", key, N.bash) .. "|r" end
+		if usable(N.bash) then return half("|cffff8040" .. tr("cCast", key, N.bash) .. "|r", now) end
 		return rageText(now, key)
 	end
 	-- Outside bear form (mostly a cat) nothing against a mob (0.49.2): the log of 0.49.1 showed it
@@ -582,7 +596,7 @@ local function interruptText(now, form, key, sos, target, isRooted)
 	-- mob's cast costs more damage than the cast (PvE: damage first, owner
 	-- 12.12.). Against a player it stays.
 	if not playerClass() then return nil end
-	return "|cffff8040" .. tr("cCastCat", key, N.bash) .. "|r"
+	return half("|cffff8040" .. tr("cCastCat", key, N.bash) .. "|r", now)
 end
 
 -- Another player out of reach and Feral Charge reaches (0.51.0): say so.
@@ -610,14 +624,15 @@ local function stunText(now, form, key, target)
 	if target ~= "hostile" or db.interrupt == false then return nil end
 	if not known.bash or not known.bear or not (macros.cc or ""):find(N.bash, 1, true) then return nil end
 	if now - own.bash < 60 or not inMelee(form) then return nil end
+	if stunDR(now) >= 3 then return nil end
 	local class = playerClass()
 	if not class or class == "?" then return nil end
 	if not MELEE_CLASS[class] and now - live.at < 8 then return nil end
 	if form == "bear" then
-		if usable(N.bash) then return "|cffff8040" .. tr("cStun", key, N.bash) .. "|r" end
+		if usable(N.bash) then return half("|cffff8040" .. tr("cStun", key, N.bash) .. "|r", now) end
 		return rageText(now, key)
 	end
-	return "|cffff8040" .. tr("cStunCat", key, N.bash) .. "|r"
+	return half("|cffff8040" .. tr("cStunCat", key, N.bash) .. "|r", now)
 end
 
 -- The warnings, big and in the middle of the screen (owner, 25.11.: "much

@@ -156,3 +156,76 @@ function TC.Show(class, now, lang, sound)
 	box:Show()
 	if sound and PlaySound then pcall(PlaySound, 8959) end
 end
+
+-- Diminishing returns (0.53.0; the owner, 18.12.2026: "PvP first: stun
+-- locks, interrupts, think how it works best"). On one target the same kind
+-- of control lasts half as long the second time within about 20 s, a quarter
+-- the third and not at all the fourth (classic's 100/50/25/0; a Forever PvP
+-- guide says immune at the third, which is not confirmed, so the addon takes
+-- the later one; Sap and Gouge share another kind, Blind is apart).
+-- The window is counted from the cast, not from the end of the effect, so
+-- it errs a few seconds short. The addon
+-- counts the player's own casts only, by the spell's name and the time: the
+-- target's auras are secret, so a stun from someone else is not seen and a
+-- resisted one is counted. A new target starts the count over. It only
+-- changes which key a hint names.
+local DR = { n = {}, at = {} }
+TC.DR = DR
+DR.WINDOW = 20
+-- by the id of the first rank; every rank has the same name
+DR.KIND = {
+	[5211] = "stun", [9005] = "stun", [853] = "stun", [1833] = "stun", [408] = "stun", [20549] = "stun",
+	[1776] = "incap", [6770] = "incap", [118] = "incap",
+	[5782] = "fear", [5246] = "fear", [8122] = "fear",
+	[122] = "root", [339] = "root",
+}
+local byName
+local function kindOf(spell)
+	-- built once the client knows the names (not yet at load time)
+	if not byName then
+		local t, any = {}, false
+		local all = true
+		for id, k in pairs(DR.KIND) do
+			local ok, n = false, nil
+			if C_Spell and C_Spell.GetSpellName then ok, n = pcall(C_Spell.GetSpellName, id) end
+			if ok and type(n) == "string" and not secret(n) then t[n], any = k, true else all = false end
+		end
+		if not any then return nil end
+		-- every name known: keep it; else ask again next time
+		if all then byName = t end
+		return t[spell]
+	end
+	return byName[spell]
+end
+DR.KindOf = kindOf
+
+-- the player cast `spell` (a plain string) on the target at `now`
+function DR.Note(spell, now)
+	local k = type(spell) == "string" and kindOf(spell)
+	if not k then return end
+	if now - (DR.at[k] or -999) >= DR.WINDOW then DR.n[k] = 0 end
+	DR.n[k], DR.at[k] = (DR.n[k] or 0) + 1, now
+end
+
+-- 0: full, 1: half, 2: a quarter, 3: immune; and the seconds until it is
+-- full again
+function DR.Level(kind, now)
+	local at = DR.at[kind]
+	if not at or now - at >= DR.WINDOW then return 0, 0 end
+	return math.min(3, DR.n[kind] or 0), at + DR.WINDOW - now
+end
+
+function DR.Reset()
+	DR.n, DR.at = {}, {}
+end
+
+local drFrame = CreateFrame("Frame")
+drFrame:SetScript("OnEvent", function(_, event, unit, _, spellID)
+	if event == "PLAYER_TARGET_CHANGED" then DR.Reset() return end
+	if unit ~= "player" or secret(spellID) or type(spellID) ~= "number" then return end
+	local ok, n = false, nil
+	if C_Spell and C_Spell.GetSpellName then ok, n = pcall(C_Spell.GetSpellName, spellID) end
+	if ok and type(n) == "string" and not secret(n) then DR.Note(n, GetTime()) end
+end)
+pcall(drFrame.RegisterEvent, drFrame, "PLAYER_TARGET_CHANGED")
+pcall(drFrame.RegisterUnitEvent, drFrame, "UNIT_SPELLCAST_SUCCEEDED", "player")

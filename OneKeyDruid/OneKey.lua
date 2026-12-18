@@ -19,7 +19,7 @@ local Logic = ns.Logic
 -- starts the /castsequence lines afresh)
 local function macroText(t) return (ns.Ranks and ns.Ranks.MacroText) and ns.Ranks.MacroText(t) or t end
 
-local VERSION = "0.52.0"
+local VERSION = "0.53.0"
 local PREFIX = "|cff7fd4ffOneKey|r "
 local LIMIT = 255
 local NAMES = { fight = "OneKeyMain", heal = "OneKeyHeal", cc = "OneKeyAlt", behind = "OneKeyCtrl",
@@ -457,7 +457,7 @@ local TEXT = {
 		afk = "Going AFK? Ctrl+%s: hide", noClass = "no list for this class yet",
 		aMelee = "IN MELEE: Ctrl+%s  %s, then step back and %s", aNova = "IN MELEE: Shift+%s  %s", aLance = "FROZEN: step back, Shift+%s x2  %s + %s",
 		aBack = "FROZEN: step back, %s", aCone = "WINTER'S CHILL x%d: close in, Ctrl+%s until %s",
-		aShield = "%s: Ctrl+%s", aKey = "%s: %s%s", aNovaKey = "IN MELEE: %s  %s, then %s", aCast = "CASTING! %s: %s", stun = " (stun lock)", pvp = " (PvP)", aBehind = "%s!  If it is stunned, get behind it: %s%s  %s",
+		aShield = "%s: Ctrl+%s", aKey = "%s: %s%s", aNovaKey = "IN MELEE: %s  %s, then %s", aCast = "CASTING! %s: %s", aStun = "STUN! %s: %s", aHalf = " - half (DR)", aQuarter = " - a quarter (DR)", aImmune = "STUNS WILL NOT HOLD HIM (DR): %d s", stun = " (stun lock)", pvp = " (PvP)", aBehind = "%s!  If it is stunned, get behind it: %s%s  %s",
 		aRange = "OUT OF %s RANGE: step closer, %s waits", aProc = "%s GLOWS: Shift+%s x2  %s + %s", aProcNext = "%s GLOWS: Shift+%s  %s", aProcBar = "%s GLOWS: cast it now" },
 	fi = { target = "%s: etsi kohde", fight = "%s: hyökkää", buff = "%s: buffaa (%s)", conjure = "%s: loihdi (%s)",
 		hold = "ÄLÄ VEDÄ: liian vahva (%s). /okd brave on", dead = "Olet kuollut", mounted = "Ratsailla",
@@ -466,7 +466,7 @@ local TEXT = {
 		afk = "Menossa AFK? Ctrl+%s: piiloon", noClass = "tälle luokalle ei vielä ole listaa",
 		aMelee = "LÄHITAISTELU: Ctrl+%s  %s, sitten taakse ja %s", aNova = "LÄHITAISTELU: Shift+%s  %s", aLance = "JÄÄSSÄ: peräänny, Shift+%s x2  %s + %s",
 		aBack = "JÄÄSSÄ: peräänny, %s", aCone = "WINTER'S CHILL x%d: lähelle, Ctrl+%s kunnes %s",
-		aShield = "%s: Ctrl+%s", aKey = "%s: %s%s", aNovaKey = "LÄHITAISTELU: %s  %s, sitten %s", aCast = "LOITSII! %s: %s", stun = " (stun-lukitus)", pvp = " (PvP)", aBehind = "%s!  Jos se on tainnutettu, taakse: %s%s  %s",
+		aShield = "%s: Ctrl+%s", aKey = "%s: %s%s", aNovaKey = "LÄHITAISTELU: %s  %s, sitten %s", aCast = "LOITSII! %s: %s", aStun = "TAINNUTA! %s: %s", aHalf = " - puolet (DR)", aQuarter = " - neljännes (DR)", aImmune = "TAINNUTUS EI PURE (DR): %d s", stun = " (stun-lukitus)", pvp = " (PvP)", aBehind = "%s!  Jos se on tainnutettu, taakse: %s%s  %s",
 		aRange = "%s EI YLLÄ: mene lähemmäs, %s odottaa", aProc = "%s HEHKUU: Shift+%s x2  %s + %s", aProcNext = "%s HEHKUU: Shift+%s  %s", aProcBar = "%s HEHKUU: casti se nyt" },
 }
 local function tr(key, ...)
@@ -1040,6 +1040,15 @@ end
 -- /okd interrupt off.
 local KEYS = { heal = { "Shift+", "key" }, cc = { "Alt+", "key" }, behind = { "Ctrl+", "key" },
 	free = { "Shift+", "sos" }, hide = { "Ctrl+", "sos" } }
+-- how far the target is into the diminishing returns of what `name` does
+-- (Casting.lua): 0 full, 1 half, 2 immune; and the seconds left
+local function drOf(name, now)
+	local DR = ns.TargetCast and ns.TargetCast.DR
+	local kind = DR and name and DR.KindOf(name)
+	if not kind then return 0, 0 end
+	return DR.Level(kind, now)
+end
+
 local function interruptHint(now)
 	if db.interrupt == false or not (ns.TargetCast and ns.TargetCast.Active(now)) then return nil end
 	if targetKind() ~= "hostile" then return nil end
@@ -1056,6 +1065,9 @@ local function interruptHint(now)
 				ok = okU and not secret(u) and u == true
 			end
 		end
+		-- a stun he is immune to stops nothing: the next one on the list
+		-- (a quarter of a stun still breaks the cast)
+		if ok and name and drOf(name, now) >= 3 then ok = false end
 		if ok and name and held and (macros[r.key] or ""):find(name, 1, true) then
 			-- a key is named only when the cooldown is known to be over
 			local left, sure = cooldownLeft(r.spell, now)
@@ -1065,9 +1077,37 @@ local function interruptHint(now)
 	return nil
 end
 
+-- Against another player, the class's stun when it is ready (0.53.0; the
+-- druid's STUN! since 0.49.0): CL.stun lists them. Not out of its range,
+-- not on a target the player's own stuns have made immune (then: for how
+-- long), and "half" on the second.
+local function stunHint(now)
+	if db.interrupt == false or not CL or not CL.stun or not playerTarget() then return nil end
+	for _, r in ipairs(CL.stun) do
+		local name, K = known[r.spell] and N[r.spell], KEYS[r.key]
+		local held = K and db[K[2]]
+		if name and held and (macros[r.key] or ""):find(name, 1, true) then
+			local level, left = drOf(name, now)
+			local cd, sure = cooldownLeft(r.spell, now)
+			if level >= 3 then
+				if cd == 0 and sure then return tr("aImmune", math.ceil(left)) end
+				return nil
+			end
+			local ok, inRange = false, nil
+			if C_Spell and C_Spell.IsSpellInRange then ok, inRange = pcall(C_Spell.IsSpellInRange, name, "target") end
+			if cd == 0 and sure and not (ok and not secret(inRange) and (inRange == false or inRange == 0)) then
+				return tr("aStun", K[1] .. held, name) .. (level == 1 and tr("aHalf") or level == 2 and tr("aQuarter") or "")
+			end
+		end
+	end
+	return nil
+end
+
 local function alertText(now)
 	local casting = interruptHint(now)
 	if casting then return casting end
+	local stun = stunHint(now)
+	if stun then return stun end
 	local stuck = stuckHint(now)
 	if stuck then return stuck end
 	-- after a stun or Gouge: go behind the mob, and the key for it (rogue)

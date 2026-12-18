@@ -605,6 +605,9 @@ C.PALADIN = {
 	cc = { { "raw", "/stopcasting [harm,nodead]", needs = { "hoj" } }, { "cast", "hoj", H } },
 	-- the target casts: the stun stops it
 	interrupt = { { spell = "hoj", key = "cc" } },
+	-- against a player Hammer of Justice whenever it is ready (0.53.0; the
+	-- owner: stun locks first). The HUD names Alt+F; the player presses.
+	stun = { { spell = "hoj", key = "cc" } },
 	cd = { hoj = 60 },
 	behind = { { "cast", "purify", "[@player]" } },
 	sos = { { "raw", "/stopcasting [combat]", needs = { "ds" } }, { "cast", "ds", "" }, { "potion" } },
