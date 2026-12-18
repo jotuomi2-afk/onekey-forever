@@ -10,14 +10,21 @@
 |---|---|---|
 | **F** | buffs, cures, pulls (Wrath, or Prowl and Shred/Ravage as a cat), fights as bear or cat | buffs, conjures, pulls and fights from the class list |
 | **Shift+F** | heal yourself | the class's defensive spell (mage: Frost Nova) |
-| **Alt+F** | Bash / roots; out of combat eat and drink | crowd control; out of combat eat and drink |
+| **Alt+F** | Bash (the HUD says when) / roots; out of combat eat and drink | crowd control or stun; out of combat eat and drink |
 | **Ctrl+F** | leave form; as a cat: Shred from behind | the class's extra spell |
 | **G** | emergency: heal, then the bear, potion; short of mana a mana potion and straight into the bear | one emergency spell, then the potion |
 | **Alt+G** | run: cat form, then Dash (Travel Form when Dash is not ready) | |
 | **Shift+G** | in a fight: bear, then Swipe; out of a fight cat ↔ bear | get away (mage: Blink) |
-| **Ctrl+G** | hide before going away (Shadowmeld); in a fight, with the talent, Feral Charge | Stealth / Shadowmeld |
+| **Ctrl+G** | hide before going away (Shadowmeld); in a fight, with the talent, Feral Charge | in a fight the interrupt (Pummel, Silence, Death Coil, Scatter Shot, Earth Shock); else Stealth / Shadowmeld |
 
 Class rotations follow the usual leveling advice: the warlock and priest put their damage over time on once and then use the wand, the mage opens with Fireball and keeps the mob slowed with Frostbolt, the rogue chains its stuns, the hunter keeps its pet and Auto Shot going.
+
+## PvP
+
+- Against another player **F** holds a PvP chain of its own: slows and stuns first (Hamstring, Concussive Shot, Kidney Shot, Frost Shock), the druid's bleeds or Ferocious Bite against cloth.
+- While the player you target casts, his spell's name comes up big on the screen with a sound, and under it the spells of his class worth an interrupt. You compare and press: the addon names the key that holds your interrupt or stun.
+- The druid gets **STUN! Alt+F** when Bash is ready, **OUT OF REACH: Ctrl+G** for Feral Charge, and **BEHIND HIM?** after the leap or Pounce.
+- Instant interrupts and escapes stop your own cast first, so Counterspell or Frost Nova go off in the middle of a Frostbolt.
 
 ## On screen
 
