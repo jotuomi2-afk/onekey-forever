@@ -19,7 +19,7 @@ local function macroText(t) return (ns.Ranks and ns.Ranks.MacroText) and ns.Rank
 local _, CLASS = UnitClass("player")
 if CLASS ~= "DRUID" then return end
 
-local VERSION = "0.53.0"
+local VERSION = "0.54.0"
 local BUTTON = "OneKeyDruidButton"
 -- The buttons of the modifier keys.
 local NAMES = { heal = "OneKeyDruidHeal", cc = "OneKeyDruidStop", behind = "OneKeyDruidBehind",
@@ -381,6 +381,9 @@ local function readState()
 	s.mana = percent(UnitPower("player", 0), UnitPowerMax("player", 0))
 	s.form = formNow()
 	s.target = targetKind()
+	-- Prowl (or Shadowmeld): a plain answer only
+	local okS, st = pcall(function() return IsStealthed and IsStealthed() end)
+	s.stealth = okS and not secret(st) and st == true or (okS and not secret(st) and hasBuff(N.prowl)) or false
 	s.dead = UnitIsDeadOrGhost("player") and true or false
 	s.mounted = IsMounted and IsMounted() and true or false
 	s.taxi = UnitOnTaxi and UnitOnTaxi("player") and true or false

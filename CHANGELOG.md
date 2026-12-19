@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.54.0
+
+- Druid, in Prowl: F no longer leaves the form for Thorns, a Mark of the
+  Wild, a cure or a heal. That took the stealth with it (the owner: "in
+  stealth behind the enemy it suddenly comes out into caster form to
+  heal"; in the log of 0.53.0 Prowl, F, Thorns 19 times). In Prowl F pulls
+  the enemy you target, or picks one; buffs wait for the end of the fight.
+- Druid, Shift+F in Prowl in cat form with an enemy targeted does nothing:
+  the heal would leave the form (once in the log the fight began in caster
+  form that way). Without a target, or out of Prowl, it heals as before.
+
 ## 0.53.0
 
 PvP stun locks: diminishing returns.

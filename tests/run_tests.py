@@ -2645,6 +2645,37 @@ def main():
                 p.append("no Execute hint: %r" % a)
         return p
 
+    @S.test("druid: in Prowl F never leaves the form for a buff or a heal, and Shift+F does nothing with an enemy targeted")
+    def _():
+        p = []
+        lua = new_lua()
+        set_class(lua, "DRUID", 11, 29, druid_spells(29))
+        lua.execute('STUB.buffs = { ["Mark of the Wild"] = true } STUB.form = 3')
+        ns, errs = load_addon(lua)
+        p += errs
+        fire, tick = lua.eval("STUB.fire"), lua.eval("STUB.tick")
+        for e in ("ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD"):
+            p += lua_list(fire(e, "OneKeyDruid"))
+        main = lambda: macro_attrs(lua).get("OneKeyDruidButton:macrotext", "")
+        p += lua_list(tick(4, 0.25))
+        if "Thorns" not in main():
+            p.append("out of Prowl, no target: Thorns is not offered: %r" % main())
+        lua.execute('STUB.stealthed = true STUB.buffs.Prowl = true STUB.targetName = "Blackrock Champion" STUB.targetLevel = 28')
+        p += lua_list(fire("PLAYER_TARGET_CHANGED"))
+        p += lua_list(tick(4, 0.25))
+        t = main()
+        if "Thorns" in t or "cancelform" in t or "Rejuvenation" in t:
+            p.append("in Prowl behind a mob F leaves the form: %r" % t)
+        lua.execute('STUB.targetName = nil')
+        p += lua_list(fire("PLAYER_TARGET_CHANGED"))
+        p += lua_list(tick(4, 0.25))
+        if "Thorns" in main():
+            p.append("in Prowl with no target F casts Thorns: %r" % main())
+        h = macro_attrs(lua).get("OneKeyDruidHeal:macrotext", "")
+        if not h.startswith("/stopmacro [form:3,stealth,harm,nodead]\n/cancelform [form]"):
+            p.append("Shift+F in Prowl with an enemy leaves the form: %r" % h)
+        return p
+
     @S.test("pvp: diminishing returns - a second stun on the target is named as half, a third not at all; a new target starts over; the paladin is told STUN! Alt+F")
     def _():
         p = []

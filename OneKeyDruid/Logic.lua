@@ -84,6 +84,12 @@ function Logic.Decide(s)
 	local cfg, k, b = s.cfg, s.known, s.buffs
 	if s.dead then return "none", "dead" end
 	if s.taxi or s.mounted then return "none", "mounted" end
+	-- In Prowl the press is for the pull, never a buff, a cure or a heal
+	-- that leaves the form and the stealth with it (the owner, 19.12.2026:
+	-- "in stealth behind the enemy it suddenly comes out into caster form to
+	-- heal"; the log of 0.53.0: Prowl, F, Thorns, the cat gone, 19 times).
+	-- Shift+F heals when you mean to.
+	if s.stealth then return "attack", s.target == "hostile" and "fight" or "target" end
 
 	-- hp and mana are nil where the client keeps them secret (WoW: Forever).
 	-- Then the key cannot choose to heal, eat or drink: Shift and Alt do
@@ -902,7 +908,13 @@ function Logic.BuildMacros(known, N, forms, mode, cfg, items)
 		if #quick > 1 then quick[#quick + 1] = N.ht end
 		local calm = { N.ht }
 		if known.rejuv then calm[2] = N.rejuv end
-		local e = { { "/cancelform [form]", 1 } }
+		local e = {}
+		-- In Prowl with an enemy targeted the key does nothing: a heal would
+		-- leave the form and the stealth (0.54.0, the log of 0.53.0: Shift+F
+		-- in Prowl behind the mob, the fight began in caster form). F or
+		-- Ctrl+F opens; without a target, or out of Prowl, it heals.
+		if C then e[#e + 1] = { ("/stopmacro [form:%d,stealth,harm,nodead]"):format(C), 1 } end
+		e[#e + 1] = { "/cancelform [form]", 1 }
 		-- Optional: root the mob first (outdoors), to step away from it.
 		if cfg.escape and known.roots then e[#e + 1] = { once("[harm,nodead,outdoors] ", N.roots), 2 } end
 		e[#e + 1] = { seq("[combat,@player] ", "10", quick), 1 }
