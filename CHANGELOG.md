@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.55.4
+
+- Druid, PvP: with an enemy WARRIOR or PALADIN picked out of the fight, as a cat
+  or in caster form, the big text says "BEAR BEFORE THE STUN - Shift+G".
+  Reason: a form cannot be taken while stunned, so the bear has to be there
+  before the stun lands (the log of 20.12.2026: a level 32 warrior killed the
+  level 33 cat in 11.3 s, 1466 damage on 1309 health, and STUN! came 0.6 s
+  into the fight). In Prowl the text is the opener instead (the guides: stealth,
+  stun and bleeds, then the bear): "OPEN from behind with Ctrl+F, then BEAR
+  before the stun - Shift+G" (the guides: Ravage does not stun, Pounce does and
+  comes at level 36; the opener key is left as it is). Text only: no macro or form changes (the chain choice
+  needs a bear model in tools/sim first). Off with /okd interrupt off.
+  REQ-121.
+
 ## 0.55.3
 
 - Druid G: Nature's Grasp is the key's last line even when the mana estimate

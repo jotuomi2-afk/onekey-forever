@@ -19,7 +19,7 @@ local function macroText(t) return (ns.Ranks and ns.Ranks.MacroText) and ns.Rank
 local _, CLASS = UnitClass("player")
 if CLASS ~= "DRUID" then return end
 
-local VERSION = "0.55.3"
+local VERSION = "0.55.4"
 local BUTTON = "OneKeyDruidButton"
 -- The buttons of the modifier keys.
 local NAMES = { heal = "OneKeyDruidHeal", cc = "OneKeyDruidStop", behind = "OneKeyDruidBehind",
@@ -432,7 +432,7 @@ local TEXT = {
 		cMany = "%d enemies: press %s or run", cManyRun = "%d ENEMIES: Alt+%s runs (%s to stand)", cElite = "ELITE: Alt+%s runs (%s to stand)", cManyRoot = "%d ENEMIES: Alt+%s roots one, walk off (%s to stand)", cEliteRoot = "ELITE: Alt+%s roots it, walk off (%s to stand)", mHeal = "Shift held: healing", mStop = "Alt held: stop the mob",
 		mRest = "Alt held: eat and drink", mLeave = "Ctrl held: leave the form", mBehind = "Ctrl held: leave form / attack from behind",
 		low = "LOW HEALTH   press %s", lowNoSos = "LOW HEALTH   Shift+%s", healHint = "Heal: Shift+%s", drinkHint = "Low mana: Alt+%s to drink",
-		enemies = "%d ENEMIES", run = "RUN AWAY!  %s", catProwl = "%s: Prowl", swim = "%s: %s", swimming = "in the water", toBear = "BEAR: Shift+%s (then the fight key or Shift+%s: Swipe)", catOpen = "%s: Pounce/Claw · behind the mob: Ctrl+%s Ravage/Shred", prowlBehind = "BEHIND the mob: Ctrl+%s = %s", hold = "DO NOT PULL: too strong (%s). /okd brave on", camp = "DO NOT PULL: %d more mobs close. /okd brave on", crowd = "%s: careful, %d more mobs close",
+		enemies = "%d ENEMIES", run = "RUN AWAY!  %s", catProwl = "%s: Prowl", swim = "%s: %s", swimming = "in the water", toBear = "BEAR: Shift+%s (then the fight key or Shift+%s: Swipe)", catOpen = "%s: Pounce/Claw · behind the mob: Ctrl+%s Ravage/Shred", prowlBehind = "BEHIND the mob: Ctrl+%s = %s", bearFirst = "%s STUNS: BEAR BEFORE THE STUN - Shift+%s", bearOpen = "%s STUNS: OPEN from behind with Ctrl+%s, then BEAR before the stun - Shift+%s", hold = "DO NOT PULL: too strong (%s). /okd brave on", camp = "DO NOT PULL: %d more mobs close. /okd brave on", crowd = "%s: careful, %d more mobs close",
 		afk = "Going AFK? Ctrl+%s: Shadowmeld", mHide = "Ctrl held: hide (Shadowmeld)",
 	},
 	fi = {
@@ -447,7 +447,7 @@ local TEXT = {
 		cMany = "%d vihollista: paina %s tai pakene", cManyRun = "%d VIHOLLISTA: Alt+%s pakenee (%s kestää)", cElite = "ELIITTI: Alt+%s pakenee (%s kestää)", cManyRoot = "%d VIHOLLISTA: Alt+%s juurruttaa yhden, kävele pois (%s kestää)", cEliteRoot = "ELIITTI: Alt+%s juurruttaa, kävele pois (%s kestää)", mHeal = "Shift pohjassa: parannat", mStop = "Alt pohjassa: pysäytä kohde",
 		mRest = "Alt pohjassa: syö ja juo", mLeave = "Ctrl pohjassa: muodosta pois", mBehind = "Ctrl pohjassa: muodosta pois / lyö takaa",
 		low = "VÄHÄN HP:TA   paina %s", lowNoSos = "VÄHÄN HP:TA   Shift+%s", healHint = "Paranna: Shift+%s", drinkHint = "Mana vähissä: Alt+%s juo",
-		enemies = "%d VIHOLLISTA", run = "PAKENE!  %s", catProwl = "%s: hiivi (Prowl)", swim = "%s: %s", swimming = "vedessä", toBear = "KARHUKSI: Shift+%s (sitten taistelunäppäin tai Shift+%s: Swipe)", catOpen = "%s: Pounce/Claw · mobin takana: Ctrl+%s Ravage/Shred", prowlBehind = "Mobin TAKANA: Ctrl+%s = %s", hold = "ÄLÄ VEDÄ: liian vahva (%s). /okd brave on", camp = "ÄLÄ VEDÄ: %d muuta mobia lähellä. /okd brave on", crowd = "%s: varo, %d muuta mobia lähellä",
+		enemies = "%d VIHOLLISTA", run = "PAKENE!  %s", catProwl = "%s: hiivi (Prowl)", swim = "%s: %s", swimming = "vedessä", toBear = "KARHUKSI: Shift+%s (sitten taistelunäppäin tai Shift+%s: Swipe)", catOpen = "%s: Pounce/Claw · mobin takana: Ctrl+%s Ravage/Shred", prowlBehind = "Mobin TAKANA: Ctrl+%s = %s", bearFirst = "%s TAINNUTTAA: KARHUKSI ENNEN STUNNIA - Shift+%s", bearOpen = "%s TAINNUTTAA: AVAA takaa Ctrl+%s:llä, sitten KARHUKSI ennen stunnia - Shift+%s", hold = "ÄLÄ VEDÄ: liian vahva (%s). /okd brave on", camp = "ÄLÄ VEDÄ: %d muuta mobia lähellä. /okd brave on", crowd = "%s: varo, %d muuta mobia lähellä",
 		afk = "Menossa AFK? Ctrl+%s: Shadowmeld", mHide = "Ctrl pohjassa: piiloon (Shadowmeld)",
 	},
 }
@@ -1716,6 +1716,26 @@ local function update()
 		local okP, prowling = pcall(hasBuff, N.prowl)
 		if okP and prowling then
 			big = "|cffffd060" .. tr("prowlBehind", key, known.ravage and N.ravage or N.shred) .. "|r"
+		end
+	end
+	-- A player who stuns (0.55.4; the log of 20.12.: a level 32 warrior killed
+	-- a level 33 cat in 11 s, and STUN! came 0.6 s into the fight): no form
+	-- can be taken while stunned, so the bear has to be there before it
+	-- lands. Out of the fight only, in the form that is not the bear, on
+	-- the class that stuns and hits hard (the owner decides the rest).
+	if s.form ~= "bear" and db.interrupt ~= false and (known.bear or known.direbear)
+		and (action == "attack" or action == "catpull") then
+		local class = playerClass()
+		if class == "WARRIOR" or class == "PALADIN" then
+			-- in Prowl the opener comes first (the guides: stealth, stun and
+			-- bleeds, then the bear), and it replaces the behind-text
+			local okS, prowl = pcall(hasBuff, N.prowl)
+			if okS and prowl and s.form == "cat" and macros.behind and macros.behindIsShred then
+				big = "|cffff8040" .. tr("bearOpen", class, key, db.sos or "G") .. "|r"
+			else
+				local line = "|cffff8040" .. tr("bearFirst", class, db.sos or "G") .. "|r"
+				big = big and (line .. "\n" .. big) or line
+			end
 		end
 	end
 	setAlert(big)

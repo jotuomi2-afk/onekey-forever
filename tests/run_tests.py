@@ -2697,6 +2697,67 @@ def main():
             p.append("Shift+F in Prowl with an enemy leaves the form: %r" % h)
         return p
 
+    @S.test("pvp: a warrior or paladin picked out of the fight: the big text says the bear comes before the stun (0.55.4)")
+    def _():
+        p = []
+        lua = new_lua()
+        set_class(lua, "DRUID", 11, 33, druid_spells(33))
+        lua.execute('STUB.buffs = { ["Mark of the Wild"] = true, ["Thorns"] = true } STUB.form = 3 STUB.inRange = {} '
+                    'STUB.targetName = "Someone" STUB.targetLevel = 32 STUB.targetClass = "normal" STUB.targetIsPlayer = true STUB.targetClassFile = "WARRIOR"')
+        ns, errs = load_addon(lua)
+        p += errs
+        fire, tick = lua.eval("STUB.fire"), lua.eval("STUB.tick")
+        for e in ("ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD"):
+            p += lua_list(fire(e, "OneKeyDruid"))
+        lua.eval("STUB.slash")("sos G")
+        p += lua_list(tick(6, 0.25))
+        p += lua_list(fire("PLAYER_TARGET_CHANGED"))
+        p += lua_list(tick(4, 0.25))
+        big = lambda: ns.DruidAlert() or ""
+        if "BEFORE THE STUN" not in big() or "Shift+G" not in big() or "WARRIOR" not in big():
+            p.append("a warrior picked as a cat, the big text says %r" % big())
+        lua.execute('STUB.buffs["Prowl"] = true')
+        p += lua_list(tick(4, 0.25))
+        if "OPEN from behind" not in big() or "Ctrl+F" not in big() or "Shift+G" not in big():
+            p.append("a warrior picked in Prowl, the big text says %r" % big())
+        lua.execute('STUB.buffs["Prowl"] = nil')
+        p += lua_list(tick(4, 0.25))
+        lua.execute('STUB.targetClassFile = "PALADIN"')
+        p += lua_list(fire("PLAYER_TARGET_CHANGED"))
+        p += lua_list(tick(4, 0.25))
+        if "BEFORE THE STUN" not in big():
+            p.append("a paladin: %r" % big())
+        for cls in ("MAGE", "ROGUE", "PRIEST"):
+            lua.execute('STUB.targetClassFile = "%s"' % cls)
+            p += lua_list(fire("PLAYER_TARGET_CHANGED"))
+            p += lua_list(tick(4, 0.25))
+            if "BEFORE THE STUN" in big():
+                p.append("%s is told the bear: %r" % (cls, big()))
+        lua.execute('STUB.targetClassFile = "WARRIOR" STUB.targetIsPlayer = false')
+        p += lua_list(fire("PLAYER_TARGET_CHANGED"))
+        p += lua_list(tick(4, 0.25))
+        if "BEFORE THE STUN" in big():
+            p.append("a mob is told the bear: %r" % big())
+        lua.execute('STUB.targetIsPlayer = true STUB.form = 1')
+        p += lua_list(fire("PLAYER_TARGET_CHANGED"))
+        p += lua_list(tick(4, 0.25))
+        if "BEFORE THE STUN" in big():
+            p.append("a bear is told the bear: %r" % big())
+        lua.execute("STUB.form = 3")
+        p += lua_list(tick(4, 0.25))
+        lua.eval("STUB.slash")("interrupt off")
+        p += lua_list(tick(4, 0.25))
+        if "BEFORE THE STUN" in big():
+            p.append("/okd interrupt off leaves the text on: %r" % big())
+        lua.eval("STUB.slash")("interrupt on")
+        p += lua_list(tick(4, 0.25))
+        lua.execute("STUB.combat = true")
+        p += lua_list(fire("PLAYER_REGEN_DISABLED"))
+        p += lua_list(tick(4, 0.25))
+        if "BEFORE THE STUN" in big():
+            p.append("in the fight the text stays: %r" % big())
+        return p
+
     @S.test("pvp: diminishing returns - a second stun on the target is named as half, a third not at all; a new target starts over; the paladin is told STUN! Alt+F")
     def _():
         p = []

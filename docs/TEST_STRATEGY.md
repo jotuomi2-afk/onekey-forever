@@ -209,6 +209,7 @@ point to several tests; names are matched on their beginning.
 | REQ-118 | The "OKD Prowl" macro that stands on the player's own Prowl button leaves stealth on a second press: after the cast line (`[noform:C] Cat Form; [nostealth] Prowl`, whose guard keeps a press that has just prowled from cancelling) comes `/cancelaura [form:C,stealth] Prowl`; an older macro body is put right | druid: Prowl on the bar becomes cat form |
 | REQ-119 | The C+ log line names the target's class only for an enemy player (`targetKind() == "hostile"`); a friendly player, such as a buff target, is written without a class | log: the class of the target is written only for an enemy player |
 | REQ-120 | G's Nature's Grasp line (`/castsequence [combat,form:B] reset=combat Nature's Grasp, null`) is the last line whenever Grasp is known and there is a bear, whatever the mana estimate says | druid: G fits the mana left after the pull (death in the log of 21.11.) |
+| REQ-121 | An enemy warrior or paladin picked out of the fight, with a form other than the bear and the bear known, shows the big text "BEAR BEFORE THE STUN - Shift+<G>"; no other class, no mob, no fight, not with /okd interrupt off | pvp: a warrior or paladin picked out of the fight: the big text says the bear comes before the stun (0.55.4) |
 
 ## 6. Threat model (STRIDE)
 
