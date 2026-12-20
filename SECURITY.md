@@ -38,7 +38,9 @@ What the addon does use, and why it stays within the rules: out of combat
 it estimates health and mana from numbers the client hands out as plain
 values (the damage meter's totals, `IsSpellUsable`, the maximum health),
 and it looks at which spells reach the target and how long they take to
-cast (the mage's opener).
+cast (the mage's opener). In combat it only reads the client's list of
+control effects on the player (stun, fear, root ...; `C_LossOfControl`, plain
+values only) to write them to the session log; that changes no macro.
 The estimate only chooses which macro sits on the key before the next
 press. The player still presses for every action, and nothing is chosen
 during combat, when the macro is locked.

@@ -441,10 +441,15 @@ C_Timer = {
 -- as in the client. STUB.meter = false turns it off.
 -- loss of control: STUB.rooted = true puts a root on the player
 STUB.rooted = false
+-- STUB.control = { locType = "STUN", duration = 4, startTime = 10 } puts that
+-- effect on the player (a field left out is a field the client did not give)
+STUB.control = nil
 C_LossOfControl = {
-	GetActiveLossOfControlDataCount = function() return STUB.rooted and 1 or 0 end,
+	GetActiveLossOfControlDataCount = function() return (STUB.rooted or STUB.control) and 1 or 0 end,
 	GetActiveLossOfControlData = function(i)
-		if STUB.rooted and i == 1 then return { locType = "ROOT", duration = 8 } end
+		if i ~= 1 then return nil end
+		if STUB.control then return STUB.control end
+		if STUB.rooted then return { locType = "ROOT", duration = 8 } end
 	end,
 }
 STUB.meter = true

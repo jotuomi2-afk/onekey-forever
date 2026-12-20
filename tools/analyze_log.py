@@ -241,15 +241,34 @@ def pvp(e):
     from 0.46.0). The target is logged as "player". Fights, wins (a kill or
     the fight over with no death), deaths, the median seconds, and how many
     times each stun, slow or interrupt went off in them. From 0.51.0 the
-    line ends with the other player's class: fights per class. None without one."""
+    line ends with the other player's class: fights per class. None without one.
+
+    From 0.55.0 (REQ-117): `cc_taken`, the control the player suffered in
+    them ("LC|kind|seconds": count and seconds per kind), and the time with no
+    cast of its own: `longest_gap_s` and `idle_share` (the part of the fight
+    time spent in gaps of over 3 s, which is a stun, a chase or a lost
+    target; with `cc_taken` empty it is the last two)."""
     fights = wins = deaths = 0
     against = collections.Counter()
     secs, control, chains = [], collections.Counter(), collections.Counter()
-    inside, died, start = False, False, 0.0
+    cc, cc_secs = collections.Counter(), collections.Counter()
+    gaps, total, idle, longest = [], 0.0, 0.0, 0.0
+    inside, died, start, last = False, False, 0.0, 0.0
+
+    def close(at):
+        nonlocal total, idle, longest, last
+        g = at - last
+        if g > longest:
+            longest = g
+        if g > 3:
+            idle += g
+        total += at - start
+
     for x in e:
         if x[1] == "C+":
             inside = len(x) > 2 and x[2] == "player"
             died, start = False, num(x[0])
+            last = start
             if inside:
                 fights += 1
                 chains[x[6] if len(x) > 6 and x[6] else "-"] += 1
@@ -259,18 +278,34 @@ def pvp(e):
             continue
         elif x[1] == "A" and x[2] in PVP_CONTROL:
             control[x[2]] += 1
-        elif x[1] == "D+":
+        if inside and x[1] == "A":
+            g = num(x[0]) - last
+            if g > longest:
+                longest = g
+            if g > 3:
+                idle += g
+            last = num(x[0])
+        elif inside and x[1] == "LC" and len(x) > 2:
+            cc[x[2]] += 1
+            cc_secs[x[2]] += num(x[3]) if len(x) > 3 else 0.0
+        elif inside and x[1] == "D+":
             died = True
             deaths += 1
-        elif x[1] == "C-":
+        elif inside and x[1] == "C-":
+            close(num(x[0]))
             secs.append(num(x[2]))
             wins += not died
             inside = False
     if not fights:
         return None
-    return {"fights": fights, "won_or_left": wins, "deaths": deaths, "chains": dict(chains),
-            "median_s": round(statistics.median(secs), 1) if secs else None,
-            "control": dict(control.most_common(8)), "against": dict(against)}
+    out = {"fights": fights, "won_or_left": wins, "deaths": deaths, "chains": dict(chains),
+           "median_s": round(statistics.median(secs), 1) if secs else None,
+           "control": dict(control.most_common(8)), "against": dict(against)}
+    if cc or longest:
+        out["cc_taken"] = {k: (cc[k], round(cc_secs[k], 1)) for k in cc}
+        out["longest_gap_s"] = round(longest, 1)
+        out["idle_share"] = round(idle / total, 2) if total else 0.0
+    return out
 
 
 # Spells a chain casts once per target and that never repeat by design (a

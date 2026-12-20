@@ -714,7 +714,7 @@ def main():
             p.append("40 %% missing before a tough mob: %s (should heal)" % r)
         return p
 
-    @S.test("druid: G is Rejuvenation with the potion, Nature's Grasp (when ready), then the bear")
+    @S.test("druid: G is Rejuvenation with the potion, then the bear and Nature's Grasp as the last line, also on its cooldown")
     def _():
         p = []
         lua = new_lua()
@@ -777,8 +777,12 @@ def main():
         p += lua_list(fire("PLAYER_REGEN_ENABLED"))
         p += lua_list(tick(4, 0.25))
         p += lua_list(fire("PLAYER_REGEN_DISABLED"))
-        if "Nature's Grasp" in sos():
-            p.append("next fight within a minute: G still has Grasp (it would stop the key)")
+        # 0.55.0 (owner, 20.12.: "Nature's Grasp does not go off from G"): it
+        # is the last line, so on its cooldown it fails after everything else
+        # has gone off and stops nothing. Left out, a fight that began within
+        # a minute of the last one had no Grasp on G for its whole length.
+        if not sos().endswith("Nature's Grasp, null"):
+            p.append("next fight within a minute: G lost Grasp as its last line: %r" % sos())
         return p
 
     @S.test("druid: cat finishers are Rip first, then Ferocious Bite once it is learned")
@@ -895,17 +899,20 @@ def main():
         p = []
         lua = new_lua()
         nsl, _ = load_addon(lua, ["Logic.lua"])
+        GR = "/castsequence [combat] reset=combat Nature's Grasp, null"
         o = druid_macros(lua, nsl, 30, "cat", forms="{B=1,A=2,C=3,T=4}")
-        if (o.run or "").split("\n") != ["/cast [noform:3] Cat Form", "/cast [form:3] Dash"]:
+        # Dash once a fight (a plain cast on its cooldown would stop the macro
+        # before Nature's Grasp) and Nature's Grasp the last line (0.55.0)
+        if (o.run or "").split("\n") != ["/cast [noform:3] Cat Form", "/castsequence [combat,form:3] reset=combat Dash, null", GR]:
             p.append("Alt+G with Dash is %r" % o.run)
-        if o.runSlow != "/cast [outdoors,noform:4] Travel Form; [indoors,noform:3] Cat Form":
+        if o.runSlow != "/cast [outdoors,noform:4] Travel Form; [indoors,noform:3] Cat Form\n" + GR:
             p.append("Alt+G without Dash at 30 is %r" % o.runSlow)
         o = druid_macros(lua, nsl, 24, "cat")
-        if o.run or o.runSlow != "/cast [noform:3] Cat Form":
+        if o.run or o.runSlow != "/cast [noform:3] Cat Form\n" + GR:
             p.append("level 24 (no Dash, no Travel Form): %r / %r" % (o.run, o.runSlow))
         # before the cat (10.12.: a bear at 16 with two mobs, G did nothing,
-        # a death): Alt+G leaves the form and roots, again on each press;
-        # with Nature's Grasp ready, Grasp first (once a fight)
+        # a death): Alt+G leaves the form and roots, again on each press.
+        # Nature's Grasp is on G there, not on this key (0.55.0)
         o = druid_macros(lua, nsl, 14, "bear")
         # the bear is left only with a live enemy targeted; never the
         # swimming or travel form
@@ -915,25 +922,24 @@ def main():
         # caster in melee with no mana for the bear is worse than the bear)
         poor = "{cost={rejuv=40, wrath=30, moonfire=40, form=90, bear=90, grasp=50, roots=55}, est=60, ub=70, max=400}"
         o2 = druid_macros(lua, nsl, 16, "bear", mana=poor)
-        if o2.runSlow or o2.runGrasp:
-            p.append("mana short and Alt+G still leaves the bear: %r / %r" % (o2.runSlow, o2.runGrasp))
-        if (o.runGrasp or "").split("\n") != ["/cancelform [form:1,combat]", "/castsequence [noform,combat] reset=combat Nature's Grasp, null",
-                                               "/cast [harm,nodead,combat] Entangling Roots"]:
-            p.append("Alt+G with Nature's Grasp before the cat: %r" % o.runGrasp)
-        # with the cat: Grasp, then the cat (no Dash yet); a cat skips the Grasp step
-        o = druid_macros(lua, nsl, 24, "cat")
-        if (o.runGrasp or "").split("\n") != ["/cancelform [form:1,combat]", "/castsequence [noform,combat] reset=combat Nature's Grasp, null",
-                                               "/cast [noform:3] Cat Form"]:
-            p.append("Alt+G with Nature's Grasp at 24: %r" % o.runGrasp)
+        if o2.runSlow:
+            p.append("mana short and Alt+G still leaves the bear: %r" % o2.runSlow)
+        # mana proven short of the cat and Grasp: the cat alone, no Grasp line
+        broke = "{cost={form=180,cat=180,bear=180,rejuv=105,wrath=55,moonfire=75,grasp=50,ff=60},est=100,ub=105,max=700}"
+        o4 = druid_macros(lua, nsl, 30, "cat", mana=broke, forms="{B=1,A=2,C=3,T=4}")
+        if "Nature" in (o4.run or "") or "Nature" in (o4.runSlow or ""):
+            p.append("mana proven short and the run key has Grasp: %r / %r" % (o4.run, o4.runSlow))
         # no roots known (below 8): no key
         o = druid_macros(lua, nsl, 6, "caster")
-        if o.run or o.runSlow or o.runGrasp:
+        if o.run or o.runSlow:
             p.append("a druid with neither roots nor the cat has a run key: %r" % o.runSlow)
         for lvl in (26, 30, 40):
             o = druid_macros(lua, nsl, lvl, "cat", forms="{B=1,A=2,C=3,T=4}")
             for m in (o.run, o.runSlow):
-                if "Dash" in m.split("\n")[0] or len(m) > 255 or "Nature" in m or "item:" in m:
-                    p.append("level %d: something that can fail stands before the form, or too long: %r" % (lvl, m))
+                ls = m.split("\n")
+                # nothing that can fail before the form; Grasp is only ever last
+                if "Dash" in ls[0] or len(m) > 255 or "item:" in m or any("Nature" in l for l in ls[:-1]) or "Nature" not in ls[-1]:
+                    p.append("level %d: something that can fail stands before the form, no Grasp last, or too long: %r" % (lvl, m))
         # in the client: bound to Alt+G, and the Dash variant only when Dash is ready
         lua = new_lua()
         set_class(lua, "DRUID", 11, 27, druid_spells(27))
@@ -4108,6 +4114,53 @@ def main():
             p.append("a session with no Y or finisher lines is not None")
         return p
 
+    @S.test("log: control suffered is written once as LC|kind|seconds, for the druid and for every other class; a secret value is not written")
+    def _():
+        p = []
+        for cls, cid, setup in (("DRUID", 11, 'STUB.form = 3 STUB.buffs = { ["Mark of the Wild"] = true, ["Thorns"] = true }'),
+                                ("WARRIOR", 1, "")):
+            lua = new_lua()
+            if cls == "DRUID":
+                set_class(lua, cls, cid, 30, druid_spells(30))
+            else:
+                probe, _x = load_addon(new_lua(), ["Classes.lua"])
+                set_class(lua, cls, cid, 30, {v[1]: v[2] for v in probe.CLASSES[cls].spells.values()})
+            lua.execute(setup)
+            ns, errs = load_addon(lua)
+            p += errs
+            fire, tick = lua.eval("STUB.fire"), lua.eval("STUB.tick")
+            for e in ("ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD"):
+                p += lua_list(fire(e, "OneKeyDruid"))
+            p += lua_list(tick(2, 0.25))
+            lua.execute('OneKeyDruidDB.log = true OneKeyDruidDB.lines = OneKeyDruidDB.lines or {}')
+            lines = lambda: [l for l in lua_list(lua.eval("OneKeyDruidDB.lines")) if "|LC|" in l]
+            # the log is started by a slash command or a login with it on: start it
+            lua.eval("STUB.slash")("log on")
+            p += lua_list(tick(1, 0.25))
+            before = len(lines())
+            lua.execute('STUB.control = { locType = "STUN", duration = 4, startTime = 10 }')
+            p += lua_list(fire("LOSS_OF_CONTROL_ADDED"))
+            p += lua_list(fire("LOSS_OF_CONTROL_ADDED"))  # the same effect reported again
+            got = lines()[before:]
+            if len(got) != 1 or not got[0].endswith("|LC|STUN|4.0"):
+                p.append("%s: a stun is logged once as LC|STUN|4.0: %r" % (cls, got))
+            lua.execute('STUB.control = { locType = "FEAR", startTime = 20 }')
+            p += lua_list(fire("LOSS_OF_CONTROL_ADDED"))
+            got = lines()[before:]
+            if len(got) != 2 or not got[1].endswith("|LC|FEAR|?"):
+                p.append("%s: no duration, it is a ?: %r" % (cls, got))
+            lua.execute('STUB.control = { locType = STUB_secret(), duration = STUB_secret(), startTime = 30 }')
+            p += lua_list(fire("LOSS_OF_CONTROL_ADDED"))
+            if len(lines()[before:]) != 2:
+                p.append("%s: a secret kind was written: %r" % (cls, lines()[before:]))
+            lua.execute('STUB.control = { locType = "ROOT", duration = 3, startTime = STUB_secret() }')
+            p += lua_list(fire("LOSS_OF_CONTROL_ADDED"))
+            p += lua_list(fire("LOSS_OF_CONTROL_ADDED"))
+            roots = [l for l in lines()[before:] if "|LC|ROOT|" in l]
+            if len(roots) != 1:
+                p.append("%s: a secret start time logs the same root again and again: %r" % (cls, roots))
+        return p
+
     @S.test("log analyser: PvP fights (chain, wins, deaths, stuns and slows)")
     def _():
         import importlib.util
@@ -4118,13 +4171,16 @@ def main():
         e = [l.split("|") for l in (
             "0.0|S|1|30|0|100|0|Duskwood|1|2|0.47.0",
             "1.0|C+|player|30|normal||p", "2.0|A|Sinister Strike", "3.0|A|Kidney Shot", "4.0|A|Gouge",
-            "9.0|C-|8|0|1|1",
+            "5.0|LC|STUN|4.0", "9.0|C-|8|0|1|1",
             "20.0|C+|player|31|normal||s|MAGE", "21.0|A|Cheap Shot", "22.0|D+|player|31", "23.0|C-|3|0|4|1",
             "30.0|C+|Wolf|30|normal", "31.0|A|Gouge", "35.0|C-|5|10|1|1",
         )]
         v = al.pvp(e)
         want = {"fights": 2, "won_or_left": 1, "deaths": 1, "chains": {"p": 1, "s": 1}, "median_s": 5.5,
-                "control": {"Kidney Shot": 1, "Gouge": 1, "Cheap Shot": 1}, "against": {"MAGE": 1}}
+                "control": {"Kidney Shot": 1, "Gouge": 1, "Cheap Shot": 1}, "against": {"MAGE": 1},
+                # REQ-117: the stun he took, and the seconds with no cast of his own
+                # (fight 1: 4 -> 9 is 5 s of 11 s of PvP; fight 2 has no gap over 3 s)
+                "cc_taken": {"STUN": (1, 4.0)}, "longest_gap_s": 5.0, "idle_share": 0.45}
         if v != want:
             p.append("pvp: %r" % v)
         if al.pvp(e[:1] + e[-3:]) is not None or al.summary(e)["pvp"] != want:

@@ -1184,13 +1184,31 @@ function Logic.BuildMacros(known, N, forms, mode, cfg, items)
 	-- out.run on the key only when Dash is ready as the fight starts;
 	-- otherwise out.runSlow: Travel Form outdoors, the cat indoors.
 	if C and known.cat then
+		-- Nature's Grasp as the LAST line of both run keys (0.55.0; owner,
+		-- 20.12.: "Nature's Grasp does not go off from G, and it matters
+		-- when I run"). Before, it was on the run key only when Dash was
+		-- on cooldown and G did not have it, so in practice never. It
+		-- roots the next one to hit you, which is what a run needs. Last,
+		-- so that a cooldown or short mana cannot stop the cat or Dash
+		-- before it; a sequence that rests on null, so once a fight.
+		-- The forms are skipped, not failed, once you are in one.
+		local runGrasp = known.grasp and afford(opener + (mc.grasp or 0) + (mc.cat or mc.form or 0))
+			and ("/castsequence [combat] reset=combat %s, null"):format(N.grasp)
+		local function withGrasp(t)
+			if runGrasp and #t + 1 + #runGrasp <= Logic.MACRO_LIMIT then return t .. "\n" .. runGrasp end
+			return t
+		end
 		if T and known.travel then
 			out.runSlow = ("/cast [outdoors,noform:%d] %s; [indoors,noform:%d] %s"):format(T, N.travel, C, N.cat)
 		else
 			out.runSlow = ("/cast [noform:%d] %s"):format(C, N.cat)
 		end
+		out.runSlow = withGrasp(out.runSlow)
 		if known.dash then
-			out.run = ("/cast [noform:%d] %s\n/cast [form:%d] %s"):format(C, N.cat, C, N.dash)
+			-- Dash once a fight too: a plain cast on its cooldown would
+			-- fail and stop the macro before Nature's Grasp ([combat]: out
+			-- of combat a press would use the sequence up for the next fight)
+			out.run = withGrasp(("/cast [noform:%d] %s\n/castsequence [combat,form:%d] reset=combat %s, null"):format(C, N.cat, C, N.dash))
 		end
 	end
 
@@ -1210,21 +1228,6 @@ function Logic.BuildMacros(known, N, forms, mode, cfg, items)
 		out.runSlow = ("/cancelform [form:%d,harm,nodead,combat]\n/cast [harm,nodead,combat] %s"):format(B, N.roots)
 		out.runRoots = true
 	end
-	-- Nature's Grasp on the way out, the first press (instant; it roots the
-	-- next one to hit you, so the mob that chases is held): only when it is
-	-- ready as the fight starts (Core picks out.runGrasp then) and the mana
-	-- is proven to cover it and what comes after. A sequence step that
-	-- fails (cooldown, mana) never moves on, and the run behind it would
-	-- never come. Only from caster or bear: a cat is already running, and
-	-- the [noform] step is skipped there without failing.
-	if out.runSlow and known.grasp and B then
-		local after = (C and known.cat) and (mc.cat or mc.form or 0) or (mc.roots or 0)
-		if afford(opener + (mc.grasp or 0) + after) then
-			out.runGrasp = ("/cancelform [form:%d,combat]\n/castsequence [noform,combat] reset=combat %s, null\n"):format(B, N.grasp)
-				.. out.runSlow:gsub("^/cancelform %[form:%d+,harm,nodead,combat%]\n", "")
-		end
-	end
-
 	return out
 end
 

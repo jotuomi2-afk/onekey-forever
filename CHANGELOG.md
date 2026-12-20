@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.55.0
+
+Druid escape and PvP logging.
+
+- Druid, G: Nature's Grasp is always G's last line now. Until now it was left
+  off G for a whole fight when the last one had been cast less than a minute
+  before the fight began (the owner, 20.12.: "Nature's Grasp does not go off
+  from G, and it matters when I run"). On its cooldown it fails after
+  everything else has gone off and stops nothing.
+- Druid, Alt+G (run): Nature's Grasp is the last line of both versions, after
+  the cat and Dash, so the one who chases you is rooted as you leave. Dash is
+  cast once a fight (a sequence), so a cooldown cannot stop the macro before
+  Grasp. Before the cat (the roots path) Grasp stays on G only.
+- Every class: control suffered is written to the log, `LC|kind|seconds`
+  (STUN, FEAR, ROOT, SILENCE ...), once per effect; nothing is written when
+  the client gives the kind as a secret value. The analyser's PvP summary
+  now also tells the control taken, the longest stretch with no cast of your
+  own and its share of the fight (in the only PvP log so far, a rogue fight:
+  8 s of 27 presses with no cast, 69 % of the fight, and the log could not
+  say whether it was a stun, a chase or a vanish).
+
 ## 0.54.0
 
 - Druid, in Prowl: F no longer leaves the form for Thorns, a Mark of the

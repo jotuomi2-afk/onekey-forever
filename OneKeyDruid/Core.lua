@@ -19,7 +19,7 @@ local function macroText(t) return (ns.Ranks and ns.Ranks.MacroText) and ns.Rank
 local _, CLASS = UnitClass("player")
 if CLASS ~= "DRUID" then return end
 
-local VERSION = "0.54.0"
+local VERSION = "0.55.0"
 local BUTTON = "OneKeyDruidButton"
 -- The buttons of the modifier keys.
 local NAMES = { heal = "OneKeyDruidHeal", cc = "OneKeyDruidStop", behind = "OneKeyDruidBehind",
@@ -1743,22 +1743,8 @@ local function startAlarm()
 	alarmTick()
 end
 
--- Nature's Grasp ready? From the client's cooldown when it is plain, else
--- from our own record of the last cast (a minute).
-local function graspReady()
-	if not known.grasp then return false end
-	if C_Spell and C_Spell.GetSpellCooldown and N.grasp then
-		local ok, cd = pcall(C_Spell.GetSpellCooldown, N.grasp)
-		if ok and type(cd) == "table" and not secret(cd.startTime) and not secret(cd.duration)
-			and type(cd.startTime) == "number" and type(cd.duration) == "number" then
-			return cd.duration <= 1.5 or cd.startTime + cd.duration <= GetTime()
-		end
-	end
-	return GetTime() - own.grasp >= 60
-end
-
 -- The emergency key for this fight, set as it starts (it cannot change once
--- the fight is on): with Nature's Grasp only when it is ready.
+-- the fight is on).
 -- A potion still on its cooldown would fail, and a failed use stops the
 -- macro: its line is left out of the emergency key for this fight.
 local function potionCooling(id)
@@ -1796,23 +1782,15 @@ end
 
 local function pickSos()
 	if locked() or not kids.sos then return end
-	-- Alt + emergency key for this fight: Dash only when it is ready, else
-	-- Nature's Grasp on the way out only when it is ready
+	-- Alt + emergency key for this fight: the Dash version only when Dash is
+	-- ready as it starts. Nature's Grasp is the last line of both run keys
+	-- and of G (0.55.0): on its cooldown it fails last and stops nothing.
 	if kids.run then
 		local run = macros.runSlow or ""
-		if macros.run and dashReady() then
-			run = macros.run
-		elseif macros.runGrasp and graspReady() and not macros.sosGrasp then
-			-- Nature's Grasp on one key a fight: on G whenever G has it (from
-			-- 0.50.0 always in the bear, as G's last line), else on
-			-- the run key. On both, G could cast it first, and the run key's
-			-- step would fail on the cooldown and never move on to the roots.
-			run = macros.runGrasp
-		end
+		if macros.run and dashReady() then run = macros.run end
 		kids.run:SetAttribute("macrotext", macroText(run))
 	end
-	local text = (macros.sosGrasp and graspReady())
-		and macros.sosGrasp or macros.sos or ""
+	local text = macros.sosGrasp or macros.sos or ""
 	text = withoutCooling(text)
 	kids.sos:SetAttribute("macrotext", macroText(text))
 end
@@ -2535,6 +2513,7 @@ local function freeSlots()
 end
 
 local function logStart()
+	if ns.TargetCast and ns.TargetCast.WatchControl then ns.TargetCast.WatchControl(logEvent) end
 	db.lines = db.lines or {}
 	lg.t0 = GetTime()
 	lg.xp, lg.xpMax = xpNow()

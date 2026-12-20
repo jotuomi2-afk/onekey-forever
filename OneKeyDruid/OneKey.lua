@@ -19,7 +19,7 @@ local Logic = ns.Logic
 -- starts the /castsequence lines afresh)
 local function macroText(t) return (ns.Ranks and ns.Ranks.MacroText) and ns.Ranks.MacroText(t) or t end
 
-local VERSION = "0.54.0"
+local VERSION = "0.55.0"
 local PREFIX = "|cff7fd4ffOneKey|r "
 local LIMIT = 255
 local NAMES = { fight = "OneKeyMain", heal = "OneKeyHeal", cc = "OneKeyAlt", behind = "OneKeyCtrl",
@@ -1415,6 +1415,7 @@ local function logTarget()
 end
 
 local function logStart()
+	if ns.TargetCast and ns.TargetCast.WatchControl then ns.TargetCast.WatchControl(logEvent) end
 	db.lines = db.lines or {}
 	lg.t0 = GetTime()
 	lg.xp, lg.xpMax = xpNow()

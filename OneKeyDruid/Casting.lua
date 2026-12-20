@@ -229,3 +229,41 @@ drFrame:SetScript("OnEvent", function(_, event, unit, _, spellID)
 end)
 pcall(drFrame.RegisterEvent, drFrame, "PLAYER_TARGET_CHANGED")
 pcall(drFrame.RegisterUnitEvent, drFrame, "UNIT_SPELLCAST_SUCCEEDED", "player")
+
+-- Control suffered (0.55.0, REQ-117; the owner, 20.12.2026: "analyze, improve
+-- the PvP chain"). One PvP fight in all the logs so far, and in it eight
+-- seconds in which 27 presses of F cast nothing: stunned, out of reach or the
+-- target gone, the log could not say. The client's loss-of-control list
+-- names the kind (STUN, FEAR, ROOT, SILENCE ...) and, when it is a plain
+-- number, how long; each one is written once, "LC|kind|seconds", so the next
+-- analysis can tell a lock from a chase. Reading and writing only: nothing
+-- here casts, presses or changes a key. A secret value is not written.
+local watching
+function TC.WatchControl(log)
+	TC.controlLog = log
+	if watching then return end
+	watching = CreateFrame("Frame")
+	local seen, n = {}, 0
+	watching:SetScript("OnEvent", function()
+		local L = C_LossOfControl
+		if not (TC.controlLog and L and L.GetActiveLossOfControlDataCount and L.GetActiveLossOfControlData) then return end
+		local ok, count = pcall(L.GetActiveLossOfControlDataCount)
+		if not ok or secret(count) or type(count) ~= "number" then return end
+		for i = 1, count do
+			local ok2, d = pcall(L.GetActiveLossOfControlData, i)
+			if ok2 and type(d) == "table" and not secret(d) and not secret(d.locType) and type(d.locType) == "string" then
+				local dur = (not secret(d.duration) and type(d.duration) == "number") and d.duration or nil
+				local at = (not secret(d.startTime) and type(d.startTime) == "number") and d.startTime or math.floor(GetTime() / 2) * 2
+				-- the same effect is reported again as it updates
+				local key = d.locType .. ":" .. ("%.1f"):format(at)
+				if not seen[key] then
+					n = n + 1
+					if n > 60 then seen, n = {}, 1 end
+					seen[key] = true
+					TC.controlLog("LC", d.locType, dur and ("%.1f"):format(dur) or "?")
+				end
+			end
+		end
+	end)
+	pcall(watching.RegisterEvent, watching, "LOSS_OF_CONTROL_ADDED")
+end
