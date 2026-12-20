@@ -178,7 +178,8 @@ function UnitChannelInfo(u)
 end
 function UnitIsUnit(a, b) return a == b end
 function UnitIsDeadOrGhost() return false end
-function UnitCanAttack(a, b) return b == "target" and STUB.targetName ~= nil end
+-- STUB.targetFriendly = true: the target is a player of your own side (a buff target)
+function UnitCanAttack(a, b) return b == "target" and STUB.targetName ~= nil and not STUB.targetFriendly end
 function UnitIsFriend() return false end
 function UnitClassification() return STUB.targetClass or "normal" end
 function UnitCreatureType() return "Beast" end

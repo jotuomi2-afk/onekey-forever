@@ -4126,6 +4126,30 @@ def main():
             p.append("a session with no Y or finisher lines is not None")
         return p
 
+    @S.test("log: the class of the target is written only for an enemy player - a friendly one (a buff target) is no PvP")
+    def _():
+        p = []
+        for friendly, want in ((True, 5), (False, 6)):
+            lua = new_lua()
+            set_class(lua, "DRUID", 11, 32, druid_spells(32))
+            lua.execute('STUB.buffs = { ["Mark of the Wild"] = true, ["Thorns"] = true } STUB.form = 3 STUB.targetName = "Someone" STUB.targetLevel = 32 '
+                        'STUB.targetClass = "normal" STUB.targetIsPlayer = true STUB.targetClassFile = "ROGUE" STUB.targetFriendly = %s' % ("true" if friendly else "false"))
+            ns, errs = load_addon(lua)
+            p += errs
+            fire, tick = lua.eval("STUB.fire"), lua.eval("STUB.tick")
+            for e in ("ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD"):
+                p += lua_list(fire(e, "OneKeyDruid"))
+            lua.eval("STUB.slash")("log on")
+            p += lua_list(tick(6, 0.25))
+            p += lua_list(fire("PLAYER_TARGET_CHANGED"))
+            p += lua_list(fire("PLAYER_REGEN_DISABLED"))
+            rows = [l.split("|") for l in lua_list(lua.eval("OneKeyDruidDB.lines")) if "|C+|" in l]
+            if len(rows) != 1 or len(rows[0]) - 2 != want:
+                p.append("%s player target: the C+ line is %r" % ("friendly" if friendly else "enemy", rows))
+            elif not friendly and rows[0][-1] != "ROGUE":
+                p.append("an enemy rogue is not named on the C+ line: %r" % rows)
+        return p
+
     @S.test("log: control suffered is written once as LC|kind|seconds, for the druid and for every other class; a secret value is not written")
     def _():
         p = []

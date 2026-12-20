@@ -19,7 +19,7 @@ local function macroText(t) return (ns.Ranks and ns.Ranks.MacroText) and ns.Rank
 local _, CLASS = UnitClass("player")
 if CLASS ~= "DRUID" then return end
 
-local VERSION = "0.55.1"
+local VERSION = "0.55.2"
 local BUTTON = "OneKeyDruidButton"
 -- The buttons of the modifier keys.
 local NAMES = { heal = "OneKeyDruidHeal", cc = "OneKeyDruidStop", behind = "OneKeyDruidBehind",
@@ -495,6 +495,9 @@ local own = setmetatable({}, { __index = function() return -999 end })
 -- secret, else nil. A secret answer to "is it a player" counts as no.
 local function playerClass()
 	local ok, class = pcall(function()
+		-- an enemy player only: a friendly one (a buff target) is no PvP
+		-- (0.55.2: the log of 20.12. wrote ROGUE for a rogue Morgan buffed)
+		if targetKind() ~= "hostile" then return nil end
 		local p = UnitIsPlayer and UnitIsPlayer("target")
 		if secret(p) or not p then return nil end
 		local _, file = UnitClass("target")

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.55.2
+
+- Druid log: the class of the target (the last field of the C+ line) is written
+  only for an enemy player. The log of 20.12.2026 named ROGUE for a friendly
+  rogue Morgan was buffing, which read as a PvP attack. A friendly player is
+  no PvP. Faerie Fire first needs no new hint: the stealth-class chain and the
+  mob chain both open with it already. REQ-119.
+  Side effect: the PvP hints and chain choice no longer see a dead enemy
+  player's class (they matter only against a living enemy).
+
 ## 0.55.1
 
 - Druid, the Prowl button on your action bars (the "OKD Prowl" macro): a second
