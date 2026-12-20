@@ -19,7 +19,7 @@ local function macroText(t) return (ns.Ranks and ns.Ranks.MacroText) and ns.Rank
 local _, CLASS = UnitClass("player")
 if CLASS ~= "DRUID" then return end
 
-local VERSION = "0.55.0"
+local VERSION = "0.55.1"
 local BUTTON = "OneKeyDruidButton"
 -- The buttons of the modifier keys.
 local NAMES = { heal = "OneKeyDruidHeal", cc = "OneKeyDruidStop", behind = "OneKeyDruidBehind",
@@ -964,8 +964,13 @@ local function prowlKey(report)
 	-- the real stance number of cat form, never a guess: a guessed 3 made
 	-- the macro switch cat form off and on instead of prowling (20.11.)
 	if not forms.C then why("cat form not found among your forms yet; try again in a moment.", "kissamuotoa ei vielä löydy; yritä hetken päästä.") return end
-	local body = ("#showtooltip %s\n/cast [noform:%d] %s; [nostealth] %s"):format(
-		N.prowl, forms.C, N.cat, N.prowl)
+	-- The second press leaves Prowl (owner, 20.12.2026: "pressing V again
+	-- should leave stealth"). The cast line comes first and holds the
+	-- [nostealth] guard, so a press that has just prowled does not cancel
+	-- what the server has not yet confirmed; only a press that finds the
+	-- cat already in stealth reaches the cancel.
+	local body = ("#showtooltip %s\n/cast [noform:%d] %s; [nostealth] %s\n/cancelaura [form:%d,stealth] %s"):format(
+		N.prowl, forms.C, N.cat, N.prowl, forms.C, N.prowl)
 	local idx = GetMacroIndexByName(PROWL_MACRO)
 	if idx == 0 then
 		if not pcall(CreateMacro, PROWL_MACRO, "INV_MISC_QUESTIONMARK", body, true) then return end

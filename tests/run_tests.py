@@ -1372,13 +1372,25 @@ def main():
         body = lua.eval('STUB.macros["OKD Prowl"]') or ""
         if "/cast [noform:3] Cat Form; [nostealth] Prowl" not in body:
             p.append("no OKD Prowl macro, or a wrong one: %r" % body)
+        # the second press leaves Prowl: the cast line first (its [nostealth]
+        # keeps a press that has just prowled from cancelling it), the cancel
+        # after it and only for a cat in stealth
+        if body.split("\n")[1:] != ["/cast [noform:3] Cat Form; [nostealth] Prowl", "/cancelaura [form:3,stealth] Prowl"]:
+            p.append("OKD Prowl: the second press does not leave stealth: %r" % body)
         # a macro from an older version with the wrong stance number is put right
-        lua.execute('STUB.macros["OKD Prowl"] = "#showtooltip Prowl\\n/cast [noform:9] Cat Form; [nostealth] Prowl"')
+        lua.execute('STUB.macros["OKD Prowl"] = "#showtooltip Prowl\\n/cast [noform:9] Cat Form; [nostealth] Prowl\\n/cancelaura [form:9,stealth] Prowl"')
         p += lua_list(fire("SPELLS_CHANGED"))
         p += lua_list(tick(4, 0.25))
         body = lua.eval('STUB.macros["OKD Prowl"]') or ""
         if "[noform:3] Cat Form" not in body:
             p.append("an old OKD Prowl macro was not put right: %r" % body)
+        # the body of 0.55.0 (no cancel line) gets the cancel line too
+        lua.execute('STUB.macros["OKD Prowl"] = "#showtooltip Prowl\\n/cast [noform:3] Cat Form; [nostealth] Prowl"')
+        p += lua_list(fire("SPELLS_CHANGED"))
+        p += lua_list(tick(4, 0.25))
+        body = lua.eval('STUB.macros["OKD Prowl"]') or ""
+        if not body.endswith("/cancelaura [form:3,stealth] Prowl"):
+            p.append("the 0.55.0 OKD Prowl macro was not given the cancel line: %r" % body)
         if lua.eval("STUB.bar[5]") != "OKD Prowl":
             p.append("Prowl on the bar was not swapped: %r" % lua.eval("STUB.bar[5]"))
         for v in lua_list(lua.eval("STUB.violations")):

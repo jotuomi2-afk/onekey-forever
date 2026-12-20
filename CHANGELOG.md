@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.55.1
+
+- Druid, the Prowl button on your action bars (the "OKD Prowl" macro): a second
+  press leaves Prowl (owner, 20.12.2026: leaving stealth was hard). First press
+  cat form, second Prowl, third leaves stealth. The cast line stays first with
+  its `[nostealth]` guard, so a press that has just prowled cannot cancel the
+  Prowl the server has not yet confirmed. An older macro body is put right at
+  the next login. REQ-118.
+
 ## 0.55.0
 
 Druid escape and PvP logging.
