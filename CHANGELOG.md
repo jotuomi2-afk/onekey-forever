@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.55.3
+
+- Druid G: Nature's Grasp is the key's last line even when the mana estimate
+  says it is short (owner, 20.12.2026: the bear came, Grasp did not; the log
+  shows two G chains to the bear with no Grasp and a death in the second).
+  Grasp is the last line, so one the mana cannot pay for fails without
+  stopping anything. REQ-120.
+
 ## 0.55.2
 
 - Druid log: the class of the target (the last field of the C+ line) is written

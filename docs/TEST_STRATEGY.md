@@ -208,6 +208,7 @@ point to several tests; names are matched on their beginning.
 | REQ-117 | Every control effect the client reports on the player is written once as `LC|kind|seconds` (`?` when the client gives no plain duration; nothing when the kind is secret), by the druid and by every other class; the log analyser's PvP summary adds `cc_taken` (count and seconds per kind), `longest_gap_s` and `idle_share` (the share of PvP fight time in gaps of over 3 s with no cast of his own) | log: control suffered; log analyser: PvP fights |
 | REQ-118 | The "OKD Prowl" macro that stands on the player's own Prowl button leaves stealth on a second press: after the cast line (`[noform:C] Cat Form; [nostealth] Prowl`, whose guard keeps a press that has just prowled from cancelling) comes `/cancelaura [form:C,stealth] Prowl`; an older macro body is put right | druid: Prowl on the bar becomes cat form |
 | REQ-119 | The C+ log line names the target's class only for an enemy player (`targetKind() == "hostile"`); a friendly player, such as a buff target, is written without a class | log: the class of the target is written only for an enemy player |
+| REQ-120 | G's Nature's Grasp line (`/castsequence [combat,form:B] reset=combat Nature's Grasp, null`) is the last line whenever Grasp is known and there is a bear, whatever the mana estimate says | druid: G fits the mana left after the pull (death in the log of 21.11.) |
 
 ## 6. Threat model (STRIDE)
 

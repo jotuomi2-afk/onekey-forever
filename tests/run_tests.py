@@ -872,12 +872,15 @@ def main():
                         p.append("level %d %s: G without Grasp has it: %r" % (lvl, mode, o3.sos))
                     if len(o3.sosGrasp or "") > 255:
                         p.append("level %d %s: G with Grasp is %d characters" % (lvl, mode, len(o3.sosGrasp)))
-        # mana proven short of the bear and Grasp: no Grasp (it would only
-        # fail on every press)
+        # mana proven short of the bear and Grasp: Grasp stays in G as the
+        # last line (0.55.3, REQ-120: the log of 20.12. had G go to the bear
+        # twice with no Grasp and a death the second time; a last line that
+        # the mana cannot pay for fails without stopping anything)
         broke = "{cost={%s},est=100,ub=105,max=700}" % costs
         o3 = druid_macros(lua, nsl, 24, "cat", mana=broke)
-        if o3.sosGrasp:
-            p.append("mana proven short of the bear and Grasp, and G has Grasp: %r" % o3.sosGrasp)
+        gl3 = (o3.sosGrasp or "").split("\n")
+        if gl3[-1] != "/castsequence [combat,form:1] reset=combat Nature's Grasp, null":
+            p.append("mana proven short of the bear and Grasp, and G has no Grasp as its last line: %r" % o3.sosGrasp)
         if "/cancelform" in (o.sos or ""):
             p.append("G leaves cat form with no mana for the bear after: %r" % o.sos)
         if "/cast [form:3][noform] Bear Form" not in (o.sos or ""):

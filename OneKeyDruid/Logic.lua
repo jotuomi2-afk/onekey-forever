@@ -1083,8 +1083,11 @@ function Logic.BuildMacros(known, N, forms, mode, cfg, items)
 	-- every later press. With it the healing potion is once a fight as well
 	-- (a potion on its cooldown fails and stops the macro before Grasp;
 	-- review of 0.49.3).
-	local graspMana = afford((mc.grasp or 0) + bearCost)
-	local bearGrasp = known.grasp and B and graspMana
+	-- (0.55.3: no mana gate. The log of 20.12. had G go to the bear twice
+	-- and the second time die without Grasp: the mana estimate said "short"
+	-- and the line was left out of the macro. The line is the last one, so
+	-- a Grasp the mana cannot pay for fails without stopping anything.)
+	local bearGrasp = known.grasp and B
 		and ("/castsequence [combat,form:%d] reset=combat %s, null"):format(B, N.grasp)
 	for i = 1, #sos do
 		plain[i] = { sos[i][1], sos[i][2] }
