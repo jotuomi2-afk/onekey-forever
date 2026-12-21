@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.56.0
+
+- Druid, battlegrounds (the log of 21.12.2026: Arathi Basin, 21 fights against
+  players, 7 deaths): the client hides the other player's class there, and
+  some targets are not even told to be players. In a battleground or arena
+  such a target, or no target, now gets the PvP chain instead of the mob
+  chain, F is never held with "DO NOT PULL", and the CASTING! and Feral Charge
+  texts still show. A plain mob keeps the mob rules. STUN! comes after 8 s
+  against a player of unknown class. REQ-122.
+- The same for every other class: the PvP chain stays on a hidden player and
+  with no target in a battleground. REQ-125.
+- Druid: against a player Ctrl+F is Ravage or Shred only. Its Rake loop (made
+  for bosses) and F's chain both started with Rake, so the log had Rake twice
+  within two seconds after the opener. REQ-123.
+- Log: for a hidden class, what the client does show of the player (secret or
+  not, the power token; never a name). Loss of control is asked on the update
+  event too: 21 fights had not one line of it. REQ-124.
+
 ## 0.55.4
 
 - Druid, PvP: with an enemy WARRIOR or PALADIN picked out of the fight, as a cat

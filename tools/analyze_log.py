@@ -18,6 +18,7 @@ Log line format, "t|code|fields...", t = seconds since the session started:
   T   target: name, level   Q quest hint shown   Z zone   L level up
   D+/D- death / alive      V+/V- vendor or trainer window
   W   a warning shown on screen, or "afk alarm" (from 0.39.0)
+  K   a player of hidden class (from 0.56.0): "pvp", is-a-player, class (secret/none), power token
   Y   damage by spell after a fight, from the game's meter: name=amount ... (from 0.39.0)
   A   a finisher (Rip, Ferocious Bite) carries the combo points it was spent on (from 0.39.0)
 

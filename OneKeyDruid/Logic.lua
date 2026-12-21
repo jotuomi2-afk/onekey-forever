@@ -887,6 +887,12 @@ function Logic.BuildMacros(known, N, forms, mode, cfg, items)
 			{ ("/cast [form:%d,nostealth] %s"):format(C, N.shred), 1 },
 			{ ("/cast [form:%d,stealth] %s"):format(C, known.ravage and N.ravage or N.shred), 1 } })
 		out.behindIsShred = true
+		-- against a player (0.56.0): the opener or Shred only, F has the Rake
+		out.behindPvp = fit({ { ("/cancelform [form,noform:%d]"):format(C), 1 }, { TARGET, 2 },
+			{ known.ravage and ("/cast [form:%d,stealth] %s; [form:%d] %s"):format(C, N.ravage, C, N.shred)
+				or ("/cast [form:%d] %s"):format(C, N.shred), 1 },
+			-- not out of Prowl: a failed Ravage must not cost the opener
+			{ "/startattack [harm,nostealth]", 1 } })
 	elseif C and known.shred then
 		local c = known.ravage and ("/cast [form:%d,stealth] %s; [form:%d] %s"):format(C, N.ravage, C, N.shred)
 			or ("/cast [form:%d] %s"):format(C, N.shred)

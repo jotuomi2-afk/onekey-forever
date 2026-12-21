@@ -19,7 +19,7 @@ local Logic = ns.Logic
 -- starts the /castsequence lines afresh)
 local function macroText(t) return (ns.Ranks and ns.Ranks.MacroText) and ns.Ranks.MacroText(t) or t end
 
-local VERSION = "0.55.4"
+local VERSION = "0.56.0"
 local PREFIX = "|cff7fd4ffOneKey|r "
 local LIMIT = 255
 local NAMES = { fight = "OneKeyMain", heal = "OneKeyHeal", cc = "OneKeyAlt", behind = "OneKeyCtrl",
@@ -205,13 +205,25 @@ local function targetKind()
 	return "friendly"
 end
 
+local function battleground()
+	return ns.TargetCast ~= nil and ns.TargetCast.InBattleground()
+end
+
 -- Another player, hostile, as the target. UnitIsPlayer is readable in a
--- fight on Forever; a secret answer counts as no.
+-- fight on Forever; a secret answer counts as no, but in a battleground as
+-- yes (0.56.0, the log of 21.12.2026).
 local function playerTarget()
 	if targetKind() ~= "hostile" then return false end
 	local ok, v = pcall(function() return UnitIsPlayer and UnitIsPlayer("target") end)
-	if not ok or secret(v) then return false end
+	if not ok then return false end
+	if secret(v) then return battleground() end
 	return v and true or false
+end
+
+-- A fight against a player: him as the target, or in a battleground no enemy
+-- picked yet (jumped from behind).
+local function foe()
+	return playerTarget() or (battleground() and targetKind() ~= "hostile")
 end
 
 ---------------------------------------------------------------------------
@@ -728,7 +740,7 @@ local function decide()
 		if not (secret(lvl) or secret(mine) or secret(class)) and lvl and mine and not db.brave then
 			local diff = lvl > 0 and (lvl - mine) or 99
 			-- not against another player, unless a skull (0.51.0; see Core.lua)
-			if not (lvl > 0 and playerTarget()) and (diff >= 3 or class == "elite" or class == "rareelite" or class == "worldboss") then
+			if not (playerTarget() and (lvl > 0 or battleground())) and (diff >= 3 or class == "elite" or class == "rareelite" or class == "worldboss") then
 				return "", "|cffff3030" .. tr("hold", diff < 99 and ("+" .. diff) or "??") .. "|r"
 			end
 		end
@@ -744,7 +756,7 @@ local function decide()
 		if macros.fightStealth and not secret(hidden) and hidden == true then
 			return macros.fightStealth, tr("fight", key) .. tr("stun")
 		end
-		if macros.pvp and playerTarget() then return macros.pvp, tr("fight", key) .. tr("pvp") end
+		if macros.pvp and foe() then return macros.pvp, tr("fight", key) .. tr("pvp") end
 		local n = openerFor()
 		if n > 0 and fightBy[n] then
 			local O
@@ -1507,7 +1519,7 @@ local function enterCombat()
 		-- a player in the target as the fight starts: the PvP chain, also
 		-- over a mob's chain put on the key before (he turned up between
 		-- the last look and the fight); the stun lock from stealth stays
-		local isPlayer = playerTarget()
+		local isPlayer = foe()
 		if macros.pvp and current.text ~= macros.fightStealth and current.text ~= macros.pvp and isPlayer then
 			chosen = false
 		end

@@ -19,7 +19,7 @@ local function macroText(t) return (ns.Ranks and ns.Ranks.MacroText) and ns.Rank
 local _, CLASS = UnitClass("player")
 if CLASS ~= "DRUID" then return end
 
-local VERSION = "0.55.4"
+local VERSION = "0.56.0"
 local BUTTON = "OneKeyDruidButton"
 -- The buttons of the modifier keys.
 local NAMES = { heal = "OneKeyDruidHeal", cc = "OneKeyDruidStop", behind = "OneKeyDruidBehind",
@@ -491,20 +491,37 @@ local own = setmetatable({}, { __index = function() return -999 end })
 -- Feral Charge, the bear's and the cat's (each has its own cooldown), and
 -- the emergency key's press that took the form off in a fight
 
+-- A battleground or an arena. The log of 21.12.2026 (Arathi Basin, 21
+-- fights): the client hid the other player's class, and some targets fell
+-- through to the mob rules (mob chain, "DO NOT PULL").
+function own.zone()
+	return ns.TargetCast ~= nil and ns.TargetCast.InBattleground()
+end
+
 -- The target's class when it is another player, "?" when the class is
--- secret, else nil. A secret answer to "is it a player" counts as no.
+-- secret, else nil. A secret answer to "is it a player" counts as no, but
+-- in a battleground as yes (0.56.0): only players hide there.
 local function playerClass()
 	local ok, class = pcall(function()
 		-- an enemy player only: a friendly one (a buff target) is no PvP
 		-- (0.55.2: the log of 20.12. wrote ROGUE for a rogue Morgan buffed)
 		if targetKind() ~= "hostile" then return nil end
 		local p = UnitIsPlayer and UnitIsPlayer("target")
-		if secret(p) or not p then return nil end
+		if secret(p) then
+			if not own.zone() then return nil end
+		elseif not p then return nil end
 		local _, file = UnitClass("target")
 		if secret(file) or type(file) ~= "string" then return "?" end
 		return file
 	end)
 	return ok and class or nil
+end
+
+-- Is the fight about to start against a player? A hostile player as the
+-- target; in a battleground also no target at all (jumped from behind).
+function own.versus()
+	if playerClass() then return true end
+	return own.zone() and targetKind() ~= "hostile"
 end
 
 -- true or false when the client says whether the target is in the spell's
@@ -632,7 +649,8 @@ local function stunText(now, form, key, target)
 	if now - own.bash < 60 or not inMelee(form) then return nil end
 	if stunDR(now) >= 3 then return nil end
 	local class = playerClass()
-	if not class or class == "?" then return nil end
+	-- "?" (a hidden class, a battleground): as a caster, after 8 s
+	if not class then return nil end
 	if not MELEE_CLASS[class] and now - live.at < 8 then return nil end
 	if form == "bear" then
 		if usable(N.bash) then return half("|cffff8040" .. tr("cStun", key, N.bash) .. "|r", now) end
@@ -685,6 +703,18 @@ local function fightText()
 	-- owner missed Faerie Fire in every other fight (3.12.): plan A, with
 	-- Faerie Fire, is the default again. /okd finisher test takes turns.
 	local mode = db and db.finisher or "rip"
+	-- Another player as the target (6.12.2026): the PvP text (Pounce out of
+	-- stealth, no Faerie Fire, more combo points; plan B before Pounce). The macro
+	-- is chosen here, before the fight, because it locks when combat starts.
+	-- Before the mob rules: a player in a battleground must not get them.
+	if (macros.pvp or macros.fightBite) and own.versus() then
+		-- a class that stealths (rogue, druid): Faerie Fire and the bleeds first
+		local file = playerClass()
+		if (file == "ROGUE" or file == "DRUID") and macros.pvpStealth then return macros.pvpStealth, "s" end
+		-- cloth: the Bite in Rip's place ("c" on the log; Logic.lua)
+		if macros.pvpCloth and (file == "MAGE" or file == "PRIEST" or file == "WARLOCK") then return macros.pvpCloth, "c" end
+		return macros.pvp or macros.fightBite or macros.fight, "p"
+	end
 	-- A bear and an ordinary mob two or more levels under it: no
 	-- Rejuvenation before the form (Logic.lua, fightEasy). "e" on the
 	-- fight line of the log.
@@ -726,27 +756,6 @@ local function fightText()
 		if okB and boss then return macros.fightBoss, "x" end
 	end
 	if not macros.fightBite and not macros.pvp then return macros.fight, "" end
-	-- Another player as the target (6.12.2026): the PvP text (Pounce out of
-	-- stealth, no Faerie Fire, more combo points; plan B before Pounce). The macro
-	-- is chosen here, before the fight, because it locks when combat starts.
-	local okP, player = pcall(function()
-		local v = UnitIsPlayer and UnitIsPlayer("target")
-		if secret(v) then return false end
-		return v and targetKind() == "hostile"
-	end)
-	if okP and player then
-		-- a class that stealths (rogue, druid): Faerie Fire and the bleeds first
-		local okC, stealthy = pcall(function()
-			local _, file = UnitClass("target")
-			if secret(file) then return false end
-			return file == "ROGUE" or file == "DRUID"
-		end)
-		if okC and stealthy and macros.pvpStealth then return macros.pvpStealth, "s" end
-		-- cloth: the Bite in Rip's place ("c" on the log; Logic.lua)
-		local file = playerClass()
-		if macros.pvpCloth and (file == "MAGE" or file == "PRIEST" or file == "WARLOCK") then return macros.pvpCloth, "c" end
-		return macros.pvp or macros.fightBite or macros.fight, "p"
-	end
 	if not macros.fightBite then return macros.fight, "" end
 	if mode == "rip" then return macros.fight, "a" end
 	if mode == "bite" then return macros.fightBite, "b" end
@@ -776,10 +785,20 @@ end
 -- nothing until /okd brave on (a death in the log of 20.11.: a rare elite
 -- opened with Shred from stealth).
 local behindHeld = false
+function own.behindText()
+	if behindHeld then return "" end
+	-- against a player no Rake of its own: F opens with Rake, and the log of
+	-- 21.12.2026 had it twice within two seconds after the Ravage
+	if macros.behindPvp and own.versus() then return macros.behindPvp end
+	return macros.behind or ""
+end
 local function guardBehind(hold)
-	if locked() or not kids.behind or hold == behindHeld then return end
+	if locked() or not kids.behind then return end
 	behindHeld = hold
-	kids.behind:SetAttribute("macrotext", macroText(hold and "" or (macros.behind or "")))
+	local text = own.behindText()
+	if text == own.behindOn then return end
+	own.behindOn = text
+	kids.behind:SetAttribute("macrotext", macroText(text))
 end
 
 -- Water and land, decided by the game when you press (the [swimming]
@@ -1007,7 +1026,8 @@ local function rebuild()
 	macros = Logic.BuildMacros(known, N, forms, Logic.Mode(db, known), db, items())
 	kids.heal:SetAttribute("macrotext", macroText(macros.heal or ""))
 	kids.cc:SetAttribute("macrotext", macroText(macros.cc or ""))
-	kids.behind:SetAttribute("macrotext", macroText(behindHeld and "" or (macros.behind or "")))
+	own.behindOn = own.behindText()
+	kids.behind:SetAttribute("macrotext", macroText(own.behindOn))
 	kids.sos:SetAttribute("macrotext", macroText(macros.sosGrasp or macros.sos or ""))
 	kids.free:SetAttribute("macrotext", macroText(macros.free or ""))
 	kids.hide:SetAttribute("macrotext", macroText(macros.hide or ""))
@@ -1657,7 +1677,7 @@ local function update()
 				-- 13.12. F did nothing for eleven presses, the player was
 				-- three levels up. A skull (ten or more) still holds.
 				local diff = lvl > 0 and (lvl - mine) or 99
-				if not db.brave and not (versus and lvl > 0) and (diff >= 3 or class == "elite" or class == "rareelite" or class == "worldboss") then
+				if not db.brave and not (versus and (lvl > 0 or own.zone())) and (diff >= 3 or class == "elite" or class == "rareelite" or class == "worldboss") then
 					action = "hold"
 					label = "|cffff3030" .. tr("hold", diff < 99 and ("+" .. diff) or "??") .. "|r"
 				end
@@ -1826,6 +1846,8 @@ end
 local function enterCombat()
 	live.hits, live.at = 0, GetTime()
 	pickSos()
+	-- Ctrl+F for the target the fight starts on (the last look may be older)
+	if not locked() then guardBehind(behindHeld) end
 	startAlarm()
 	live.times, live.start, live.lastKill = {}, GetTime(), nil
 	combatHud()
@@ -2639,6 +2661,18 @@ logger:SetScript("OnEvent", function(_, event, a1, a2, a3)
 		-- against a player also the class (never the name): which chain
 		-- works against whom (0.51.0)
 		local versus = playerClass()
+		if own.zone() and own.versus() then
+			name, versus = "player", versus or "?"
+			lg.lastName, lg.lastLevel = name, lvl
+		end
+		-- what the client shows of an enemy player (no name, no level): a
+		-- hidden class might still be told apart by the power he uses
+		if versus == "?" then
+			local okK, _, token = pcall(function() return UnitPowerType("target") end)
+			local _, file = UnitClass("target")
+			logEvent("K", "pvp", secret(UnitIsPlayer("target")) and "secret" or "plain",
+				secret(file) and "secret" or type(file) == "string" and "plain" or "none", okK and plainText(token) or "error")
+		end
 		if versus then logEvent("C+", name, lvl, class, formNow(), letter, versus)
 		else logEvent("C+", name, lvl, class, formNow(), letter) end
 	elseif event == "PLAYER_REGEN_ENABLED" then

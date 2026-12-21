@@ -2758,6 +2758,94 @@ def main():
             p.append("in the fight the text stays: %r" % big())
         return p
 
+    @S.test("pvp: in a battleground a hidden or missing target gets the PvP chain, never DO NOT PULL; Ctrl+F against a player has no Rake; the log says what the client shows")
+    def _():
+        p = []
+        lua = new_lua()
+        set_class(lua, "DRUID", 11, 40, druid_spells(40))
+        lua.execute('STUB.buffs = { ["Mark of the Wild"] = true, ["Thorns"] = true } STUB.form = 3 STUB.inRange = {} '
+                    'STUB.instance = "pvp" STUB.targetName = "Someone" STUB.targetLevel = 45 STUB.targetClass = "normal" STUB.targetIsPlayer = "secret" STUB.targetPower = "RAGE"')
+        ns, errs = load_addon(lua)
+        p += errs
+        fire, tick = lua.eval("STUB.fire"), lua.eval("STUB.tick")
+        for e in ("ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD"):
+            p += lua_list(fire(e, "OneKeyDruid"))
+        main = lambda: macro_attrs(lua).get("OneKeyDruidButton:macrotext", "")
+        ctrl = lambda: macro_attrs(lua).get("OneKeyDruidBehind:macrotext", "")
+        def look():
+            q = lua_list(fire("PLAYER_TARGET_CHANGED"))
+            return q + lua_list(tick(4, 0.25))
+        def fight():
+            lua.execute("STUB.combat = false")
+            q = lua_list(fire("PLAYER_REGEN_ENABLED")) + look()
+            q += lua_list(fire("PLAYER_REGEN_DISABLED"))
+            lua.execute("STUB.combat = true")
+            q += lua_list(tick(2, 0.25))
+            lines = [str(v) for v in lua.eval("OneKeyDruidDB.lines").values()]
+            return q, lines
+        p += look()
+        hud = str(ns.DruidHud() or "") + str(ns.DruidAlert() or "")
+        if "DO NOT PULL" in hud:
+            p.append("a battleground holds the key on a hidden player: %r" % hud)
+        if "Rake" in ctrl() or "Shred" not in ctrl() or "Ravage" not in ctrl() or len(ctrl()) > 255:
+            p.append("Ctrl+F against a player: %r" % ctrl())
+        if "/startattack [harm,nostealth]" not in ctrl():
+            p.append("Ctrl+F against a player attacks out of Prowl: %r" % ctrl())
+        q, lines = fight()
+        p += q
+        if "Faerie Fire" in main() or "Rake, Claw" not in main():
+            p.append("a hidden player gets the mob chain: %r" % main())
+        cplus = [l for l in lines if "|C+|" in l]
+        if not cplus or not cplus[-1].endswith("|C+|player|45|normal|cat|p|?"):
+            p.append("the fight line: %r" % cplus[-1:])
+        if not [l for l in lines if l.endswith("|K|pvp|secret|none|RAGE")]:
+            p.append("what the client shows of the player is not logged: %r" % [l for l in lines if "|K|" in l])
+        # jumped with no target: still the PvP chain
+        lua.execute("STUB.targetName = nil")
+        q, lines = fight()
+        p += q
+        if "Faerie Fire" in main() or "Rake, Claw" not in main():
+            p.append("no target in a battleground: %r" % main())
+        # a mob in the battleground (plainly not a player): the mob rules, the bleed loop behind
+        lua.execute('STUB.targetName = "Guard" STUB.targetIsPlayer = false STUB.targetLevel = 40')
+        q, lines = fight()
+        p += q
+        if "Faerie Fire" not in main() or "Rake" not in ctrl():
+            p.append("a mob in a battleground: %r / %r" % (main(), ctrl()))
+        # outside: a hidden answer counts as no, as before
+        lua.execute('STUB.instance = nil STUB.targetIsPlayer = "secret" STUB.targetName = "Someone"')
+        q, lines = fight()
+        p += q
+        if "Faerie Fire" not in main() or "Rake" not in ctrl():
+            p.append("outside a battleground a hidden answer: %r / %r" % (main(), ctrl()))
+        return p
+
+    @S.test("pvp: in a battleground the other classes too keep the PvP chain on a hidden player, with no target, and do not hold the key")
+    def _():
+        p = []
+        lua, ns, errs, fire, tick = class_session("ROGUE", 4, 30, setup='STUB.instance = "pvp" STUB.targetName = "Someone" STUB.targetLevel = 45 STUB.targetClass = "normal" STUB.targetIsPlayer = "secret"')
+        p += errs
+        main = lambda: macro_attrs(lua).get("OneKeyMain:macrotext", "")
+        def look():
+            q = lua_list(fire("PLAYER_TARGET_CHANGED"))
+            return q + lua_list(tick(4, 0.25))
+        p += look()
+        chain = str(ns.OneKeyMacros.pvp or "")
+        if not chain or main() != chain:
+            p.append("a hidden player: %r, hud %r" % (main(), ns.OneKeyHud and ns.OneKeyHud()))
+        lua.execute("STUB.targetName = nil")
+        p += lua_list(fire("PLAYER_REGEN_DISABLED"))
+        lua.execute("STUB.combat = true")
+        if main() != chain:
+            p.append("no target, jumped: %r" % main())
+        lua.execute("STUB.combat = false")
+        p += lua_list(fire("PLAYER_REGEN_ENABLED"))
+        lua.execute('STUB.instance = nil STUB.targetName = "Someone"')
+        p += look()
+        if main() == chain:
+            p.append("outside a battleground a hidden answer gets the PvP chain")
+        return p
+
     @S.test("pvp: diminishing returns - a second stun on the target is named as half, a third not at all; a new target starts over; the paladin is told STUN! Alt+F")
     def _():
         p = []

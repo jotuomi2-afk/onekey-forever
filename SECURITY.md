@@ -40,7 +40,9 @@ values (the damage meter's totals, `IsSpellUsable`, the maximum health),
 and it looks at which spells reach the target and how long they take to
 cast (the mage's opener). In combat it only reads the client's list of
 control effects on the player (stun, fear, root ...; `C_LossOfControl`, plain
-values only) to write them to the session log; that changes no macro.
+values only) to write them to the session log; that changes no macro. In a
+battleground it also reads whether the other player's identity and class are
+hidden and which power he uses, for the same log (never a name).
 The estimate only chooses which macro sits on the key before the next
 press. The player still presses for every action, and nothing is chosen
 during combat, when the macro is locked.

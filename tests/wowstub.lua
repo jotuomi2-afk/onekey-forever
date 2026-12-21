@@ -191,7 +191,10 @@ function UnitHealth() return secretValue() end
 function UnitPower() return secretValue() end
 function UnitHealthMax() return 600 end
 function UnitPowerMax() return 500 end
-function UnitPowerType() return 0 end
+-- STUB.targetPower: the power token of the target (MANA, RAGE, ENERGY)
+function UnitPowerType(u) if u == "target" then return 0, STUB.targetPower or "MANA" end return 0 end
+-- STUB.instance = "pvp": in a battleground
+function IsInInstance() return STUB.instance ~= nil, STUB.instance or "none" end
 function UnitHealthPercent() return secretValue() end
 function UnitPowerPercent() return secretValue() end
 function UnitXP() return 5000 end

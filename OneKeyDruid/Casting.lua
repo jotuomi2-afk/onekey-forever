@@ -11,13 +11,28 @@ local function secret(v)
 	return v ~= nil and issecretvalue ~= nil and issecretvalue(v) and true or false
 end
 
+-- A battleground or an arena: only players hide there (0.56.0).
+function TC.InBattleground()
+	local ok, yes = pcall(function()
+		if not IsInInstance then return false end
+		local _, kind = IsInInstance()
+		if secret(kind) then return false end
+		return kind == "pvp" or kind == "arena"
+	end)
+	return ok and yes == true
+end
+
 -- When the cast ends, if the client says so in plain numbers (ms); else a
 -- guess: most mob casts are done in three seconds, a channel in five, a
 -- player's longest (Pyroblast) in about seven. The stop events end it sooner.
 local function ends(info, guess, channel)
 	local now = GetTime()
 	local okP, isP = pcall(UnitIsPlayer, "target")
-	if okP and not secret(isP) and isP then guess = 7 end
+	if okP then
+		if secret(isP) then
+			if TC.InBattleground() then guess = 7 end
+		elseif isP then guess = 7 end
+	end
 	if info then
 		-- "not interruptible" is the 8th value of a cast, the 7th of a channel
 		local ok, _, _, _, _, endMs, _, v7, v8 = pcall(info, "target")
@@ -244,7 +259,7 @@ function TC.WatchControl(log)
 	if watching then return end
 	watching = CreateFrame("Frame")
 	local seen, n = {}, 0
-	watching:SetScript("OnEvent", function()
+	watching:SetScript("OnEvent", function(_, event)
 		local L = C_LossOfControl
 		if not (TC.controlLog and L and L.GetActiveLossOfControlDataCount and L.GetActiveLossOfControlData) then return end
 		local ok, count = pcall(L.GetActiveLossOfControlDataCount)
@@ -256,7 +271,10 @@ function TC.WatchControl(log)
 				local at = (not secret(d.startTime) and type(d.startTime) == "number") and d.startTime or math.floor(GetTime() / 2) * 2
 				-- the same effect is reported again as it updates
 				local key = d.locType .. ":" .. ("%.1f"):format(at)
-				if not seen[key] then
+				-- with no plain start time an update cannot be told from the
+				-- same effect: only its arrival is written then
+				local again = event == "LOSS_OF_CONTROL_UPDATE" and (secret(d.startTime) or type(d.startTime) ~= "number")
+				if not again and not seen[key] then
 					n = n + 1
 					if n > 60 then seen, n = {}, 1 end
 					seen[key] = true
@@ -266,4 +284,7 @@ function TC.WatchControl(log)
 		end
 	end)
 	pcall(watching.RegisterEvent, watching, "LOSS_OF_CONTROL_ADDED")
+	-- 21 battleground fights and not one LC line (21.12.2026): ask on the
+	-- update event too (the same effect is written once)
+	pcall(watching.RegisterEvent, watching, "LOSS_OF_CONTROL_UPDATE")
 end
