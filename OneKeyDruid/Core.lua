@@ -19,7 +19,7 @@ local function macroText(t) return (ns.Ranks and ns.Ranks.MacroText) and ns.Rank
 local _, CLASS = UnitClass("player")
 if CLASS ~= "DRUID" then return end
 
-local VERSION = "0.56.0"
+local VERSION = "0.56.1"
 local BUTTON = "OneKeyDruidButton"
 -- The buttons of the modifier keys.
 local NAMES = { heal = "OneKeyDruidHeal", cc = "OneKeyDruidStop", behind = "OneKeyDruidBehind",
@@ -203,17 +203,8 @@ end
 -- A buff counts as on only while it has more than `left` seconds to go, so
 -- it is renewed before a pull rather than falling off in the middle of one.
 local function buffLeft(name, left)
-	if not name then return false end
-	if C_UnitAuras and C_UnitAuras.GetAuraDataBySpellName then
-		local ok, a = pcall(C_UnitAuras.GetAuraDataBySpellName, "player", name, "HELPFUL")
-		if ok then
-			if a == nil then return false end
-			local exp = a.expirationTime
-			if secret(exp) or not exp or exp == 0 then return true end
-			return exp - GetTime() > left
-		end
-	end
-	return hasBuff(name)
+	local on, rest = ns.Auras.Read(name)
+	return on and (rest == nil or rest > left) or false
 end
 
 -- A party member near you without the buff, as "party1".."party4", or
@@ -221,7 +212,7 @@ end
 -- aura or range answer the client keeps secret counts as "has it".
 local function partyMissing(name)
 	if not name or not (IsInGroup and IsInGroup()) or (IsInRaid and IsInRaid()) then return nil end
-	if not (C_UnitAuras and C_UnitAuras.GetAuraDataBySpellName) then return nil end
+	if not (C_UnitAuras and C_UnitAuras.GetAuraDataBySpellName) or ns.Auras.Hidden() then return nil end
 	for i = 1, 4 do
 		local u = "party" .. i
 		local ok, there, dead, online = pcall(function()
@@ -406,7 +397,7 @@ local function readState()
 	end
 	local b = s.buffs
 	b.motw, b.thorns, b.omen = buffLeft(N.motw, 300), buffLeft(N.thorns, 60), hasBuff(N.omen)
-	b.motwAny = hasBuff(N.motw)
+	b.motwAny = ns.Auras.Read(N.motw)
 	s.partyMotw = known.motw and partyMissing(N.motw) or nil
 	b.rejuv, b.regrowth, b.abolish = hasBuff(N.rejuv), hasBuff(N.regrowth), hasBuff(N.abolish)
 	s.poison, s.curse = debuffs()
@@ -1591,7 +1582,7 @@ end
 
 local function update()
 	updateWarnings()
-	if locked() then combatHud() return end
+	if locked() then ns.Auras.Offer(nil) combatHud() return end
 	if ns.TargetCast then ns.TargetCast.Show(nil) end
 	hideRun()
 	if bagsDirty then
@@ -1647,7 +1638,12 @@ local function update()
 		return
 	end
 	local s = readState()
+	-- a buff given up on counts as on; then ask again
+	if ns.Auras.Refused("motw") then s.buffs.motw, s.buffs.motwAny = true, true end
+	if ns.Auras.Refused("thorns") then s.buffs.thorns = true end
+	if s.partyMotw and ns.Auras.Refused("motw" .. s.partyMotw) then s.partyMotw = nil end
 	local action, arg, unit = Logic.Decide(s)
+	ns.Auras.Offer(action == "buff" and (arg .. (unit or "")) or nil, own.fightPress)
 	local label, spell, item
 	if action == "heal" or action == "cure" or action == "buff" then
 		spell = N[arg]
@@ -1883,6 +1879,8 @@ local function logClick(self, mouse, down)
 	clicks[#clicks + 1] = { GetTime(), ("%s %s%s%s%s  %s"):format(self:GetName(), down and "down" or "up",
 		mods ~= "" and (" +" .. mods) or "", locked() and " combat" or "", mouse ~= "LeftButton" and (" " .. tostring(mouse)) or "", text) }
 	if #clicks > 12 then table.remove(clicks, 1) end
+	-- the fight key's presses, for a buff the game keeps refusing
+	if down == keyDown() and self == button then own.fightPress = GetTime() end
 	-- the press that takes the form off, not the ones after it: the hint to
 	-- press again is for a few seconds, not for as long as the key is held
 	if down == keyDown() and locked() and self:GetName() == NAMES.sos and formNow() == "cat" then own.sos = GetTime() end

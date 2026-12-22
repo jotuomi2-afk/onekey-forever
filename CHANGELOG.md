@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.56.1
+
+- Battlegrounds and arenas, every class: out of combat the key kept casting
+  buffs that were already on (the druid: Thorns and Mark of the Wild, leaving
+  the form each time). The client hides auras there and the addon read that as
+  "no buff". A buff read before, or cast by you, now counts as on until its
+  time runs out or you die. The key buffs party members only where their auras
+  can be read; in a battleground use the "OKD Buff" macro with the mouse over
+  them. REQ-126.
+- A buff the game keeps refusing (another player's stronger one) is left
+  alone for five minutes after two seconds of presses. A dispelled buff
+  cannot be seen in a battleground: it is put back after its usual time, or
+  after you die.
+
 ## 0.56.0
 
 - Druid, battlegrounds (the log of 21.12.2026: Arathi Basin, 21 fights against

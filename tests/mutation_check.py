@@ -16,6 +16,13 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # (name, file, anchor, text inserted after the anchor, test to run, text the failure must contain)
 MUTANTS = [
+    ("buffs: a refused buff is offered for ever", "Auras.lua", "function AU.Offer(tag, press)\n", "\tif true then return end\n", "buffs: a buff the game keeps refusing", "buffs: a buff the game keeps refusing"),
+    ("buffs: an unknown end is for ever", "Auras.lua", "\tif ok and there then\n", "\t\tendless = true\n", "buffs: a buff the game keeps refusing", "buffs: a buff the game keeps refusing"),
+    ("buffs: a swapped armour stays on", "Auras.lua", "local function endOthers(name)\n", "\tif true then return end\n", "buffs: a buff the game keeps refusing", "buffs: a buff the game keeps refusing"),
+    ("buffs: hidden auras read as missing", "Auras.lua", "function AU.Hidden()\n", "\tif true then return false end\n", "buffs: where a battleground", "buffs: where a battleground"),
+    ("buffs: your own cast is forgotten", "Auras.lua", "local function onEvent(_, event, ...)\n", "\tif event == \"UNIT_SPELLCAST_SUCCEEDED\" then return end\n", "buffs: where a battleground", "buffs: where a battleground"),
+    ("buffs: a buff sent to another counts as yours", "Auras.lua", "local function onEvent(_, event, ...)\n", "\tif event == \"UNIT_SPELLCAST_SENT\" then return end\n", "buffs: where a battleground", "buffs: where a battleground"),
+    ("buffs: death does not clear the memory", "Auras.lua", "local function onEvent(_, event, ...)\n", "\tif event == \"PLAYER_DEAD\" then return end\n", "buffs: where a battleground", "buffs: where a battleground"),
     ("warrior: Shield Bash in Berserker Stance too", "Classes.lua", "{ \"cast\", \"shieldbash\", \"[combat,",
      "stance:1/2/3,", "interrupt: warrior, priest", "the warrior's Ctrl+G is wrong"),
     ("druid: a killed player is learned as a mob that cannot bleed", "Core.lua", "local function learnBleed(name, ripped)\n",
@@ -219,7 +226,7 @@ MUTANTS = [
      '\t\t\tif e[4] == "combat" then return ("/castsequence %sreset=target %s, null"):format(e[3] or "", table.concat(list, ", ")) end\n', "paladin: aura, blessing and seal", "once a fight"),
     ("paladin: a long locale drops the seal line (chain starts at Judgement)", "OneKey.lua", "\t\tlocal t = build(bare, head)\n",
      '\t\tlocal CL = { pull = CL.pull }\n', "paladin: aura, blessing and seal", "long locale"),
-    ("paladin: a seal about to run out is not put on again", "OneKey.lua", "\t\t\t\tlocal short = left and left < group.refresh\n",
+    ("paladin: a seal about to run out is not put on again", "OneKey.lua", "\t\t\t\tlocal short = pull and group.refresh and rest and rest < group.refresh\n",
      '\t\t\t\tshort = false\n', "paladin: aura, blessing and seal", "10 s left is not put on again"),
     ("druid: the PvP sequence fires out of our own stealth", "Logic.lua", "\t\tlocal at = known.pounce and pvpLine:find(formCond, 1, true)\n",
      '\t\tat = nil\n', "druid: the usual sequence and the one with more combo points take turns", "no [nostealth]"),

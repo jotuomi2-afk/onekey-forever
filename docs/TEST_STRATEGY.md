@@ -213,6 +213,7 @@ point to several tests; names are matched on their beginning.
 | REQ-122 | In a battleground or arena a target the client hides as a player, or no target, gets the PvP chain (never the mob chain or DO NOT PULL); a plain mob keeps the mob rules; outside, a hidden answer counts as no | pvp: in a battleground a hidden or missing target |
 | REQ-123 | Against a player Ctrl+F (a cat with Shred, Rake and Rip) is the opener or Shred only, with no Rake sequence | pvp: in a battleground a hidden or missing target |
 | REQ-124 | A fight with a player whose class is hidden logs what the client shows (secretness and power token, never a name) | pvp: in a battleground a hidden or missing target |
+| REQ-126 | Where the client hides auras (battleground, arena, ShouldAurasBeSecret) a buff read earlier or cast by you counts as on until its time or death: the key never repeats it; a buff sent to someone else does not count; a buff the druid key keeps being pressed for without effect is left alone 5 min; an unknown end is not for ever; a swapped aura or armour is forgotten; a dispel cannot be seen | buffs: where a battleground hides auras |
 | REQ-125 | The other classes too: in a battleground a hidden player or no target keeps the PvP chain; outside a hidden answer counts as no | pvp: in a battleground the other classes too keep the PvP chain |
 
 ## 6. Threat model (STRIDE)

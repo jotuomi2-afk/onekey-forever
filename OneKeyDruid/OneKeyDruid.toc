@@ -2,7 +2,7 @@
 ## Title: OneKey Forever
 ## Notes: One key for leveling, every class: it heals, eats, buffs, picks a target or fights, whichever fits now.
 ## Author: Jukka Tuominen
-## Version: 0.56.0
+## Version: 0.56.1
 ## X-License: MIT
 ## SavedVariablesPerCharacter: OneKeyDruidDB
 
@@ -14,5 +14,6 @@ QuestList.lua
 Ranks.lua
 Classes.lua
 Casting.lua
+Auras.lua
 Core.lua
 OneKey.lua

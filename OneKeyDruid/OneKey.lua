@@ -19,7 +19,7 @@ local Logic = ns.Logic
 -- starts the /castsequence lines afresh)
 local function macroText(t) return (ns.Ranks and ns.Ranks.MacroText) and ns.Ranks.MacroText(t) or t end
 
-local VERSION = "0.56.0"
+local VERSION = "0.56.1"
 local PREFIX = "|cff7fd4ffOneKey|r "
 local LIMIT = 255
 local NAMES = { fight = "OneKeyMain", heal = "OneKeyHeal", cc = "OneKeyAlt", behind = "OneKeyCtrl",
@@ -63,32 +63,6 @@ local function isKnown(id, name)
 		if ok and info then return true end
 	elseif GetSpellInfo and GetSpellInfo(name) then
 		return true
-	end
-	return false
-end
-
--- seconds left on a buff of the player's, or nil when the client will not
--- say (no such buff, a secret value, or a buff with no end)
-local function secondsLeft(name, now)
-	if not (name and C_UnitAuras and C_UnitAuras.GetAuraDataBySpellName) then return nil end
-	local ok, left = pcall(function()
-		local a = C_UnitAuras.GetAuraDataBySpellName("player", name, "HELPFUL")
-		local x = a and a.expirationTime
-		if x == nil or secret(x) or type(x) ~= "number" or x <= 0 then return nil end
-		return x - now
-	end)
-	if ok then return left end
-end
-
-local function hasBuff(name)
-	if not name then return false end
-	if C_UnitAuras and C_UnitAuras.GetAuraDataBySpellName then
-		local ok, has = pcall(function() return C_UnitAuras.GetAuraDataBySpellName("player", name, "HELPFUL") ~= nil end)
-		if ok then return has and true or false end
-	end
-	if AuraUtil and AuraUtil.FindAuraByName then
-		local ok, a = pcall(AuraUtil.FindAuraByName, name, "player", "HELPFUL")
-		return ok and a ~= nil
 	end
 	return false
 end
@@ -547,9 +521,9 @@ local function missingBuff(now, pull)
 				-- the pull, so it lasts the fight (paladin: the seal)
 				-- only with an enemy targeted: between fights (walking,
 				-- looting) the key is not taken every 10 s for the seal
-				local left = pull and group.refresh and secondsLeft(N[k], now)
-				local short = left and left < group.refresh
-				if hasBuff(N[k]) and not short then
+				local on, rest = ns.Auras.Read(N[k])
+				local short = pull and group.refresh and rest and rest < group.refresh
+				if on and not short then
 					tries["buff:" .. k], fails["buff:" .. k] = nil, nil
 				elseif castable(N[k]) and mayTry("buff:" .. k, now, group.refresh) then return k end
 				break
@@ -572,8 +546,8 @@ local function readBare(now)
 			for _, k in ipairs(group) do
 				if known[k] then
 					bareRefresh = group.refresh
-					if not hasBuff(N[k]) then bareUntil = 0 return end
-					local left = secondsLeft(N[k], now)
+					local on, left = ns.Auras.Read(N[k])
+					if not on then bareUntil = 0 return end
 					if left ~= nil then bareUntil = now + left end
 					return
 				end
@@ -604,7 +578,7 @@ local function wantShield(now)
 	if not k or not known[k] then return false end
 	local lvl = UnitLevel("player")
 	if CL.shieldFrom and (secret(lvl) or type(lvl) ~= "number" or lvl < CL.shieldFrom) then return false end
-	if hasBuff(N[k]) then tries.shield = nil return false end
+	if ns.Auras.Read(N[k]) then tries.shield = nil return false end
 	if CL.shieldBlock and hasDebuff(spellName(CL.shieldBlock)) then return false end
 	if cooldownLeft(k, now) > 0 or not castable(N[k]) then return false end
 	return mayTry("shield", now)

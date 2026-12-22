@@ -2820,6 +2820,114 @@ def main():
             p.append("outside a battleground a hidden answer: %r / %r" % (main(), ctrl()))
         return p
 
+    @S.test("buffs: where a battleground hides auras the key gives a buff once, not for ever; a read or your own cast is remembered until death")
+    def _():
+        p = []
+        lua = new_lua()
+        spells = druid_spells(40)
+        set_class(lua, "DRUID", 11, 40, spells)
+        ids = {n: i for i, n in spells.items()}
+        lua.execute('STUB.buffs = {} STUB.form = 3 STUB.instance = "pvp" STUB.targetName = nil')
+        ns, errs = load_addon(lua)
+        p += errs
+        fire, tick = lua.eval("STUB.fire"), lua.eval("STUB.tick")
+        for e in ("ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD"):
+            p += lua_list(fire(e, "OneKeyDruid"))
+        main = lambda: macro_attrs(lua).get("OneKeyDruidButton:macrotext", "")
+        def look():
+            return lua_list(fire("BAG_UPDATE_DELAYED")) + lua_list(tick(6, 0.25))
+        def cast(spell, to):
+            q = lua_list(fire("UNIT_SPELLCAST_SENT", "player", to, "c", ids[spell]))
+            q += lua_list(fire("UNIT_SPELLCAST_SUCCEEDED", "player", "c", ids[spell]))
+            return q + look()
+        def offered(spell):
+            return ("/cast [@player] " + spell) in main()
+        p += look()
+        if not offered("Mark of the Wild"):
+            p.append("nothing known yet, the Mark once: %r" % main())
+        p += cast("Mark of the Wild", "Friend-Realm")
+        if not offered("Mark of the Wild"):
+            p.append("a Mark sent to someone else counts as yours: %r" % main())
+        p += cast("Mark of the Wild", "Tester")
+        if not offered("Thorns"):
+            p.append("after the Mark, Thorns: %r" % main())
+        p += cast("Thorns", "")
+        if offered("Thorns") or offered("Mark of the Wild"):
+            p.append("both cast, the key still buffs: %r" % main())
+        lua.execute("STUB.now = STUB.now + 560")
+        p += look()
+        if not offered("Thorns"):
+            p.append("Thorns near its end is renewed: %r" % main())
+        p += cast("Thorns", "Tester")
+        p += lua_list(fire("PLAYER_DEAD"))
+        p += look()
+        if not offered("Mark of the Wild"):
+            p.append("after death the Mark again: %r" % main())
+        # read while readable, then hidden: still on
+        lua.execute('STUB.instance = nil STUB.buffs = { ["Mark of the Wild"] = true, ["Thorns"] = true }')
+        p += look()
+        lua.execute('STUB.instance = "pvp" STUB.buffs = {}')
+        p += look()
+        if offered("Thorns") or offered("Mark of the Wild"):
+            p.append("buffs read before the battleground are forgotten: %r" % main())
+        # outside a battleground a missing aura is missing, unless the client says auras are secret
+        lua.execute('STUB.instance = nil C_Secrets = { ShouldAurasBeSecret = function() return true end }')
+        p += look()
+        if offered("Thorns") or offered("Mark of the Wild"):
+            p.append("secret auras read as missing: %r" % main())
+        lua.execute("C_Secrets = nil")
+        p += look()
+        if not offered("Mark of the Wild"):
+            p.append("readable and gone, not offered: %r" % main())
+        return p
+
+    @S.test("buffs: a buff the game keeps refusing is left alone; an unknown end is not for ever; a swapped armour is forgotten")
+    def _():
+        p = []
+        lua = new_lua()
+        spells = druid_spells(40)
+        set_class(lua, "DRUID", 11, 40, spells)
+        lua.execute('STUB.buffs = {} STUB.form = 0 STUB.instance = "pvp" STUB.targetName = nil')
+        ns, errs = load_addon(lua)
+        p += errs
+        fire, tick, click = lua.eval("STUB.fire"), lua.eval("STUB.tick"), lua.eval("STUB.click")
+        for e in ("ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD"):
+            p += lua_list(fire(e, "OneKeyDruid"))
+        main = lambda: macro_attrs(lua).get("OneKeyDruidButton:macrotext", "")
+        def press(seconds):
+            q = []
+            for _ in range(int(seconds / 0.25)):
+                q += lua_list(tick(1, 0.25))
+                q += lua_list(click("OneKeyDruidButton", True)) + lua_list(click("OneKeyDruidButton", False))
+            return q + lua_list(tick(4, 0.25))
+        p += lua_list(tick(6, 0.25))
+        p += press(1)
+        if "Mark of the Wild" not in main():
+            p.append("given up after a second: %r" % main())
+        p += press(3)
+        if "Mark of the Wild" in main() or "Thorns" not in main():
+            p.append("a refused Mark stays on the key: %r" % main())
+        p += press(4)
+        if "Thorns" in main():
+            p.append("a refused Thorns stays on the key: %r" % main())
+        au = ns.Auras
+        lua.execute('STUB.now = STUB.now + 400 STUB.buffs = { ["Thorns"] = true }')
+        lua.execute('C_UnitAuras.GetAuraDataBySpellName = function(u, n) if STUB.buffs[n] then return { name = n, expirationTime = "x" } end end')
+        au.Read("Thorns")
+        lua.execute("STUB.buffs = {} STUB.now = STUB.now + 601")
+        if au.Read("Thorns") is True or (isinstance(au.Read("Thorns"), tuple) and au.Read("Thorns")[0]):
+            p.append("an unknown end is remembered for ever")
+        au.Read("Frost Armor")
+        au.Read("Ice Armor")
+        ids = {"Frost Armor": 900001, "Ice Armor": 900002}
+        for n, i in ids.items():
+            lua.execute('STUB.names[%d] = "%s"' % (i, n))
+            p += lua_list(fire("UNIT_SPELLCAST_SUCCEEDED", "player", "c", i))
+        old = au.Read("Frost Armor")
+        if (old[0] if isinstance(old, tuple) else old):
+            p.append("the armour swapped away is still on")
+        return p
+
     @S.test("pvp: in a battleground the other classes too keep the PvP chain on a hidden player, with no target, and do not hold the key")
     def _():
         p = []
