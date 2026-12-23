@@ -1054,7 +1054,7 @@ def main():
             UnitThreatSituation = function() return 3 end UnitAffectingCombat = function() return true end""")
         p += lua_list(tick(4, 0.25))
         shown = lambda: lua_list(lua.eval("STUB.shown"))
-        if not any("2 enemies: Alt+F stops one, Alt+G if it gets bad" in t for t in shown()):
+        if not any("2 enemies: Shift+F stops one, Alt+G if it gets bad" in t for t in shown()):
             p.append("a bear with two mobs is not pointed to Alt+G: %r" % shown()[-3:])
         lua.execute('STUB.combat = false STUB.cds = STUB.cds or {} STUB.cds["Nature\'s Grasp"] = { start = STUB.now, dur = 60 }')
         p += lua_list(fire("PLAYER_REGEN_ENABLED"))
@@ -1744,7 +1744,7 @@ def main():
             p.append("/okd interrupt off, the hint shows: %r" % ns.OneKeyAlert())
         return p
 
-    @S.test("interrupt: the target casts, the druid is told Alt+F (as a cat twice: the bear, then Bash); not for a minute after Bash")
+    @S.test("interrupt: the target casts, the druid is told Shift+F (as a cat twice: the bear, then Bash); not for a minute after Bash")
     def _():
         p = []
         lua = new_lua()
@@ -1766,7 +1766,7 @@ def main():
         p += lua_list(fire("UNIT_SPELLCAST_START", "target", "x", 695))
         p += lua_list(tick(1, 0.25))
         t = ns.DruidAlert() or ""
-        if "Bash" not in t or "Alt+" not in t:
+        if "Bash" not in t or "Shift+" not in t:
             p.append("a bear, the target casts, the big text says %r" % t)
         p += lua_list(fire("UNIT_SPELLCAST_INTERRUPTED", "target", "x", 695))
         p += lua_list(tick(1, 0.25))
@@ -1785,7 +1785,7 @@ def main():
         p += lua_list(tick(1, 0.25))
         h = ns.DruidAlert() or ""
         lua.execute("STUB.targetIsPlayer = false")
-        if "Bash" not in h or "Alt+" not in h or "twice" not in h:
+        if "Bash" not in h or "Shift+" not in h or "twice" not in h:
             p.append("a cat, the target casts, the big text says %r" % h)
         # a secret answer from UnitIsPlayer: no error, no hint for the cat
         lua.execute('STUB.targetIsPlayer = "secret"')
@@ -1793,10 +1793,11 @@ def main():
         if "Bash" in (ns.DruidAlert() or ""):
             p.append("UnitIsPlayer secret, a cat is still told to Bash: %r" % ns.DruidAlert())
         lua.execute("STUB.targetIsPlayer = false")
-        # the key itself: in a fight the bear first, then Bash; Roots only out of a fight
-        cc = next((v for k, v in macro_attrs(lua).items() if "Bash" in str(v) and "Entangling Roots" in str(v)), "")
-        if "/cast [combat,noform:1] Bear Form; [combat,harm,nodead] Bash" not in cc:
-            p.append("Alt+F in a fight is not the bear and then Bash: %r" % cc)
+        # the keys themselves (0.58.0): Shift in a fight is the bear first, then Bash; Alt has Roots only out of a fight
+        sh = macro_attrs(lua).get("OneKeyDruidHeal:macrotext", "")
+        cc = macro_attrs(lua).get("OneKeyDruidStop:macrotext", "")
+        if "/cast [combat,noform:1] Bear Form; [combat,harm,nodead] Bash" not in sh:
+            p.append("Shift+F in a fight is not the bear and then Bash: %r" % sh)
         if "[nocombat,harm,nodead] Entangling Roots" not in cc or len(cc) > 255:
             p.append("Alt+F out of a fight has no Roots, or is too long: %r" % cc)
         p += lua_list(fire("UNIT_SPELLCAST_CHANNEL_STOP", "target", "x", 695))
@@ -2476,7 +2477,19 @@ def main():
     def may_fail_early(text):
         acts = [l for l in text.split("\n") if l.startswith(("/cast", "/use"))]
         out = []
-        for l in acts[:-1]:
+        def only(line, word, other):
+            groups = re.findall(r"\[([^\]]*)\]", line)
+            # every alternative has its own condition: "[combat] X; Y" does not count
+            clauses = line.split(" ", 1)[1].split(";") if " " in line else []
+            if not clauses or not all(c.strip().startswith("[") for c in clauses):
+                return False
+            return bool(groups) and all(word in g.split(",") and other not in g.split(",") for g in groups)
+        for k, l in enumerate(acts[:-1]):
+            # A line for a fight only, with nothing but out-of-combat lines
+            # after it (the druid's Shift: Bash in a fight, the heal out of
+            # one, 0.58.0): never both in one press.
+            if only(l, "combat", "nocombat") and all(only(x, "nocombat", "combat") for x in acts[k + 1:]):
+                continue
             # The one exception: a sequence that ends (", null") and is reset
             # by time alone, no shorter than its longest cooldown, whose
             # spells are on no other key (the mage's G; both conditions are
@@ -2693,7 +2706,7 @@ def main():
         if "Thorns" in main():
             p.append("in Prowl with no target F casts Thorns: %r" % main())
         h = macro_attrs(lua).get("OneKeyDruidHeal:macrotext", "")
-        if not h.startswith("/stopmacro [form:3,stealth,harm,nodead]\n/cancelform [form]"):
+        if not h.startswith("/stopmacro [form:3,stealth,harm,nodead]\n") or h.index("/cancelform") < h.index("/stopmacro [combat]"):
             p.append("Shift+F in Prowl with an enemy leaves the form: %r" % h)
         return p
 
@@ -2860,6 +2873,86 @@ def main():
         p += q
         if "ENERGY" in line or line.split("|")[6] == "s":
             p.append("a known class: %r" % line)
+        return p
+
+    @S.test("druid: Shift in a fight is the stun and interrupt key - the bear, then Bash, nothing after it - and Alt the heal; out of combat both as before; the hints name the new keys; off, or before Bash, the old keys")
+    def _():
+        p = []
+        lua = new_lua()
+        nsl, _ = load_addon(lua, ["Logic.lua"])
+        want = "/cast [combat,noform:1] Bear Form; [combat,harm,nodead] Bash\n/stopmacro [combat]\n/cancelform [form]\n/castsequence [nocombat,@player] reset=6 Healing Touch, Rejuvenation"
+        for lvl in (14, 22, 40, 60):
+            for mode in ("cat", "bear"):
+                o = druid_macros(lua, nsl, lvl, mode)
+                h = o.heal or ""
+                if len(h) > 255:
+                    p.append("level %d %s: Shift is %d characters" % (lvl, mode, len(h)))
+                body = h.split("\n", 1)[1] if h.startswith("/stopmacro [form:") else h
+                if not o.healStuns or not body.endswith(want.replace("Bear Form", "Dire Bear Form") if "Dire Bear Form" in body else want):
+                    p.append("level %d %s: Shift is %r" % (lvl, mode, h))
+                if "[combat,@player]" in h:
+                    p.append("level %d %s: Shift still heals in a fight: %r" % (lvl, mode, h))
+                c = o.cc or ""
+                if "Bash" in c or "[combat,@player] reset=10 Rejuvenation" not in c or not c.startswith("/cancelform\n") or len(c) > 255:
+                    p.append("level %d %s: Alt is not the heal of the fight: %r" % (lvl, mode, c))
+                if "[nocombat,harm,nodead] Entangling Roots" not in c or "item:4536" not in c:
+                    p.append("level %d %s: Alt out of combat lost the roots or the food: %r" % (lvl, mode, c))
+        # /okd escape on keeps the old keys: its roots in a fight are on the old Shift
+        nsl.Logic.DEFAULTS["escape"] = True
+        esc = druid_macros(lua, nsl, 40, "bear")
+        nsl.Logic.DEFAULTS["escape"] = False
+        if esc.healStuns or "[combat,@player]" not in (esc.heal or "") or "Bash" not in (esc.cc or ""):
+            p.append("escape on: %r / %r" % (esc.heal, esc.cc))
+        # names too long for the fight's heal to fit on Alt: the form is not dropped in a fight
+        long = lua.eval("""function(L, known)
+            local N = {bear="Bear Form",bash="Bash",ht=("H"):rep(60),rejuv=("R"):rep(60),regrowth=("G"):rep(60),roots=("E"):rep(40),cat="Cat Form"}
+            local cfg = {} for k, v in pairs(L.DEFAULTS) do cfg[k] = v end
+            local o = L.BuildMacros({bear=true,bash=true,ht=true,rejuv=true,regrowth=true,roots=true}, N, {B=1}, "bear", cfg, {selfcast=true,food=4536,water=159})
+            return o.cc
+        end""")(nsl.Logic)
+        if "[combat,@player]" not in long and not long.startswith("/cancelform [nocombat]"):
+            p.append("long names: Alt only drops the form in a fight: %r" % long)
+        # before Bash (level 14): the heal key as it was
+        o = druid_macros(lua, nsl, 10, "bear")
+        if o.healStuns or "[combat,@player]" not in (o.heal or "") or "Bash" in (o.heal or "") or "[combat,@player]" in (o.cc or ""):
+            p.append("before Bash: %r" % o.heal)
+        # the client side: hints and the label of the held key
+        lua = new_lua()
+        set_class(lua, "DRUID", 11, 40, druid_spells(40))
+        lua.execute('STUB.buffs = { ["Mark of the Wild"] = true, ["Thorns"] = true } STUB.form = 1 STUB.inRange = {} '
+                    'STUB.targetName = "Someone" STUB.targetLevel = 40 STUB.targetClass = "normal" STUB.targetIsPlayer = true STUB.targetClassFile = "WARRIOR"')
+        ns, errs = load_addon(lua)
+        p += errs
+        fire, tick = lua.eval("STUB.fire"), lua.eval("STUB.tick")
+        for e in ("ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD"):
+            p += lua_list(fire(e, "OneKeyDruid"))
+        p += lua_list(fire("PLAYER_TARGET_CHANGED")) + lua_list(tick(4, 0.25))
+        heal = lambda: macro_attrs(lua).get("OneKeyDruidHeal:macrotext", "")
+        if "[combat,harm,nodead] Bash" not in heal() or "/stopmacro [combat]" not in heal():
+            p.append("the Shift button: %r" % heal())
+        p += lua_list(fire("PLAYER_REGEN_DISABLED"))
+        lua.execute("STUB.combat = true")
+        p += lua_list(tick(2, 0.25))
+        hud = str(ns.DruidHud() or "") + str(ns.DruidAlert() or "")
+        if "STUN! Shift+F: Bash" not in hud or "Alt+F: Bash" in hud:
+            p.append("the stun hint does not name Shift+F: %r" % hud)
+        alt = macro_attrs(lua).get("OneKeyDruidStop:macrotext", "")
+        if "Bash" in alt or "[combat,@player]" not in alt:
+            p.append("the Alt button is not the heal of the fight: %r" % alt)
+        # /okd shiftstun off: the old key and the old hint
+        lua.execute("STUB.combat = false")
+        p += lua_list(fire("PLAYER_REGEN_ENABLED")) + lua_list(tick(2, 0.25))
+        lua.execute('SlashCmdList["ONEKEYDRUID"]("shiftstun off")')
+        p += lua_list(tick(4, 0.25))
+        alt = macro_attrs(lua).get("OneKeyDruidStop:macrotext", "")
+        if "Bash" in heal() or "[combat,@player]" not in heal() or "Bash" not in alt or "[combat,@player]" in alt:
+            p.append("shiftstun off: %r / %r" % (heal(), alt))
+        p += lua_list(fire("PLAYER_REGEN_DISABLED"))
+        lua.execute("STUB.combat = true")
+        p += lua_list(tick(2, 0.25))
+        hud = str(ns.DruidHud() or "") + str(ns.DruidAlert() or "")
+        if "STUN! Alt+F: Bash" not in hud:
+            p.append("shiftstun off, the hint: %r" % hud)
         return p
 
     @S.test("secrets: a secret answer about yourself is never tested - AFK hidden in a battleground does not stop the time log; the scan catches a test before secret()")
@@ -3062,16 +3155,16 @@ def main():
         lua.execute("STUB.combat = true")
         hud = lambda: str(ns.DruidHud() or "")
         p += lua_list(tick(4, 0.25))
-        if "STUN! Alt+F: Bash (ready)" not in hud() or "half" in hud():
+        if "STUN! Shift+F: Bash (ready)" not in hud() or "half" in hud():
             p.append("no stun yet: %r" % hud())
         p += lua_list(lua.eval("STUB.castDone")(9005))  # Pounce: a stun
         p += lua_list(tick(28, 0.25))
-        if "STUN! Alt+F: Bash (ready) - half (DR)" not in hud():
+        if "STUN! Shift+F: Bash (ready) - half (DR)" not in hud():
             p.append("after Pounce Bash is not named as half: %r" % hud())
         DR = ns.TargetCast.DR
         DR.Note("Pounce", lua.eval("STUB.now"))  # a second stun (not Bash: its minute would hide it)
         p += lua_list(tick(2, 0.25))
-        if "STUN! Alt+F: Bash (ready) - a quarter (DR)" not in hud():
+        if "STUN! Shift+F: Bash (ready) - a quarter (DR)" not in hud():
             p.append("after two stuns Bash is not named as a quarter: %r" % hud())
         DR.Note("Pounce", lua.eval("STUB.now"))  # a third: the next would not land
         p += lua_list(tick(2, 0.25))
@@ -3214,7 +3307,7 @@ def main():
                 UnitThreatSituation = function() return 3 end UnitAffectingCombat = function() return true end""")
             p += lua_list(tick(4, 0.25))
             hud = lambda: str(ns.DruidHud() or "")
-            if "STUN! Alt+F: Bash" not in hud():
+            if "STUN! Shift+F: Bash" not in hud():
                 p.append("a hunter with his pet: %r" % hud())
             lua.execute("STUB.plates = 3")
             p += lua_list(tick(4, 0.25))
@@ -3224,7 +3317,7 @@ def main():
             p += lua_list(tick(4, 0.25))
             p += lua_list(lua.eval("STUB.castDone")(5211))
             p += lua_list(tick(2, 0.25))
-            if "IF HE IS STUNNED: get behind him, or Shift+F heals" not in hud():
+            if "IF HE IS STUNNED: get behind him, or Alt+F heals" not in hud():
                 p.append("after Bash: %r" % hud())
             p += lua_list(tick(16, 0.25))
             if "STUNNED" in hud():
@@ -3399,7 +3492,7 @@ def main():
         for casting in (False, True):
             p += lua_list(fire("UNIT_SPELLCAST_START" if casting else "UNIT_SPELLCAST_STOP", "target", "x", 133))
             p += lua_list(tick(2, 0.25))
-            if "NO RAGE: Enrage, then Alt+F: Bash" not in str(ns.DruidHud() or ""):
+            if "NO RAGE: Enrage, then Shift+F: Bash" not in str(ns.DruidHud() or ""):
                 p.append("Bash without rage (casting %s): %r" % (casting, ns.DruidHud()))
         p += lua_list(lua.eval("STUB.castDone")(5229))
         p += lua_list(tick(2, 0.25))
@@ -3407,7 +3500,7 @@ def main():
             p.append("Enrage is used and Bash cannot be: %r" % ns.DruidHud())
         lua.execute("STUB.usable = {}")
         p += lua_list(tick(2, 0.25))
-        if "CASTING! Alt+F: Bash" not in str(ns.DruidHud() or ""):
+        if "CASTING! Shift+F: Bash" not in str(ns.DruidHud() or ""):
             p.append("with the rage there Bash is not named: %r" % ns.DruidHud())
         return p
 
@@ -3509,11 +3602,11 @@ def main():
             return str(ns.DruidHud() or "")
 
         for args, want in (((False, True), "CASTING! Ctrl+G: " + BEAR), ((False, True, 3), "OUT OF REACH: Ctrl+G: " + CAT),
-                           ((True, False), "CASTING! Alt+F: Bash"), ((None, None), "CASTING! Alt+F: Bash"),
-                           ((None, None, 3), "CASTING! Alt+F twice: bear, then Bash"),
+                           ((True, False), "CASTING! Shift+F: Bash"), ((None, None), "CASTING! Shift+F: Bash"),
+                           ((None, None, 3), "CASTING! Shift+F twice: bear, then Bash"),
                            ((False, True, 1, "MAGE", False), "OUT OF REACH: Ctrl+G: " + BEAR),
                            ((False, True, 3, "MAGE", False), "OUT OF REACH: Ctrl+G: " + CAT),
-                           ((True, False, 1, "WARRIOR", False), "STUN! Alt+F: Bash")):
+                           ((True, False, 1, "WARRIOR", False), "STUN! Shift+F: Bash")):
             h = hud(*args)
             if want not in h:
                 p.append("%r: the HUD says %r, not %r" % (args, h, want))
@@ -5476,7 +5569,7 @@ def main():
             hud = str(ns.DruidHud() or "")
             if not stun:
                 p.extend(lua_list(tick(32, 0.25)))  # 8 s in: no more waiting for his cast
-                if "STUN! Alt+F: Bash" not in str(ns.DruidHud() or ""):
+                if "STUN! Shift+F: Bash" not in str(ns.DruidHud() or ""):
                     p.append("%s: 8 s into the fight no STUN!: %r" % (cls, ns.DruidHud()))
             lua.execute("STUB.combat = false")
             p.extend(lua_list(fire("PLAYER_REGEN_ENABLED")))
@@ -5504,7 +5597,7 @@ def main():
             p.append("no STUN! 62 s after a Bash: %r" % ns.DruidHud())
         lua.execute("STUB.form = 3")
         p.extend(lua_list(tick(2, 0.25)))
-        if "STUN! Alt+F twice: bear, then Bash" not in str(ns.DruidHud() or ""):
+        if "STUN! Shift+F twice: bear, then Bash" not in str(ns.DruidHud() or ""):
             p.append("a cat is not told two presses: %r" % ns.DruidHud())
         lua.execute("STUB.form = 1 STUB.combat = false")
         p.extend(lua_list(fire("PLAYER_REGEN_ENABLED")))

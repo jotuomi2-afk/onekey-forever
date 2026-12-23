@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.58.0
+
+- Druid: Shift with the key is the stun and interrupt key in a fight (the
+  owner, 23.12.2026). The first press makes the bear, the next is Bash, which
+  stuns and so stops a cast or a swing; in the bear one press. The two keys
+  change places in a fight: the heal that was on Shift is on Alt there
+  (Rejuvenation first, then the cast heals), so stun, then heal is Shift,
+  then Alt. Out of combat both are as before: Shift heals, Alt roots, eats
+  and drinks. The texts on screen name the new keys ("STUN! Shift+F: Bash",
+  "Many hits taken: Alt+F to heal"). From the level Bash is learned;
+  /okd shiftstun off brings the old keys back, and so does /okd escape on
+  (its roots in a fight are on the old Shift). Feral Charge stays on Ctrl
+  with the emergency key: in one macro with Bash the one out of range would
+  stop the other. REQ-129.
+
 ## 0.57.1
 
 - Battlegrounds, druid: the addon stopped with an error once a second out of

@@ -35,6 +35,7 @@ Logic.DEFAULTS = {
 	manaregen = 2.5, -- mana per second assumed out of combat (low on purpose)
 	prehot = true,   -- Rejuvenation on yourself as the mob comes, before the form
 	escape = false,  -- Shift: Entangling Roots first, then the heals
+	shiftstun = true, -- in a fight Shift is the bear, then Bash (stun and interrupt) and Alt the heal; off: the other way round
 	panic = 35,      -- in combat, warn below this health %
 	shiftpower = false, -- cat: Shifting Power (mana to energy) when out of energy
 	hud = true,
@@ -920,11 +921,28 @@ function Logic.BuildMacros(known, N, forms, mode, cfg, items)
 		-- in Prowl behind the mob, the fight began in caster form). F or
 		-- Ctrl+F opens; without a target, or out of Prowl, it heals.
 		if C then e[#e + 1] = { ("/stopmacro [form:%d,stealth,harm,nodead]"):format(C), 1 } end
-		e[#e + 1] = { "/cancelform [form]", 1 }
-		-- Optional: root the mob first (outdoors), to step away from it.
-		if cfg.escape and known.roots then e[#e + 1] = { once("[harm,nodead,outdoors] ", N.roots), 2 } end
-		e[#e + 1] = { seq("[combat,@player] ", "10", quick), 1 }
-		e[#e + 1] = { seq("[nocombat,@player] ", "6", calm), 1 }
+		-- In a fight Shift is the stun and interrupt key (0.58.0; the owner,
+		-- 23.12.2026: "an interrupt key, say Shift+F, that tries to stun or
+		-- otherwise stop the enemy's action"): the first press makes the
+		-- bear, the next is Bash, as on Alt (which no log showed pressed
+		-- once). The player presses; nothing is cast from Lua. The two keys
+		-- change places in a fight: the heal that was here is on Alt, so a
+		-- bear can still stun and then heal (the emergency key does not heal
+		-- a bear). Out of combat both are as before. Not with /okd escape
+		-- on: its roots in a fight belong to the old Shift (review of 0.58.0).
+		if B and known.bash and cfg.shiftstun ~= false and not cfg.escape then
+			e[#e + 1] = { ("/cast [combat,noform:%d] %s; [combat,harm,nodead] %s"):format(B, bearName, N.bash), 1 }
+			e[#e + 1] = { "/stopmacro [combat]", 1 }
+			e[#e + 1] = { "/cancelform [form]", 1 }
+			e[#e + 1] = { seq("[nocombat,@player] ", "6", calm), 1 }
+			out.healStuns = true
+		else
+			e[#e + 1] = { "/cancelform [form]", 1 }
+			-- Optional: root the mob first (outdoors), to step away from it.
+			if cfg.escape and known.roots then e[#e + 1] = { once("[harm,nodead,outdoors] ", N.roots), 2 } end
+			e[#e + 1] = { seq("[combat,@player] ", "10", quick), 1 }
+			e[#e + 1] = { seq("[nocombat,@player] ", "6", calm), 1 }
+		end
 		out.heal = fit(e)
 	end
 
@@ -936,6 +954,8 @@ function Logic.BuildMacros(known, N, forms, mode, cfg, items)
 	-- stuns and so stops a cast. One action a press: the player presses,
 	-- nothing is cast from Lua. Entangling Roots in a fight is on Shift
 	-- (cfg.escape) and Nature's Grasp on the emergency key.
+	-- From 0.58.0 that interrupt is on Shift and the fight's heal is here
+	-- (out.healStuns, above); this is the layout with /okd shiftstun off.
 	local REST = "[nocombat,noharm][nocombat,dead]"
 	local c = {}
 	local bash = B and known.bash
@@ -957,10 +977,30 @@ function Logic.BuildMacros(known, N, forms, mode, cfg, items)
 	if items.food then c[#c + 1] = { ("/use %s item:%d"):format(REST, items.food), 2 } end
 	if items.water then c[#c + 1] = { ("/use %s item:%d"):format(REST, items.water), 2 } end
 	-- Bash last: on cooldown it fails, and a failed cast stops the macro
-	if bash then
+	if bash and out.healStuns then
+		-- Shift has the stun (0.58.0): the fight's heal is here, the instant
+		-- one first. The form is left in a fight too.
+		local quick = {}
+		if known.rejuv then quick[#quick + 1] = N.rejuv end
+		if known.regrowth then quick[#quick + 1] = N.regrowth end
+		quick[#quick + 1] = N.ht
+		if #quick > 1 then quick[#quick + 1] = N.ht end
+		for i = 1, #c do
+			if c[i][1] == "/cancelform [nocombat]" then c[i][1] = "/cancelform" end
+		end
+		if #c == 0 or c[1][1] ~= "/cancelform" then table.insert(c, 1, { "/cancelform", 1 }) end
+		c[#c + 1] = { seq("[combat,@player] ", "10", quick), 1 }
+	elseif bash then
 		c[#c + 1] = { ("/cast [combat,noform:%d] %s; [combat,harm,nodead] %s"):format(B, bearName, N.bash), 1 }
 	end
-	if #c > 0 then out.cc = fit(c) end
+	if #c > 0 then
+		out.cc = fit(c)
+		-- names too long for the heal to fit: never a key that only drops
+		-- the form in a fight (review of 0.58.0)
+		if out.healStuns and not out.cc:find("[combat,@player]", 1, true) then
+			out.cc = out.cc:gsub("^/cancelform\n", "/cancelform [nocombat]\n", 1)
+		end
+	end
 
 	-- The emergency key, to be pressed again and again. The client stops a
 	-- macro at the first spell or item that fails, and a potion, Bash or

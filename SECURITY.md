@@ -83,7 +83,10 @@ a cast of one, which the client reports openly, starts the count for the
 others. Like every hint, it is shown only in combat, when the key holds it.
 The druid's bear (0.49.1) does not put Bash on F; against a player of a
 melee class (warrior, rogue, paladin, hunter) the HUD says "STUN! Alt+F"
-when Bash is ready, counted from the player's own last Bash. It reads
+when Bash is ready, counted from the player's own last Bash. From 0.58.0
+(the owner, 23.12.2026) the key named is Shift+F: in a fight Shift with the
+key is the bear and then Bash, one action a press, pressed by the player,
+and the fight's heal is on Alt; the hints are text only. It reads
 only whether the target is a player and its class, both plain values.
 Outside bear form the cast hint is shown only against a player (0.49.2): the
 logs showed it unused against mobs. The owner approved the Ctrl+G

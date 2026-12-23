@@ -16,6 +16,18 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # (name, file, anchor, text inserted after the anchor, test to run, text the failure must contain)
 MUTANTS = [
+    ("druid: escape on loses its roots to the new keys", "Logic.lua", "\t\tlocal e = {}\n",
+     "\t\tcfg = setmetatable({ escape = false }, { __index = cfg })\n", "druid: Shift in a fight is the stun and interrupt key", "escape on"),
+    ("druid: long names leave Alt dropping the form in a fight", "Logic.lua", "\t\tif out.healStuns and not out.cc:find(\"[combat,@player]\", 1, true) then\n",
+     "\t\t\tdo return out end\n", "druid: Shift in a fight is the stun and interrupt key", "long names"),
+    ("druid: Shift heals in a fight after the stun", "Logic.lua", "\t\t\te[#e + 1] = { \"/stopmacro [combat]\", 1 }\n",
+     "\t\t\te[#e] = nil\n", "druid: Shift in a fight is the stun and interrupt key", "Shift is"),
+    ("druid: shiftstun off is ignored", "Logic.lua", "\t\tlocal e = {}\n",
+     "\t\tcfg = setmetatable({ shiftstun = true }, { __index = cfg })\n", "druid: Shift in a fight is the stun and interrupt key", "shiftstun off"),
+    ("druid: Alt keeps Bash beside Shift", "Logic.lua", "\tif bash and out.healStuns then\n",
+     "\t\tc[#c + 1] = { \"/cast [combat,harm,nodead] \" .. N.bash, 1 }\n", "druid: Shift in a fight is the stun and interrupt key", "Alt is not the heal"),
+    ("druid: the stun hint names Alt when Shift is the key", "Core.lua", "function own.stunKey(key) ", "if true then return \"Alt+\" .. key end ",
+     "druid: Shift in a fight is the stun and interrupt key", "does not name Shift"),
     ("secrets: a hidden AFK answer counts as AFK", "Core.lua", "function own.yes(v) ", "if v then return true end ",
      "secrets: a secret answer about yourself", "a hidden AFK answer"),
     ("pvp: mana tells a hidden class", "Core.lua", "\tif ok and (token == \"RAGE\" or token == \"ENERGY\") then return token end\n",
