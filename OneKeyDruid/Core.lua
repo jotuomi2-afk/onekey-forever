@@ -19,7 +19,7 @@ local function macroText(t) return (ns.Ranks and ns.Ranks.MacroText) and ns.Rank
 local _, CLASS = UnitClass("player")
 if CLASS ~= "DRUID" then return end
 
-local VERSION = "0.58.0"
+local VERSION = "0.59.0"
 local BUTTON = "OneKeyDruidButton"
 -- The buttons of the modifier keys.
 local NAMES = { heal = "OneKeyDruidHeal", cc = "OneKeyDruidStop", behind = "OneKeyDruidBehind",
@@ -425,7 +425,7 @@ local TEXT = {
 		heal = "%s: heal first (%s)", cure = "%s: cure (%s)", buff = "%s: buff (%s)",
 		cFight = "%s: hit", cFinish = "%s: finish it", cForm = "%s: back to your form",
 		cCast = "CASTING! %s: %s", cCastCat = "CASTING! %s twice: bear, then %s",
-		cStun = "STUN! %s: %s (ready)", cStunCat = "STUN! %s twice: bear, then %s", cRoot = "ROOTED: Shift+%s breaks free", cCharge = "CASTING! Ctrl+%s: %s", cFar = "OUT OF REACH: Ctrl+%s: %s", cHalf = " - half (DR)", cQuarter = " - a quarter (DR)", cOpen = "BEHIND HIM? Ctrl+%s = %s", cStunned = "IF HE IS STUNNED: get behind him, or %s heals", cRage = "NO RAGE: %s, then %s: %s", cAgain = "NO FORM: press %s AGAIN for the bear", cGrasp = "NATURE'S GRASP UP: the next one to hit you is rooted - then step back out of its reach", cBack = "Back to caster form: Ctrl+%s",
+		cStun = "STUN! %s: %s (ready)", cStunCat = "STUN! %s twice: bear, then %s", cRoot = "ROOTED: Shift+%s breaks free", cCharge = "CASTING! Ctrl+%s: %s", cFar = "OUT OF REACH: Ctrl+%s: %s", cHalf = " - half (DR)", cQuarter = " - a quarter (DR)", cOpen = "BEHIND HIM? Ctrl+%s = %s", cStunned = "IF HE IS STUNNED: get behind him, or %s heals", cRage = "NO RAGE: %s, then %s: %s", cAgain = "NO FORM: press %s AGAIN for the bear", cAgainCat = "GRASP IS UP: press %s AGAIN for the bear", cGrasp = "NATURE'S GRASP UP: the next one to hit you is rooted - then step back out of its reach", cBack = "Back to caster form: Ctrl+%s",
 		cHits = "Many hits taken: %s to heal", cTwo = "2 enemies: %s stops one, %s if it gets bad", cTwoRun = "2 enemies: %s stops one, Alt+%s if it gets bad",
 		cMany = "%d enemies: press %s or run", cManyRun = "%d ENEMIES: Alt+%s runs (%s to stand)", cElite = "ELITE: Alt+%s runs (%s to stand)", cManyRoot = "%d ENEMIES: Alt+%s roots one, walk off (%s to stand)", cEliteRoot = "ELITE: Alt+%s roots it, walk off (%s to stand)", mHeal = "Shift held: healing", mStun = "Shift held: stun / interrupt", mAltHeal = "Alt held: healing", mStop = "Alt held: stop the mob",
 		mRest = "Alt held: eat and drink", mLeave = "Ctrl held: leave the form", mBehind = "Ctrl held: leave form / attack from behind",
@@ -440,7 +440,7 @@ local TEXT = {
 		heal = "%s: paranna ensin (%s)", cure = "%s: poista (%s)", buff = "%s: buffaa (%s)",
 		cFight = "%s: lyö", cFinish = "%s: viimeistele", cForm = "%s: takaisin muotoon",
 		cCast = "LOITSII! %s: %s", cCastCat = "LOITSII! %s kahdesti: karhu, sitten %s",
-		cStun = "TAINNUTA! %s: %s (valmis)", cStunCat = "TAINNUTA! %s kahdesti: karhu, sitten %s", cRoot = "JUURISSA: Shift+%s vapauttaa", cCharge = "LOITSII! Ctrl+%s: %s", cFar = "EI YLETY: Ctrl+%s: %s", cHalf = " - puolet (DR)", cQuarter = " - neljännes (DR)", cOpen = "TAKANA? Ctrl+%s = %s", cStunned = "JOS HÄN ON TAINNUKSISSA: mene taakse, tai %s parantaa", cRage = "EI RAIVOA: %s, sitten %s: %s", cAgain = "EI MUOTOA: paina %s UUDESTAAN, niin olet karhu", cGrasp = "NATURE'S GRASP PÄÄLLÄ: seuraava lyöjä jää juuriin - astu sitten pois sen ulottuvilta", cBack = "Takaisin caster-muotoon: Ctrl+%s",
+		cStun = "TAINNUTA! %s: %s (valmis)", cStunCat = "TAINNUTA! %s kahdesti: karhu, sitten %s", cRoot = "JUURISSA: Shift+%s vapauttaa", cCharge = "LOITSII! Ctrl+%s: %s", cFar = "EI YLETY: Ctrl+%s: %s", cHalf = " - puolet (DR)", cQuarter = " - neljännes (DR)", cOpen = "TAKANA? Ctrl+%s = %s", cStunned = "JOS HÄN ON TAINNUKSISSA: mene taakse, tai %s parantaa", cRage = "EI RAIVOA: %s, sitten %s: %s", cAgain = "EI MUOTOA: paina %s UUDESTAAN, niin olet karhu", cAgainCat = "GRASP PÄÄLLÄ: paina %s UUDESTAAN, niin olet karhu", cGrasp = "NATURE'S GRASP PÄÄLLÄ: seuraava lyöjä jää juuriin - astu sitten pois sen ulottuvilta", cBack = "Takaisin caster-muotoon: Ctrl+%s",
 		cHits = "Paljon osumia: %s parantaa", cTwo = "2 vihollista: %s pysäyttää yhden, %s jos pahenee", cTwoRun = "2 vihollista: %s pysäyttää yhden, Alt+%s jos pahenee",
 		cMany = "%d vihollista: paina %s tai pakene", cManyRun = "%d VIHOLLISTA: Alt+%s pakenee (%s kestää)", cElite = "ELIITTI: Alt+%s pakenee (%s kestää)", cManyRoot = "%d VIHOLLISTA: Alt+%s juurruttaa yhden, kävele pois (%s kestää)", cEliteRoot = "ELIITTI: Alt+%s juurruttaa, kävele pois (%s kestää)", mHeal = "Shift pohjassa: parannat", mStun = "Shift pohjassa: tainnutus / keskeytys", mAltHeal = "Alt pohjassa: parannat", mStop = "Alt pohjassa: pysäytä kohde",
 		mRest = "Alt pohjassa: syö ja juo", mLeave = "Ctrl pohjassa: muodosta pois", mBehind = "Ctrl pohjassa: muodosta pois / lyö takaa",
@@ -1555,8 +1555,12 @@ local function combatHud()
 	-- fourteen seconds in caster form with three mobs on, dead)
 	local again = form == "none" and now - own.sos < 10 and forms.B
 		and (macros.sos or ""):find("/cast [noform] ", 1, true) and usable(known.direbear and N.direbear or N.bear)
+	-- Grasp went first and the cat is still a cat: the bear is the next press
+	local againCat = own.first == true and form == "cat" and now - own.sos < 10 and now - own.grasp < 10
 	if mod and macros[mod] then
 		text = modLabel(mod)
+	elseif againCat then
+		text = "|cffff4040" .. tr("cAgainCat", sos) .. "|r"
 	elseif again then
 		text = "|cffff4040" .. tr("cAgain", sos) .. "|r"
 	elseif casting then
@@ -1635,6 +1639,7 @@ end
 local function update()
 	updateWarnings()
 	if locked() then ns.Auras.Offer(nil) combatHud() return end
+	own.graspReady() -- keeps the plain read of its cooldown fresh for the next fight
 	if ns.TargetCast then ns.TargetCast.Show(nil) end
 	hideRun()
 	if bagsDirty then
@@ -1863,6 +1868,31 @@ local function withoutCooling(text)
 	return table.concat(out, "\n")
 end
 
+-- Nature's Grasp ready? The client's cooldown when plain, else a minute
+-- from our own record of the last cast and from the load (after a reload
+-- the record is empty, and a Grasp cast just before it may still cool).
+-- A wrong "ready" is a dead key for a fight, so the fallback needs a plain
+-- read to stand on: the end of the cooldown as last read out of combat
+-- (own.graspFree, kept fresh by update()), and no press of the emergency
+-- keys in a fight since (a press may have cast Grasp where the client hid
+-- the cast; review of 0.59.0). Grasp cools for a minute.
+own.t0 = GetTime()
+function own.graspReady()
+	if not known.grasp then return false end
+	local now = GetTime()
+	if C_Spell and C_Spell.GetSpellCooldown and N.grasp then
+		local ok, cd = pcall(C_Spell.GetSpellCooldown, N.grasp)
+		if ok and type(cd) == "table" and not secret(cd.startTime) and not secret(cd.duration)
+			and type(cd.startTime) == "number" and type(cd.duration) == "number" then
+			own.graspFree = cd.duration <= 1.5 and 0 or cd.startTime + cd.duration
+			own.graspRead = now
+			return own.graspFree <= now
+		end
+	end
+	if own.graspRead == -999 then return false end -- never read plainly
+	return now >= own.graspFree and now - own.grasp >= 60 and now - own.t0 >= 60 and now - own.pressed >= 60
+end
+
 -- Dash ready? The same way: the client's cooldown when plain, else five
 -- minutes from our own record of the last cast.
 local dashAt = -300
@@ -1889,6 +1919,10 @@ local function pickSos()
 		kids.run:SetAttribute("macrotext", macroText(run))
 	end
 	local text = macros.sosGrasp or macros.sos or ""
+	-- Nature's Grasp first, then the bear (0.59.0): only when Grasp is ready
+	-- as the fight starts, since a first line that fails stops the key
+	own.first = false
+	if macros.sosFirst and db.graspfirst ~= false and own.graspReady() then text, own.first = macros.sosFirst, true end
 	text = withoutCooling(text)
 	kids.sos:SetAttribute("macrotext", macroText(text))
 end
@@ -1938,6 +1972,7 @@ local function logClick(self, mouse, down)
 	-- the press that takes the form off, not the ones after it: the hint to
 	-- press again is for a few seconds, not for as long as the key is held
 	if down == keyDown() and locked() and self:GetName() == NAMES.sos and formNow() == "cat" then own.sos = GetTime() end
+	if locked() and (self:GetName() == NAMES.sos or self:GetName() == NAMES.run) then own.pressed = GetTime() end
 	-- The session log keeps what each press was for (on the edge that acts).
 	if logEvent and down == keyDown() then
 		local what = locked() and "fight" or current.what or "?"
@@ -2442,6 +2477,7 @@ local function status()
 		say("Alt+" .. tostring(db.sos) .. " (run):\n" .. tostring(kids.run and kids.run:GetAttribute("macrotext") or macros.run or macros.runSlow))
 	end
 	if macros.sos then say(("emergency (%s), potion %s:\n%s"):format(tostring(db.sos), tostring(potion), macros.sos)) end
+	if macros.sosFirst then say("emergency with Nature's Grasp ready as the fight starts:\n" .. macros.sosFirst) end
 	do
 		local mi = manaInfo()
 		say(("mana: estimate %s (proven at least %s by %s, below %s) | form costs %s, Rejuvenation %s, Moonfire %s, Wrath %s | regen %s/s (measured %s), manasafe %s | health missing ~%s%% (regen %s%%/s)"):format(
@@ -2471,7 +2507,7 @@ local function help()
 	print("  mode auto|cat|bear|caster")
 	print("  heal N · drink N · panic N — thresholds in percent · scale N — text size (1.3)")
 	print("  lang en|fi — language of the texts on screen (English by default)")
-	print("  buffs · pull · prehot · enrage · roar · escape · shiftstun · shiftpower · hud · light · sound · dps · nuke · manasafe — each on|off (manaregen N)")
+	print("  buffs · pull · prehot · enrage · roar · escape · shiftstun · graspfirst · shiftpower · hud · light · sound · dps · nuke · manasafe — each on|off (manaregen N)")
 	print("  food [item link]|auto · water [item link]|auto")
 	print("  macros — make action bar macros · status — show what the key does")
 	print("  presses — what the last key presses did")
@@ -2978,7 +3014,7 @@ SlashCmdList.ONEKEYDRUID = function(msg)
 		db[cmd] = math.max(0, math.min(95, tonumber(rest)))
 		buildWarnings()
 		say(cmd .. " below " .. db[cmd] .. "%.")
-	elseif cmd == "buffs" or cmd == "pull" or cmd == "hud" or cmd == "shiftpower" or cmd == "shiftstun" or cmd == "roar" or cmd == "escape" or cmd == "enrage" or cmd == "prehot" or cmd == "light" or cmd == "sound" or cmd == "dps" or cmd == "nuke" or cmd == "manasafe" or cmd == "prowl" then
+	elseif cmd == "buffs" or cmd == "pull" or cmd == "hud" or cmd == "shiftpower" or cmd == "shiftstun" or cmd == "graspfirst" or cmd == "roar" or cmd == "escape" or cmd == "enrage" or cmd == "prehot" or cmd == "light" or cmd == "sound" or cmd == "dps" or cmd == "nuke" or cmd == "manasafe" or cmd == "prowl" then
 		if rest == "" then
 			-- no on/off: tell, do not change (a bare /okd hud used to hide the HUD)
 			say(("%s is %s. /okd %s on|off"):format(cmd, db[cmd] == false and "off" or (db[cmd] and "on" or "default"), cmd))
@@ -3248,6 +3284,7 @@ driver:SetScript("OnEvent", function(_, event, arg1)
 		if C_Timer and C_Timer.After then C_Timer.After(2, trackHerbs) end
 	elseif event == "PLAYER_REGEN_ENABLED" then
 		current.text = nil
+		dirty = true -- the emergency key of the fight (Grasp first, 0.59.0) goes back to the heal
 		adds.n, adds.warned = 0, false
 		if #secureLater > 0 then
 			for _, b in ipairs(secureLater) do b:SetAttribute("type", "macro") end

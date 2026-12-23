@@ -16,6 +16,16 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # (name, file, anchor, text inserted after the anchor, test to run, text the failure must contain)
 MUTANTS = [
+    ("druid: after the fight G stays the Grasp-first key", "Core.lua", "\t\tdirty = true -- the emergency key of the fight (Grasp first, 0.59.0) goes back to the heal\n",
+     "\t\tdirty = false\n", "druid: G with Nature's Grasp ready as the fight starts", "after the fight"),
+    ("druid: a caster gets the Grasp-first key", "Logic.lua", "\tif bearGrasp and not manaFirst and mode ~= \"caster\" and afford((mc.grasp or 0) + bearCost) then\n",
+     "\tend if bearGrasp then\n", "druid: G with Nature's Grasp ready as the fight starts", "a caster"),
+    ("druid: Grasp first also when it is cooling as the fight starts", "Core.lua", "function own.graspReady()\n", "\tif true then return true end\n",
+     "druid: G with Nature's Grasp ready as the fight starts", "on its cooldown"),
+    ("druid: graspfirst off is ignored", "Core.lua", "\tif macros.sosFirst and db.graspfirst ~= false and own.graspReady() then text, own.first = macros.sosFirst, true end\n",
+     "\tif macros.sosFirst and own.graspReady() then text = macros.sosFirst end\n", "druid: G with Nature's Grasp ready as the fight starts", "graspfirst off"),
+    ("druid: the Grasp-first key drops the cat for a heal", "Logic.lua", "\t\tlocal f = { { (\"/castsequence [combat] reset=combat %s, null\"):format(N.grasp), 1 } }\n",
+     "\t\tf[#f + 1] = { \"/cancelform\", 1 }\n", "druid: G with Nature's Grasp ready as the fight starts", "level"),
     ("druid: escape on loses its roots to the new keys", "Logic.lua", "\t\tlocal e = {}\n",
      "\t\tcfg = setmetatable({ escape = false }, { __index = cfg })\n", "druid: Shift in a fight is the stun and interrupt key", "escape on"),
     ("druid: long names leave Alt dropping the form in a fight", "Logic.lua", "\t\tif out.healStuns and not out.cc:find(\"[combat,@player]\", 1, true) then\n",

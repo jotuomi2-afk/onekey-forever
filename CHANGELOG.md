@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.59.0
+
+- Druid, the emergency key: Nature's Grasp first (the owner, 23.12.2026:
+  "Nature's Grasp still does not work reliably"). It was the key's last
+  line, which a cat reached on the third step, three seconds in:
+  Rejuvenation, the bear, Grasp. In the log of that morning (Arathi Basin)
+  G was pressed in three fights and each ended in death before the third
+  step. Now, when Grasp is ready as the fight starts: the first press is
+  Grasp in the form you are in (and the potion), the next is the bear. No
+  Rejuvenation on this key then (the owner's choice); the fight's heal is
+  on Alt with the key. With Grasp still cooling as the fight starts the key
+  is as before, and /okd graspfirst off keeps it so always. Not in caster
+  mode, and not with mana proven short of Grasp and the bear together.
+  The screen says "GRASP IS UP: press G AGAIN for the bear" to a cat.
+  If you cast Grasp from your own bar in a fight and press G after it, G
+  does nothing for that fight (its first line fails): Shift with G is the
+  bear then, or keep /okd graspfirst off. REQ-130.
+
 ## 0.58.0
 
 - Druid: Shift with the key is the stun and interrupt key in a fight (the

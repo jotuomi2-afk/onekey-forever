@@ -35,6 +35,7 @@ Logic.DEFAULTS = {
 	manaregen = 2.5, -- mana per second assumed out of combat (low on purpose)
 	prehot = true,   -- Rejuvenation on yourself as the mob comes, before the form
 	escape = false,  -- Shift: Entangling Roots first, then the heals
+	graspfirst = true, -- the emergency key: Nature's Grasp first, then the bear, when Grasp is ready as the fight starts
 	shiftstun = true, -- in a fight Shift is the bear, then Bash (stun and interrupt) and Alt the heal; off: the other way round
 	panic = 35,      -- in combat, warn below this health %
 	shiftpower = false, -- cat: Shifting Power (mana to energy) when out of energy
@@ -1002,7 +1003,10 @@ function Logic.BuildMacros(known, N, forms, mode, cfg, items)
 		end
 	end
 
-	-- The emergency key, to be pressed again and again. The client stops a
+	-- The emergency key, to be pressed again and again. (From 0.59.0 the
+	-- version below is the one for a fight that starts with Nature's Grasp
+	-- still cooling; with Grasp ready Core picks out.sosFirst, further down.)
+	-- The client stops a
 	-- macro at the first spell or item that fails, and a potion, Bash or
 	-- Nature's Grasp on cooldown fails, so none of them may come before the
 	-- heal: they did, and every press after the first did nothing (a death
@@ -1154,6 +1158,31 @@ function Logic.BuildMacros(known, N, forms, mode, cfg, items)
 	end
 	if bearGrasp then with[#with + 1] = { bearGrasp, 2 } end
 	out.sos = fit(plain)
+	-- Nature's Grasp FIRST (0.59.0; the owner, 23.12.2026: "Nature's Grasp
+	-- still does not work reliably"). As the key's last line a cat reached it
+	-- on the third step, three seconds in: Rejuvenation, the bear, Grasp. The
+	-- log of that morning, Arathi Basin: three fights with G pressed, dead in
+	-- each before the third step. Asked, the owner chose: Grasp on the first
+	-- press, in the form you are in (Forever casts it shapeshifted), then
+	-- straight into the bear; no Rejuvenation on this key (the fight's heal
+	-- is on Alt with the key, 0.58.0, and the potion is here). A first line
+	-- that fails stops the key, so Core picks this version only when Grasp is
+	-- ready as the fight starts; the sequence rests on null after its one
+	-- cast. The potion is before the bear: it does not use the global
+	-- cooldown, the bear after Grasp does and fails last on that press.
+	-- Not with mana proven short of Grasp and the bear together (Grasp
+	-- would take the bear's mana: the old key gives the bear first, and its
+	-- mana potion), and not for a caster, who was not asked (review of
+	-- 0.59.0). Grasp cast from your own bar in the fight, before this key,
+	-- leaves this first line failing for that fight: Shift with the key is
+	-- the bear then, and /okd graspfirst off keeps Grasp last.
+	if bearGrasp and not manaFirst and mode ~= "caster" and afford((mc.grasp or 0) + bearCost) then
+		local f = { { ("/castsequence [combat] reset=combat %s, null"):format(N.grasp), 1 } }
+		if items.potion then f[#f + 1] = { ("/castsequence [combat] reset=combat item:%d, null"):format(items.potion), 2 } end
+		f[#f + 1] = { ("/cast [noform:%d] %s"):format(B, bearName), 1 }
+		local t = fit(f)
+		if t:find(N.grasp, 1, true) and t:find(bearName, 1, true) then out.sosFirst = t end
+	end
 	if graspLine or bearGrasp then
 		-- only if Nature's Grasp is still in it (long spell names can push
 		-- it out): else Core would keep it off the run key as well

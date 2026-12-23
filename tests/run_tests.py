@@ -2955,6 +2955,87 @@ def main():
             p.append("shiftstun off, the hint: %r" % hud)
         return p
 
+    @S.test("druid: G with Nature's Grasp ready as the fight starts is Grasp first, in any form, then the potion once and the bear, no heal; on its cooldown, or with graspfirst off, the old key")
+    def _():
+        p = []
+        lua = new_lua()
+        nsl, _ = load_addon(lua, ["Logic.lua"])
+        for lvl in (10, 22, 34, 40, 60):
+            for mode in ("cat", "bear"):
+                o = druid_macros(lua, nsl, lvl, mode)
+                f = o.sosFirst or ""
+                lines = f.split("\n")
+                bear = "Dire Bear Form" if "Dire Bear Form" in f else "Bear Form"
+                if lines[0] != "/castsequence [combat] reset=combat Nature's Grasp, null" or lines[-1] != "/cast [noform:1] " + bear:
+                    p.append("level %d %s: %r" % (lvl, mode, f))
+                if len(f) > 255 or "Rejuvenation" in f or "/cancelform" in f or "Healing Touch" in f:
+                    p.append("level %d %s: a heal or a dropped form in the Grasp-first key, or too long: %r" % (lvl, mode, f))
+                if "item:118" in f and (len(lines) != 3 or lines[1] != "/castsequence [combat] reset=combat item:118, null"):
+                    p.append("level %d %s: the potion is not once, between Grasp and the bear: %r" % (lvl, mode, f))
+                if "Nature's Grasp" not in (o.sosGrasp or "").split("\n")[-1]:
+                    p.append("level %d %s: the old key lost Grasp as its last line: %r" % (lvl, mode, o.sosGrasp))
+        # a caster keeps the old key (he was not asked)
+        if druid_macros(lua, nsl, 34, "caster").sosFirst:
+            p.append("a caster has the Grasp-first key")
+        # the client side: which one a fight gets
+        lua = new_lua()
+        set_class(lua, "DRUID", 11, 34, druid_spells(34))
+        lua.execute('STUB.buffs = { ["Mark of the Wild"] = true, ["Thorns"] = true } STUB.form = 3 STUB.inRange = {} '
+                    'STUB.targetName = "Someone" STUB.targetLevel = 34 STUB.targetClass = "normal" STUB.targetIsPlayer = true')
+        ns, errs = load_addon(lua)
+        p += errs
+        fire, tick = lua.eval("STUB.fire"), lua.eval("STUB.tick")
+        for e in ("ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD"):
+            p += lua_list(fire(e, "OneKeyDruid"))
+        p += lua_list(fire("PLAYER_TARGET_CHANGED")) + lua_list(tick(4, 0.25))
+        g = lambda: macro_attrs(lua).get("OneKeyDruidSOS:macrotext", "")
+        def fight():
+            q = lua_list(fire("PLAYER_REGEN_DISABLED"))
+            lua.execute("STUB.combat = true")
+            q += lua_list(tick(2, 0.25))
+            text = g()
+            lua.execute("STUB.combat = false")
+            q += lua_list(fire("PLAYER_REGEN_ENABLED")) + lua_list(tick(2, 0.25))
+            return q, text
+        q, text = fight()
+        p += q
+        if not text.startswith("/castsequence [combat] reset=combat Nature's Grasp, null\n") or "Rejuvenation" in text or "Bear Form" not in text:
+            p.append("Grasp ready: G is %r" % text)
+        # the fight over: the heal key again at once, not the bear alone
+        if g().startswith("/castsequence [combat] reset=combat Nature's Grasp") or "Rejuvenation" not in g():
+            p.append("after the fight G is still the Grasp-first key: %r" % g())
+        # Grasp cast by G as a cat: the screen says to press again for the bear
+        p += lua_list(fire("PLAYER_REGEN_DISABLED"))
+        lua.execute("STUB.combat = true")
+        p += lua_list(tick(1, 0.25))
+        for down in (True, False):
+            p += lua_list(lua.eval("STUB.click")("OneKeyDruidSOS", down))
+        p += lua_list(lua.eval("STUB.castDone")(16689)) + lua_list(tick(2, 0.25))
+        hud = str(ns.DruidAlert() or "") + str(ns.DruidHud() or "")
+        if "GRASP IS UP: press G AGAIN for the bear" not in hud:
+            p.append("a cat with Grasp up is not told to press G again: %r" % hud)
+        lua.execute("STUB.combat = false")
+        p += lua_list(fire("PLAYER_REGEN_ENABLED")) + lua_list(tick(62, 1))
+        # cast a moment ago: on its cooldown as the next fight starts, so the old key (Grasp last)
+        p += lua_list(lua.eval("STUB.castDone")(16689))
+        q, text = fight()
+        p += q
+        if text.startswith("/castsequence [combat] reset=combat Nature's Grasp") or "Rejuvenation" not in text or "Nature's Grasp" not in text.split("\n")[-1]:
+            p.append("Grasp on its cooldown: G is %r" % text)
+        # a minute on it is first again
+        p += lua_list(tick(62, 1))
+        q, text = fight()
+        p += q
+        if not text.startswith("/castsequence [combat] reset=combat Nature's Grasp, null\n"):
+            p.append("a minute later: G is %r" % text)
+        lua.execute('SlashCmdList["ONEKEYDRUID"]("graspfirst off")')
+        p += lua_list(tick(2, 0.25))
+        q, text = fight()
+        p += q
+        if text.startswith("/castsequence [combat] reset=combat Nature's Grasp") or "Rejuvenation" not in text:
+            p.append("graspfirst off: G is %r" % text)
+        return p
+
     @S.test("secrets: a secret answer about yourself is never tested - AFK hidden in a battleground does not stop the time log; the scan catches a test before secret()")
     def _():
         p = []
