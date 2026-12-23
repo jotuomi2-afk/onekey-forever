@@ -8,7 +8,7 @@ quality gates, requirement traceability and threat model are in
 
 ```
                 ┌──────────────────────────────────────────────────────┐
-  change ──────▶│ L1  static     security/scan.py   rules R1–R7        │
+  change ──────▶│ L1  static     security/scan.py   rules R1–R8        │
                 │ L2  unit       tests/run_tests.py  Logic, macros, data│
                 │ L3  simulated  tests/wowstub.lua   whole addon, 9     │
                 │                classes, login → rest → fight → slash  │
@@ -59,6 +59,7 @@ and secret guards (L3) and the reviewer cover those. It enforces:
 | R5 | no tokens, keys or e-mail addresses | secrets and personal data |
 | R6 | the quest data is pfQuest (MIT) plus, for Forever's new quests, All The Things (MIT): each file with its notice and generator named, no other quest database | licence |
 | R7 | only `.lua .toc .xml .md LICENSE` in the package | no stray scripts or data |
+| R8 | no value tested (`x and …`, `if F()`) before `secret(x)` was asked | a boolean test of a secret value is an error in game too (UnitIsAFK in a battleground, 0.57.1); the test client cannot show it |
 
 It also runs on the staged release folder in `tools/build.py`, so the zip
 itself is checked, not only the source.

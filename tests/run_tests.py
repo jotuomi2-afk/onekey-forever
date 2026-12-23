@@ -2796,7 +2796,7 @@ def main():
         if "Faerie Fire" in main() or "Rake, Claw" not in main():
             p.append("a hidden player gets the mob chain: %r" % main())
         cplus = [l for l in lines if "|C+|" in l]
-        if not cplus or not cplus[-1].endswith("|C+|player|45|normal|cat|p|?"):
+        if not cplus or not cplus[-1].endswith("|C+|player|45|normal|cat|p|?RAGE"):
             p.append("the fight line: %r" % cplus[-1:])
         if not [l for l in lines if l.endswith("|K|pvp|secret|none|RAGE")]:
             p.append("what the client shows of the player is not logged: %r" % [l for l in lines if "|K|" in l])
@@ -2818,6 +2818,95 @@ def main():
         p += q
         if "Faerie Fire" not in main() or "Rake" not in ctrl():
             p.append("outside a battleground a hidden answer: %r / %r" % (main(), ctrl()))
+        return p
+
+    @S.test("pvp: a hidden class is told by its power - energy gets the Faerie Fire chain, rage STUN! at once and its name on the fight line; mana or a secret token change nothing")
+    def _():
+        p = []
+        lua = new_lua()
+        set_class(lua, "DRUID", 11, 40, druid_spells(40))
+        lua.execute('STUB.buffs = { ["Mark of the Wild"] = true, ["Thorns"] = true } STUB.form = 3 STUB.inRange = {} '
+                    'STUB.instance = "pvp" STUB.targetName = "Someone" STUB.targetLevel = 40 STUB.targetClass = "normal" STUB.targetIsPlayer = true')
+        ns, errs = load_addon(lua)
+        p += errs
+        fire, tick = lua.eval("STUB.fire"), lua.eval("STUB.tick")
+        for e in ("ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD"):
+            p += lua_list(fire(e, "OneKeyDruid"))
+        main = lambda: macro_attrs(lua).get("OneKeyDruidButton:macrotext", "")
+        def fight(power):
+            lua.execute("STUB.combat = false STUB.targetPower = %s" % power)
+            q = lua_list(fire("PLAYER_REGEN_ENABLED")) + lua_list(fire("PLAYER_TARGET_CHANGED")) + lua_list(tick(4, 0.25))
+            q += lua_list(fire("PLAYER_REGEN_DISABLED"))
+            lua.execute("STUB.combat = true")
+            q += lua_list(tick(2, 0.25))
+            line = [str(v) for v in lua.eval("OneKeyDruidDB.lines").values() if "|C+|" in str(v)][-1]
+            return q, line, str(ns.DruidAlert() or "") + str(ns.DruidHud() or "")
+        q, line, hud = fight('"ENERGY"')
+        p += q
+        if not line.endswith("|cat|s|?ENERGY") or not main().split("Cat Form")[-1].lstrip(", ").startswith("Faerie Fire") and "Faerie Fire" not in main():
+            p.append("energy: %r / %r" % (line, main()))
+        q, line, hud = fight('"RAGE"')
+        p += q
+        if not line.endswith("|cat|p|?RAGE") or "Faerie Fire" in main() or "STUN" not in hud:
+            p.append("rage: %r / %r / %r" % (line, main(), hud))
+        for power in ('"MANA"', '"secret"'):
+            q, line, hud = fight(power)
+            p += q
+            if not line.endswith("|cat|p|?") or "Faerie Fire" in main() or "STUN" in hud:
+                p.append("%s: %r / %r / %r" % (power, line, main(), hud))
+        # a known class is not second-guessed by the power
+        lua.execute('STUB.targetClassFile = "MAGE"')
+        q, line, hud = fight('"ENERGY"')
+        p += q
+        if "ENERGY" in line or line.split("|")[6] == "s":
+            p.append("a known class: %r" % line)
+        return p
+
+    @S.test("secrets: a secret answer about yourself is never tested - AFK hidden in a battleground does not stop the time log; the scan catches a test before secret()")
+    def _():
+        p = []
+        lua = new_lua()
+        set_class(lua, "DRUID", 11, 40, druid_spells(40))
+        lua.execute('STUB.buffs = { ["Mark of the Wild"] = true, ["Thorns"] = true } STUB.form = 3 STUB.inRange = {} STUB.instance = "pvp"')
+        ns, errs = load_addon(lua)
+        p += errs
+        fire, tick = lua.eval("STUB.fire"), lua.eval("STUB.tick")
+        for e in ("ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD"):
+            p += lua_list(fire(e, "OneKeyDruid"))
+        def afk_seconds(setup):
+            lua.execute(setup)
+            q = lua_list(tick(70, 1))
+            b = [str(v) for v in lua.eval("OneKeyDruidDB.lines").values() if "|B|" in str(v)]
+            return q, (int(b[-1].split("|")[8]) if b else None)
+        q, hidden = afk_seconds('STUB.afk = "secret"')
+        p += q
+        if hidden != 0:
+            p.append("a hidden AFK answer is counted as AFK or stops the log: %r" % hidden)
+        q, plain = afk_seconds("STUB.afk = true")
+        p += q
+        if not plain or plain < 40:
+            p.append("a plain AFK is not counted: %r" % plain)
+        # the test client's secrets pass a boolean test, the game's do not: the scan is the gate
+        sys.path.insert(0, os.path.join(ROOT, "security"))
+        import scan
+        def found(src):
+            f = []
+            scan.scan_lua("x.lua", src, f)
+            return [x for x in f if x[2] == "R8"]
+        bad = ['local afk = UnitIsAFK("player")\nif afk and not secret(afk) then x = 1 end',
+               'if UnitIsDeadOrGhost("player") then x = 1 end',
+               'local s = GetUnitSpeed and GetUnitSpeed("player") or 0',
+               'x = (who and not secret(who)) and who or 1',
+               'local g = UnitGUID("player")\nif not g or secret(g) then return end',
+               'local i = GetShapeshiftForm and GetShapeshiftForm() or 0']
+        good = ['local afk = UnitIsAFK("player")\nif not secret(afk) and afk then x = 1 end',
+                'local d = UnitIsDeadOrGhost("player")\nif own.yes(UnitOnTaxi and UnitOnTaxi("player")) then x = 1 end']
+        for src in bad:
+            if not found(src):
+                p.append("the scan misses: %r" % src)
+        for src in good:
+            if found(src):
+                p.append("the scan complains about: %r" % src)
         return p
 
     @S.test("buffs: where a battleground hides auras the key gives a buff once, not for ever; a read or your own cast is remembered until death")

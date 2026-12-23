@@ -19,7 +19,7 @@ local function macroText(t) return (ns.Ranks and ns.Ranks.MacroText) and ns.Rank
 local _, CLASS = UnitClass("player")
 if CLASS ~= "DRUID" then return end
 
-local VERSION = "0.56.1"
+local VERSION = "0.57.1"
 local BUTTON = "OneKeyDruidButton"
 -- The buttons of the modifier keys.
 local NAMES = { heal = "OneKeyDruidHeal", cc = "OneKeyDruidStop", behind = "OneKeyDruidBehind",
@@ -89,6 +89,7 @@ end
 local function spellName(id)
 	local n
 	if C_Spell and C_Spell.GetSpellName then n = C_Spell.GetSpellName(id) end
+	if secret(n) then return n end -- a secret name is the caller's to ask about, never tested here
 	if not n and GetSpellInfo then n = GetSpellInfo(id) end
 	return n
 end
@@ -169,7 +170,8 @@ local function readForms()
 	forms.B, forms.C, forms.T, forms.A = nil, nil, nil, nil
 	for i = 1, (GetNumShapeshiftForms and GetNumShapeshiftForms() or 0) do
 		local _, a, _, d = GetShapeshiftFormInfo(i)
-		local name = type(a) == "string" and a or (d and spellName(d))
+		local name = type(a) == "string" and a or (type(d) == "number" and spellName(d))
+		if secret(name) then name = nil end
 		if name == N.bear or name == N.direbear then forms.B = i
 		elseif name == N.cat then forms.C = i
 		elseif name == N.travel then forms.T = i
@@ -178,7 +180,7 @@ local function readForms()
 end
 
 local function formNow()
-	local i = GetShapeshiftForm and GetShapeshiftForm() or 0
+	local i = GetShapeshiftForm and GetShapeshiftForm()
 	if secret(i) or not i or i == 0 then return "none" end
 	if i == forms.B then return "bear" end
 	if i == forms.C then return "cat" end
@@ -211,14 +213,15 @@ end
 -- nil. Out of combat; in a raid nothing (too many to go through). An
 -- aura or range answer the client keeps secret counts as "has it".
 local function partyMissing(name)
-	if not name or not (IsInGroup and IsInGroup()) or (IsInRaid and IsInRaid()) then return nil end
+	local grouped, raid = IsInGroup and IsInGroup(), IsInRaid and IsInRaid()
+	if not name or secret(grouped) or not grouped or secret(raid) or raid then return nil end
 	if not (C_UnitAuras and C_UnitAuras.GetAuraDataBySpellName) or ns.Auras.Hidden() then return nil end
 	for i = 1, 4 do
 		local u = "party" .. i
 		local ok, there, dead, online = pcall(function()
 			return UnitExists(u), UnitIsDeadOrGhost(u), UnitIsConnected(u)
 		end)
-		if ok and there and not secret(there) and not secret(dead) and not dead and online and not secret(online) then
+		if ok and not secret(there) and there and not secret(dead) and not dead and not secret(online) and online then
 			local okR, near = pcall(function()
 				return C_Spell and C_Spell.IsSpellInRange and C_Spell.IsSpellInRange(name, u)
 			end)
@@ -268,7 +271,8 @@ local function scanBags()
 	if not (C and C.GetContainerNumSlots and C.GetContainerItemID) then return end
 	local itemSpell = (C_Item and C_Item.GetItemSpell) or GetItemSpell
 	local itemInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
-	local level = UnitLevel("player") or 1
+	local level = UnitLevel("player")
+	if secret(level) or type(level) ~= "number" then level = 1 end
 	local bestFood, bestWater, bestPotion = -1, -1, -1
 	for bag = 0, 4 do
 		for slot = 1, C.GetContainerNumSlots(bag) or 0 do
@@ -375,9 +379,12 @@ local function readState()
 	-- Prowl (or Shadowmeld): a plain answer only
 	local okS, st = pcall(function() return IsStealthed and IsStealthed() end)
 	s.stealth = okS and not secret(st) and st == true or (okS and not secret(st) and hasBuff(N.prowl)) or false
-	s.dead = UnitIsDeadOrGhost("player") and true or false
-	s.mounted = IsMounted and IsMounted() and true or false
-	s.taxi = UnitOnTaxi and UnitOnTaxi("player") and true or false
+	-- your own state can be a secret too (UnitIsAFK was one in Arathi Basin,
+	-- 23.12.2026): a secret is never tested, it counts as "no"
+	local isDead, isUp, isFlown = UnitIsDeadOrGhost("player"), IsMounted and IsMounted(), UnitOnTaxi and UnitOnTaxi("player")
+	s.dead = not secret(isDead) and isDead and true or false
+	s.mounted = not secret(isUp) and isUp and true or false
+	s.taxi = not secret(isFlown) and isFlown and true or false
 	s.eating, s.drinking = hasBuff(foodName), hasBuff(drinkName)
 	s.hasFood, s.hasWater = food ~= nil, water ~= nil
 	s.owed = owed
@@ -473,6 +480,10 @@ ns.DruidHud = function() return currentLabel end -- read by the tests
 -- and pressed the emergency key out of the cat. One table: Lua allows a
 -- file 200 locals, and this one is near it.
 local own = setmetatable({}, { __index = function() return -999 end })
+-- true only for a plain, true value: a secret one is never tested (0.57.1)
+function own.yes(v) return not secret(v) and v and true or false end
+-- the value when it is plain and there, else the default
+function own.val(v, d) if secret(v) or v == nil or v == false then return d end return v end
 
 -- The target is casting and Bash (Alt, the bear's stun) would stop it: say
 -- so, big. In another form the same key makes the bear first (two presses). Bash's minute is counted from the player's own
@@ -506,6 +517,22 @@ local function playerClass()
 		return file
 	end)
 	return ok and class or nil
+end
+
+-- A hidden class (a battleground) told by the power the player uses: the
+-- log of 22.12.2026 (Arathi Basin) had the class secret and the power token
+-- plain. RAGE: a warrior, or a druid as a bear; ENERGY: a rogue, or a druid
+-- as a cat. Mana says too little (six classes). nil when the class is
+-- known, the token is secret or there is no hostile player.
+function own.power()
+	if playerClass() ~= "?" then return nil end
+	local ok, token = pcall(function()
+		local _, t = UnitPowerType("target")
+		if secret(t) or type(t) ~= "string" then return nil end
+		return t
+	end)
+	if ok and (token == "RAGE" or token == "ENERGY") then return token end
+	return nil
 end
 
 -- Is the fight about to start against a player? A hostile player as the
@@ -642,7 +669,7 @@ local function stunText(now, form, key, target)
 	local class = playerClass()
 	-- "?" (a hidden class, a battleground): as a caster, after 8 s
 	if not class then return nil end
-	if not MELEE_CLASS[class] and now - live.at < 8 then return nil end
+	if not MELEE_CLASS[class] and not own.power() and now - live.at < 8 then return nil end
 	if form == "bear" then
 		if usable(N.bash) then return half("|cffff8040" .. tr("cStun", key, N.bash) .. "|r", now) end
 		return rageText(now, key)
@@ -701,7 +728,8 @@ local function fightText()
 	if (macros.pvp or macros.fightBite) and own.versus() then
 		-- a class that stealths (rogue, druid): Faerie Fire and the bleeds first
 		local file = playerClass()
-		if (file == "ROGUE" or file == "DRUID") and macros.pvpStealth then return macros.pvpStealth, "s" end
+		-- a hidden class that uses energy is one of the two (0.57.0)
+		if (file == "ROGUE" or file == "DRUID" or own.power() == "ENERGY") and macros.pvpStealth then return macros.pvpStealth, "s" end
 		-- cloth: the Bite in Rip's place ("c" on the log; Logic.lua)
 		if macros.pvpCloth and (file == "MAGE" or file == "PRIEST" or file == "WARLOCK") then return macros.pvpCloth, "c" end
 		return macros.pvp or macros.fightBite or macros.fight, "p"
@@ -753,10 +781,14 @@ local function fightText()
 	local okT, hard = pcall(function()
 		-- no target yet: the turn decides, as it will in the fight (else the
 		-- pull would start one sequence and the fight another)
-		if not UnitExists("target") then return false end
+		local there = UnitExists("target")
+		if secret(there) then return true end
+		if not there then return false end
 		local lvl, class = UnitLevel("target"), UnitClassification and UnitClassification("target")
 		if secret(lvl) or secret(class) or type(lvl) ~= "number" then return true end
-		return lvl <= 0 or lvl >= (UnitLevel("player") or 0) + 2 or (class ~= "normal" and class ~= nil)
+		local mine = UnitLevel("player")
+		if secret(mine) or type(mine) ~= "number" then return true end
+		return lvl <= 0 or lvl >= mine + 2 or (class ~= "normal" and class ~= nil)
 	end)
 	if not okT or hard then return macros.fight, "a" end
 	if not db.biteTurn then return macros.fight, "A" end
@@ -846,7 +878,7 @@ local function manaCost(name)
 	local ok, t = pcall(C_Spell.GetSpellPowerCost, name)
 	if not ok or type(t) ~= "table" then return nil end
 	for _, p in ipairs(t) do
-		if type(p) == "table" and (p.type == 0 or p.name == "MANA") and p.cost and not secret(p.cost) then return p.cost end
+		if type(p) == "table" and (p.type == 0 or p.name == "MANA") and not secret(p.cost) and p.cost then return p.cost end
 	end
 	return nil
 end
@@ -1244,7 +1276,7 @@ local function setVitals()
 	-- the addon's own mana estimate, in grey, to check it against the real figure
 	local tail = ""
 	local pmax = UnitPowerMax and UnitPowerMax("player", 0)
-	if manaState and manaState.v and manaState.low and pmax and not secret(pmax) and pmax > 0 then
+	if manaState and manaState.v and manaState.low and not secret(pmax) and pmax and pmax > 0 then
 		tail = (" |cff888888~%d%%|r"):format(math.floor(manaState.v / pmax * 100 + 0.5)):gsub("%%", "%%%%")
 	end
 	local shown = false
@@ -1345,7 +1377,7 @@ local function setNote(s)
 		if GetInventoryItemDurability then
 			for slot = 1, 18 do
 				local cur, max = GetInventoryItemDurability(slot)
-				if cur and max and max > 0 then
+				if not secret(cur) and not secret(max) and cur and max and max > 0 then
 					local p = cur / max * 100
 					if not worst or p < worst then worst = p end
 				end
@@ -1354,7 +1386,7 @@ local function setNote(s)
 		local free
 		if C_Container and C_Container.GetContainerNumFreeSlots then
 			free = 0
-			for bag = 0, 4 do free = free + (C_Container.GetContainerNumFreeSlots(bag) or 0) end
+			for bag = 0, 4 do free = free + own.val(C_Container.GetContainerNumFreeSlots(bag), 0) end
 		end
 		local t = Logic.Supplies(s.hasFood, s.hasWater, worst, potion ~= nil, free)
 		if t then text = "|cffffa040" .. t .. "|r" end
@@ -1366,7 +1398,7 @@ local function setNote(s)
 		-- the zone has gone green: where to go next
 		local lvl = UnitLevel("player")
 		local zone = GetRealZoneText and GetRealZoneText()
-		if not secret(lvl) and lvl and zone and not secret(zone) then
+		if not secret(lvl) and lvl and not secret(zone) and zone then
 			local advice = Logic.Route(lvl, zone)
 			if advice then text = (text and (text .. "  ") or "") .. "|cff80ff80" .. advice .. "|r" end
 			-- no key pressed for a while: going away? hide first
@@ -1650,7 +1682,7 @@ local function update()
 		label = tr(action, key, spell)
 		if unit then
 			local who = UnitName(unit)
-			label = tr(action, key, spell .. " → " .. ((who and not secret(who)) and tostring(who) or unit))
+			label = tr(action, key, spell .. " → " .. ((not secret(who) and who) and tostring(who) or unit))
 		end
 	elseif action == "eat" then
 		item = food
@@ -1680,7 +1712,7 @@ local function update()
 			end
 			if action ~= "hold" then label = tr(red and "danger" or "fight", key) end
 			-- a camp: four more enemies close holds the key, two warn
-			if action ~= "hold" and not UnitAffectingCombat("player") then
+			if action ~= "hold" and not own.yes(UnitAffectingCombat("player")) then
 				local more = crowd()
 				if more >= 4 and not db.brave and not versus then
 					action = "hold"
@@ -1742,6 +1774,8 @@ local function update()
 	if s.form ~= "bear" and db.interrupt ~= false and (known.bear or known.direbear)
 		and (action == "attack" or action == "catpull") then
 		local class = playerClass()
+		-- a hidden class with rage: a warrior (or a bear, which stuns too)
+		if own.power() == "RAGE" then class = "WARRIOR" end
 		if class == "WARRIOR" or class == "PALADIN" then
 			-- in Prowl the opener comes first (the guides: stealth, stun and
 			-- bleeds, then the bear), and it replaces the behind-text
@@ -2111,7 +2145,7 @@ local function dpsUpdate()
 	local session, why = dpsSession()
 	local shown = 0
 	if session and type(session.combatSources) == "table" then
-		local group = IsInGroup and IsInGroup()
+		local group = own.yes(IsInGroup and IsInGroup())
 		for _, src in ipairs(session.combatSources) do
 			if shown >= DPS_ROWS then break end
 			local mine = src.isLocalPlayer
@@ -2183,7 +2217,7 @@ local function meterSpells()
 		end
 	end
 	guid = guid or (UnitGUID and UnitGUID("player"))
-	if not guid or secret(guid) then return nil, "no source" end
+	if secret(guid) or not guid then return nil, "no source" end
 	local ok, source = pcall(M.GetCombatSessionSourceFromType, E.DamageMeterSessionType.Current,
 		E.DamageMeterType.DamageDone, guid)
 	if not ok or type(source) ~= "table" or type(source.combatSpells) ~= "table" then return nil, "no spells" end
@@ -2193,8 +2227,9 @@ local function meterSpells()
 		if secret(id) or secret(amount) then
 			hidden = hidden + 1
 		elseif type(amount) == "number" and amount > 0 then
-			local name = (type(id) == "number" and spellName(id)) or (id == 0 and "Melee") or nil
-			if name and not secret(name) then
+			local name = type(id) == "number" and spellName(id)
+			if not secret(name) and not name then name = id == 0 and "Melee" or nil end
+			if not secret(name) and name then
 				if name == N.rip then ripped = true end
 				name = tostring(name):gsub("[|=]", "")
 				rows[#rows + 1] = { name, math.floor(amount + 0.5) }
@@ -2556,7 +2591,7 @@ end
 local function freeSlots()
 	local C, n = C_Container, 0
 	if not (C and C.GetContainerNumFreeSlots) then return "?" end
-	for bag = 0, 4 do n = n + (C.GetContainerNumFreeSlots(bag) or 0) end
+	for bag = 0, 4 do n = n + own.val(C.GetContainerNumFreeSlots(bag), 0) end
 	return n
 end
 
@@ -2566,9 +2601,9 @@ local function logStart()
 	lg.t0 = GetTime()
 	lg.xp, lg.xpMax = xpNow()
 	lg.bucketAt = 0
-	local zone = GetRealZoneText and GetRealZoneText() or "?"
+	local zone = own.val(GetRealZoneText and GetRealZoneText(), "?")
 	logEvent("S", time and time() or 0, UnitLevel("player"), lg.xp, lg.xpMax,
-		GetXPExhaustion and GetXPExhaustion() or 0, zone, GetMoney and GetMoney() or 0, freeSlots(), VERSION)
+		own.val(GetXPExhaustion and GetXPExhaustion(), 0), zone, own.val(GetMoney and GetMoney(), 0), freeSlots(), VERSION)
 	lg.inFight = locked()
 	if lg.inFight then lg.fightAt, lg.fightXp, lg.hits, lg.most = GetTime(), 0, 0, 0 end
 end
@@ -2634,7 +2669,7 @@ logger:SetScript("OnEvent", function(_, event, a1, a2, a3)
 	-- the player's own casts the hints count from (log or no log)
 	if event == "UNIT_SPELLCAST_SUCCEEDED" and a1 == "player" and not secret(a3) and a3 then
 		local name = spellName(a3)
-		if name and not secret(name) then
+		if not secret(name) and name then
 			local t = GetTime()
 			if name == N.grasp then own.grasp = t
 			elseif name == N.bash then own.bash, own.hit = t, t
@@ -2671,6 +2706,7 @@ logger:SetScript("OnEvent", function(_, event, a1, a2, a3)
 			logEvent("K", "pvp", secret(UnitIsPlayer("target")) and "secret" or "plain",
 				secret(file) and "secret" or type(file) == "string" and "plain" or "none", okK and plainText(token) or "error")
 		end
+		if versus == "?" and own.power() then versus = "?" .. own.power() end
 		if versus then logEvent("C+", name, lvl, class, formNow(), letter, versus)
 		else logEvent("C+", name, lvl, class, formNow(), letter) end
 	elseif event == "PLAYER_REGEN_ENABLED" then
@@ -2734,7 +2770,7 @@ logger:SetScript("OnEvent", function(_, event, a1, a2, a3)
 		lg.dead = true
 		logEvent("D+", lg.lastName, lg.lastLevel)
 	elseif event == "PLAYER_ALIVE" or event == "PLAYER_UNGHOST" then
-		if lg.dead and not UnitIsDeadOrGhost("player") then
+		if lg.dead and not own.yes(UnitIsDeadOrGhost("player")) then
 			lg.dead = false
 			-- back from the dead with half your health (and the key heals
 			-- and rests before the next pull: a death in the log of 20.11.
@@ -2746,7 +2782,7 @@ logger:SetScript("OnEvent", function(_, event, a1, a2, a3)
 		if hpEst.frac then hpEst.frac = 0 end -- a new level fills health
 		logEvent("L", a1)
 	elseif event == "ZONE_CHANGED_NEW_AREA" then
-		logEvent("Z", GetRealZoneText and GetRealZoneText() or "?")
+		logEvent("Z", own.val(GetRealZoneText and GetRealZoneText(), "?"))
 	elseif event == "MERCHANT_SHOW" or event == "TRAINER_SHOW" then
 		lg.town = true
 		logEvent("V+", event == "MERCHANT_SHOW" and "vendor" or "trainer")
@@ -2757,7 +2793,7 @@ logger:SetScript("OnEvent", function(_, event, a1, a2, a3)
 		-- a1 unit, a3 spell id
 		if a1 == "player" and not secret(a3) and a3 then
 			local name = spellName(a3)
-			if name and not secret(name) then
+			if not secret(name) and name then
 				if isFinisher(name) and lg.cp then
 					-- a finisher: with the combo points it was spent on
 					logEvent("A", name, lg.cp)
@@ -2800,7 +2836,7 @@ logger:SetScript("OnEvent", function(_, event, a1, a2, a3)
 		-- does not begin one more; an interrupted cast is owed again.
 		if a1 == "player" and not secret(a3) and a3 then
 			local name = spellName(a3)
-			if name and not secret(name) and (name == N.ht or name == N.regrowth) then
+			if not secret(name) and name and (name == N.ht or name == N.regrowth) then
 				if event == "UNIT_SPELLCAST_START" then
 					if owed > 0 then owed, lg.paying = owed - 1, true end
 				elseif lg.paying then
@@ -2832,16 +2868,18 @@ logger:SetScript("OnUpdate", function(_, dt)
 			logEvent(resting and "R+" or "R-")
 		end
 	end
-	local speed = GetUnitSpeed and GetUnitSpeed("player") or 0
-	if secret(speed) then speed = 0 end
-	local afk = UnitIsAFK and UnitIsAFK("player")
+	-- Each of these can be a secret value: in Arathi Basin UnitIsAFK was one,
+	-- and testing it ("afk and ...") stopped this once a second (the client's
+	-- log of 23.12.2026: 1030 errors in 23 minutes). own.yes tests none.
+	local speed = GetUnitSpeed and GetUnitSpeed("player")
+	if secret(speed) or type(speed) ~= "number" then speed = 0 end
 	local key
-	if UnitIsDeadOrGhost("player") then key = "dead"
+	if own.yes(UnitIsDeadOrGhost("player")) then key = "dead"
 	elseif locked() then key = "fight"
-	elseif afk and not secret(afk) then key = "afk"
+	elseif own.yes(UnitIsAFK and UnitIsAFK("player")) then key = "afk"
 	elseif lg.town then key = "town"
 	elseif resting then key = "rest"
-	elseif speed > 0 or (UnitOnTaxi and UnitOnTaxi("player")) then key = "move"
+	elseif speed > 0 or own.yes(UnitOnTaxi and UnitOnTaxi("player")) then key = "move"
 	else key = "idle" end
 	b[key] = b[key] + step
 	if lg.inFight and adds.n > (lg.most or 0) then lg.most = adds.n end
@@ -3012,7 +3050,9 @@ SlashCmdList.ONEKEYDRUID = function(msg)
 			say("herb tracking left as you set it.")
 		end
 	elseif cmd == "where" then
-		local lvl, zone = UnitLevel("player"), GetRealZoneText and GetRealZoneText() or "?"
+		local lvl, zone = UnitLevel("player"), GetRealZoneText and GetRealZoneText()
+		if secret(lvl) or type(lvl) ~= "number" then lvl = 1 end
+		if secret(zone) or type(zone) ~= "string" then zone = "?" end
 		local advice, fit, train = Logic.Route(lvl, zone)
 		say(("level %d in %s. %s"):format(lvl, zone, advice or "This zone still fits."))
 		for _, z in ipairs(fit) do say(("  %s (%d-%d)%s"):format(z[3], z[1], z[2], z[4] and (" - " .. z[4]) or "")) end

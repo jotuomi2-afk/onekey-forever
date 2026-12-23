@@ -19,7 +19,7 @@ local Logic = ns.Logic
 -- starts the /castsequence lines afresh)
 local function macroText(t) return (ns.Ranks and ns.Ranks.MacroText) and ns.Ranks.MacroText(t) or t end
 
-local VERSION = "0.56.1"
+local VERSION = "0.57.1"
 local PREFIX = "|cff7fd4ffOneKey|r "
 local LIMIT = 255
 local NAMES = { fight = "OneKeyMain", heal = "OneKeyHeal", cc = "OneKeyAlt", behind = "OneKeyCtrl",
@@ -49,6 +49,7 @@ local function locked() return InCombatLockdown() end
 local function spellName(id)
 	local n
 	if C_Spell and C_Spell.GetSpellName then n = C_Spell.GetSpellName(id) end
+	if secret(n) then return n end -- a secret name is the caller's to ask about, never tested here
 	if not n and GetSpellInfo then n = GetSpellInfo(id) end
 	return n
 end
@@ -91,7 +92,7 @@ local function mainHandDagger()
 		if ok and not secret(id) then
 			if not id then return false end
 			local ok2, _, _, _, _, _, classID, subID = pcall(C_Item.GetItemInfoInstant, id)
-			if ok2 and classID and not secret(classID) and not secret(subID) then
+			if ok2 and not secret(classID) and classID and not secret(subID) then
 				return classID == 2 and subID == 15
 			end
 		end
@@ -129,7 +130,7 @@ local function readSpells()
 	known.wand = nil
 	if CL.wand and IsEquippedItemType then
 		local ok, w = pcall(IsEquippedItemType, "Wands")
-		if ok and w and not secret(w) then known.wand = true end
+		if ok and not secret(w) and w then known.wand = true end
 	end
 end
 
@@ -150,7 +151,8 @@ local function scanBags()
 	if not (Cn and Cn.GetContainerNumSlots and Cn.GetContainerItemID) then return end
 	local itemSpell = (C_Item and C_Item.GetItemSpell) or GetItemSpell
 	local itemInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
-	local level = UnitLevel("player") or 1
+	local level = UnitLevel("player")
+	if secret(level) or type(level) ~= "number" then level = 1 end
 	local bf, bw, bp = -1, -1, -1
 	for bag = 0, 4 do
 		for slot = 1, Cn.GetContainerNumSlots(bag) or 0 do
@@ -639,7 +641,8 @@ local function mobWay(d, now)
 		if ok and nm ~= nil and not secret(nm) then id = nm end
 	end
 	id = id or ""
-	local speed = GetUnitSpeed and GetUnitSpeed("player") or 0
+	local speed = GetUnitSpeed and GetUnitSpeed("player")
+	if not secret(speed) and speed == nil then speed = 0 end
 	if id ~= track.id or secret(speed) or type(speed) ~= "number" or speed > 0 then
 		track.id, track.s = id, {}
 		if secret(speed) or type(speed) ~= "number" or speed > 0 then return nil end
@@ -691,8 +694,11 @@ end
 local function decide()
 	local key = db.key or "F"
 	readBare(GetTime())
-	if UnitIsDeadOrGhost("player") then return "", tr("dead") end
-	if IsMounted and IsMounted() then return "", tr("mounted") end
+	-- your own state can be a secret value in a battleground (0.57.1): a
+	-- secret is never tested, it counts as "no"
+	local isDead, isUp = UnitIsDeadOrGhost("player"), IsMounted and IsMounted()
+	if not secret(isDead) and isDead then return "", tr("dead") end
+	if not secret(isUp) and isUp then return "", tr("mounted") end
 	local tk = targetKind()
 	-- conjured water and food when the bags have none
 	if CL.conjure then
@@ -835,7 +841,7 @@ local function setNote()
 			if not water and powerType() == 0 then need[#need + 1] = db.lang == "fi" and "ei juomaa" or "no water" end
 			if not potion then need[#need + 1] = db.lang == "fi" and "ei parannuspottia" or "no healing potion" end
 			if #need > 0 then text = "|cffffa040" .. table.concat(need, " · ") .. "|r" end
-			if Logic and Logic.Route and lvl and zone then
+			if Logic and Logic.Route and not secret(lvl) and lvl and not secret(zone) and zone then
 				local advice = Logic.Route(lvl, zone)
 				if advice then text = (text and (text .. "  ") or "") .. "|cff80ff80" .. advice .. "|r" end
 			end
@@ -1405,8 +1411,10 @@ local function logStart()
 	db.lines = db.lines or {}
 	lg.t0 = GetTime()
 	lg.xp, lg.xpMax = xpNow()
+	local rested = GetXPExhaustion and GetXPExhaustion()
+	if not secret(rested) and not rested then rested = 0 end
 	logEvent("S", time and time() or 0, UnitLevel("player"), lg.xp, lg.xpMax,
-		GetXPExhaustion and GetXPExhaustion() or 0, GetRealZoneText and GetRealZoneText() or "?", CLASS, VERSION)
+		rested, plain(GetRealZoneText and GetRealZoneText()), CLASS, VERSION)
 end
 
 local function logCombat(on, letter)
@@ -1437,7 +1445,7 @@ end
 local function logCast(spellID)
 	if secret(spellID) or type(spellID) ~= "number" or not (C_Spell and C_Spell.GetSpellName) then return end
 	local ok, name = pcall(C_Spell.GetSpellName, spellID)
-	if not (ok and name and not secret(name)) then return end
+	if not (ok and not secret(name) and name) then return end
 	-- by name, as every rank has its own ID
 	local fin = false
 	for _, k in ipairs(CL and CL.finishers or {}) do if N[k] and N[k] == name then fin = true end end
@@ -1663,7 +1671,7 @@ driver:SetScript("OnEvent", function(_, event, arg1, arg2, arg3)
 	elseif event == "PLAYER_DEAD" then
 		logEvent("D+", lg.lastName, lg.lastLevel)
 	elseif event == "ZONE_CHANGED_NEW_AREA" then
-		logEvent("Z", GetRealZoneText and GetRealZoneText() or "?")
+		logEvent("Z", plain(GetRealZoneText and GetRealZoneText()))
 	elseif event == "PLAYER_TARGET_CHANGED" then
 		chill.n, tries.shield, tries.opener = 0, nil, nil
 		if not locked() then
@@ -1671,7 +1679,8 @@ driver:SetScript("OnEvent", function(_, event, arg1, arg2, arg3)
 			if name then lg.lastName, lg.lastLevel = name, lvl logEvent("T", name, lvl, class) end
 		end
 	elseif event == "PLAYER_UNGHOST" or event == "PLAYER_ALIVE" then
-		if not UnitIsDeadOrGhost("player") then logEvent("D-") end
+		local isDead = UnitIsDeadOrGhost("player")
+		if secret(isDead) or not isDead then logEvent("D-") end
 		if C_Timer and C_Timer.After then C_Timer.After(2, trackGathering) end
 	else
 		if event == "PLAYER_LEVEL_UP" then logEvent("L", arg1) end
@@ -1783,7 +1792,9 @@ SlashCmdList.ONEKEYDRUID = function(msg)
 		local ok, name = ns.QH.Go()
 		say(ok and ("map pin and arrow: " .. tostring(name)) or "no place to point to.")
 	elseif cmd == "where" and Logic and Logic.Route then
-		local lvl, zone = UnitLevel("player"), GetRealZoneText and GetRealZoneText() or "?"
+		local lvl, zone = UnitLevel("player"), GetRealZoneText and GetRealZoneText()
+		if secret(lvl) or type(lvl) ~= "number" then lvl = 1 end
+		if secret(zone) or type(zone) ~= "string" then zone = "?" end
 		local advice, fit = Logic.Route(lvl, zone)
 		say(("level %d in %s. %s"):format(lvl, zone, advice or "This zone still fits."))
 		for _, z in ipairs(fit) do say(("  %s (%d-%d)"):format(z[3], z[1], z[2])) end

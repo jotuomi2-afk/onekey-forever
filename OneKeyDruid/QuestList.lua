@@ -57,7 +57,8 @@ local function paint()
 			b.sub:SetText(r.sub or "")
 		end
 	end
-	local zone = GetRealZoneText and GetRealZoneText() or ""
+	local zone = GetRealZoneText and GetRealZoneText()
+	if (issecretvalue and issecretvalue(zone)) or type(zone) ~= "string" then zone = "" end
 	frame.title:SetText(((fi() and "Yksin tehtävät questit: %s" or "Quests on your own: %s")):format(zone or ""))
 	frame.foot:SetText(#plan == 0 and (fi() and "Ei mitään tällä alueella. /okd where kertoo seuraavan alueen."
 		or "Nothing in this zone. /okd where names the next zone.")

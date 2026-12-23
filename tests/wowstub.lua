@@ -192,7 +192,14 @@ function UnitPower() return secretValue() end
 function UnitHealthMax() return 600 end
 function UnitPowerMax() return 500 end
 -- STUB.targetPower: the power token of the target (MANA, RAGE, ENERGY)
-function UnitPowerType(u) if u == "target" then return 0, STUB.targetPower or "MANA" end return 0 end
+-- STUB.targetPower = "secret": the token is a secret value
+function UnitPowerType(u)
+	if u == "target" then
+		if STUB.targetPower == "secret" then return 0, secretValue() end
+		return 0, STUB.targetPower or "MANA"
+	end
+	return 0
+end
 -- STUB.instance = "pvp": in a battleground
 function IsInInstance() return STUB.instance ~= nil, STUB.instance or "none" end
 function UnitHealthPercent() return secretValue() end
@@ -203,6 +210,8 @@ function GetXPExhaustion() return 1200 end
 function UnitBuff() return nil end
 function UnitDebuff() return nil end
 function UnitOnTaxi() return false end
+-- STUB.afk: true, false or "secret" (a battleground hid it, 23.12.2026)
+function UnitIsAFK() if STUB.afk == "secret" then return STUB_secret() end return STUB.afk or false end
 function IsMounted() return STUB.mounted or false end
 function IsStealthed() return STUB.stealthed == true end
 function IsResting() return false end

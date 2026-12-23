@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.57.1
+
+- Battlegrounds, druid: the addon stopped with an error once a second out of
+  combat (the owner, 23.12.2026, Arathi Basin: 1030 errors in 23 minutes in
+  the client's log). The client keeps "are you AFK" secret there, and the
+  time log tested the answer before asking whether it was secret; a test is
+  an error too, not only a comparison. Every answer about yourself (dead,
+  mounted, on a flight, AFK, speed, in a group) is now asked about first and
+  a secret one counts as "no". The same order in some forty more places in
+  the addon (form, level, zone, names, the map position), none of which had
+  failed yet. REQ-128.
+- The security scan has a new rule, R8: a value tested before secret() was
+  asked, or the answer of a state call tested directly. The test client
+  could not have shown this (its secret values pass a test).
+
+## 0.57.0
+
+- Battlegrounds, druid: the client hides the other player's class but shows
+  the power he uses (the log of 22.12.2026, Arathi Basin). Energy (a rogue,
+  or a druid as a cat): the chain that starts with Faerie Fire, so he cannot
+  stealth again. Rage (a warrior, or a bear): the bear-before-the-stun text
+  out of the fight and STUN! from the start of the fight, not after 8 s.
+  Mana, or a hidden token: as before. The fight line of the log ends in
+  "?RAGE" or "?ENERGY". REQ-127.
+
 ## 0.56.1
 
 - Battlegrounds and arenas, every class: out of combat the key kept casting

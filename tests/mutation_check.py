@@ -16,6 +16,12 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # (name, file, anchor, text inserted after the anchor, test to run, text the failure must contain)
 MUTANTS = [
+    ("secrets: a hidden AFK answer counts as AFK", "Core.lua", "function own.yes(v) ", "if v then return true end ",
+     "secrets: a secret answer about yourself", "a hidden AFK answer"),
+    ("pvp: mana tells a hidden class", "Core.lua", "\tif ok and (token == \"RAGE\" or token == \"ENERGY\") then return token end\n",
+     "\tif ok and token == \"MANA\" then return \"RAGE\" end\n", "pvp: a hidden class is told by its power", "MANA"),
+    ("pvp: the power of a hidden class is not read", "Core.lua", "function own.power()\n", "\tif true then return nil end\n",
+     "pvp: a hidden class is told by its power", "energy"),
     ("buffs: a refused buff is offered for ever", "Auras.lua", "function AU.Offer(tag, press)\n", "\tif true then return end\n", "buffs: a buff the game keeps refusing", "buffs: a buff the game keeps refusing"),
     ("buffs: an unknown end is for ever", "Auras.lua", "\tif ok and there then\n", "\t\tendless = true\n", "buffs: a buff the game keeps refusing", "buffs: a buff the game keeps refusing"),
     ("buffs: a swapped armour stays on", "Auras.lua", "local function endOthers(name)\n", "\tif true then return end\n", "buffs: a buff the game keeps refusing", "buffs: a buff the game keeps refusing"),
@@ -374,7 +380,7 @@ MUTANTS = [
     ("rogue: the go-behind text never shows", "OneKey.lua",
      "\tlocal B = CL and CL.behindAfter\n", "\tB = nil\n", "rogue: with a dagger", "behind"),
     ("rogue: an off-hand dagger counts", "OneKey.lua",
-     "\t\t\tif ok2 and classID and not secret(classID) and not secret(subID) then\n", "\t\t\t\tdo return true end\n", "rogue: with a dagger", "without a main-hand dagger"),
+     "\t\t\tif ok2 and not secret(classID) and classID and not secret(subID) then\n", "\t\t\t\tdo return true end\n", "rogue: with a dagger", "without a main-hand dagger"),
     ("rogue: /okd behind off is ignored", "OneKey.lua",
      "\t\tdb.behind = rest == \"on\"\n", "\t\tdb.behind = true\n", "rogue: with a dagger", "behind off"),
     ("druid: plan B has the usual number of Claws", "Logic.lua",

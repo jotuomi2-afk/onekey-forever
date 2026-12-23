@@ -208,11 +208,11 @@ end
 local function here()
 	if not (C_Map and C_Map.GetBestMapForUnit and C_Map.GetPlayerMapPosition) then return nil end
 	local ok, map = pcall(C_Map.GetBestMapForUnit, "player")
-	if not ok or not map or secret(map) then return nil end
+	if not ok or secret(map) or not map then return nil end
 	local okP, pos = pcall(C_Map.GetPlayerMapPosition, map, "player")
-	if not okP or not pos then return map end
+	if not okP or secret(pos) or not pos then return map end
 	local okX, x, y = pcall(pos.GetXY, pos)
-	if not okX or not x or secret(x) or secret(y) then return map end
+	if not okX or secret(x) or secret(y) or not x or not y then return map end
 	return map, x * 100, y * 100
 end
 

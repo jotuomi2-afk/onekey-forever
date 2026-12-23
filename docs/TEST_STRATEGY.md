@@ -21,7 +21,7 @@ owner test, and a risk without a test is a gap that blocks a release.
 
 | Level | What | Tool | When |
 |---|---|---|---|
-| L1 static | Security rules R1–R7: forbidden APIs, network and file access, globals, licence markers, workflow pinning | `security/scan.py` | every commit, CI |
+| L1 static | Security rules R1–R8: forbidden APIs, network and file access, globals, licence markers, workflow pinning | `security/scan.py` | every commit, CI |
 | L2 unit | Macro builder at every level, form and setting; 255-character limit; toc and version agreement; quest-data integrity | `tests/run_tests.py` | every commit, CI |
 | L3 integration | The whole addon loaded in a simulated client (`tests/wowstub.lua`): secret values raise on comparison or arithmetic; secure changes in combat are recorded and blocked, as in the client; events reach only frames that registered them; timers run; the damage meter returns secret values in combat | `tests/run_tests.py` | every commit, CI |
 | L3 property / fuzz | Random reproducible sessions for nine classes: random targets, combat, forms, zones, deaths, events, and slash input, including junk; client variations (no scale curve, no damage meter) | `tests/fuzz_test.py` | 40 runs per class in CI, 500 before a release |
@@ -214,6 +214,8 @@ point to several tests; names are matched on their beginning.
 | REQ-123 | Against a player Ctrl+F (a cat with Shred, Rake and Rip) is the opener or Shred only, with no Rake sequence | pvp: in a battleground a hidden or missing target |
 | REQ-124 | A fight with a player whose class is hidden logs what the client shows (secretness and power token, never a name) | pvp: in a battleground a hidden or missing target |
 | REQ-126 | Where the client hides auras (battleground, arena, ShouldAurasBeSecret) a buff read earlier or cast by you counts as on until its time or death: the key never repeats it; a buff sent to someone else does not count; a buff the druid key keeps being pressed for without effect is left alone 5 min; an unknown end is not for ever; a swapped aura or armour is forgotten; a dispel cannot be seen | buffs: where a battleground hides auras |
+| REQ-127 | Druid, a hostile player whose class the client hides: a plain power token tells it - ENERGY the chain that starts with Faerie Fire (letter s), RAGE STUN! from the start and the bear texts; MANA, a secret token or a known class change nothing; the fight line ends in ?RAGE / ?ENERGY | pvp: a hidden class is told by its power |
+| REQ-128 | A secret answer about yourself (AFK, dead, mounted, flight, speed, group) is never tested: it counts as no and nothing stops; scan rule R8 finds a value tested before secret() and a state call tested directly | secrets: a secret answer about yourself is never tested |
 | REQ-125 | The other classes too: in a battleground a hidden player or no target keeps the PvP chain; outside a hidden answer counts as no | pvp: in a battleground the other classes too keep the PvP chain |
 
 ## 6. Threat model (STRIDE)

@@ -26,6 +26,11 @@ What it enforces (see docs/ARCHITECTURE.md, "Security"):
   R6 data licence    - QuestData.lua keeps the pfQuest MIT notice, QuestDataNew.lua
                        the All The Things MIT notice; no other source in either.
   R7 package content - only .lua/.toc/.xml/.md/LICENSE files in the addon.
+  R8 no secret tests - a value is never tested ("x and ...", "if x") before
+                       secret(x) was asked: the client stops the code on a
+                       boolean test of a secret value too (UnitIsAFK in a
+                       battleground, 23.12.2026). The test client cannot
+                       show this: its secret values pass a test.
 """
 import os, re, sys
 
@@ -99,6 +104,16 @@ FORBIDDEN_FIELDS = {fn.split(".")[-1]: rule for fn, rule in ALL_FORBIDDEN.items(
                     if fn.split(".")[-1] not in ("load", "require", "rawget", "rawset")}
 # _G may only be written with a literal key prefix, for the binding labels
 _G_WRITE_OK = ("BINDING_HEADER_", "BINDING_NAME_")
+
+
+# The player's own state: plain in the open world, but any of them can be a
+# secret value where the client hides more (a battleground).
+STATE_APIS = ["UnitIsAFK", "UnitIsDND", "UnitIsDeadOrGhost", "UnitIsDead", "UnitOnTaxi", "IsMounted", "IsFlying",
+              "IsSwimming", "IsStealthed", "IsResting", "UnitAffectingCombat", "IsInGroup", "IsInRaid", "GetUnitSpeed",
+              "UnitExists", "UnitIsPlayer", "UnitCanAttack", "UnitIsConnected", "GetShapeshiftForm", "UnitLevel", "UnitName",
+              "UnitGUID", "GetRealZoneText", "GetXPExhaustion", "GetMoney", "UnitIsUnit", "UnitThreatSituation",
+              "UnitClassification", "UnitIsTrivial", "UnitIsTapDenied", "UnitHealthMax", "UnitPowerMax",
+              "GetInventoryItemDurability", "UnitXP", "UnitXPMax"]
 
 
 def tokenize(src):
@@ -228,6 +243,17 @@ def scan_lua(name, src, findings):
     scan_doors(name, toks, hit)
     scan_secret_flow(toks, hit)
     for i, line in blank_code(toks).items():
+        m = re.search(r"(?<![\w.])([\w.]+)\s+and\s+not\s+secret\s*\(\s*\1\s*\)", line)
+        if not m:
+            m = re.search(r"\bnot\s+([\w.]+)\s+or\s+secret\s*\(\s*\1\s*\)", line)
+        if m:
+            hit(i, "R8", "tests %s before asking whether it is secret" % m.group(1))
+        # "F and F(...)" only asks whether the client has F
+        bare = re.sub(r"(?<![\w.])([\w.]+)\s+and\s+(?=\1\s*\()", "", line)
+        for api in STATE_APIS:
+            if re.search(r"\b(?:if|elseif|and|or|not|while|until)\s+%s\s*\(" % api, bare) or \
+               re.search(r"(?<![\w.])%s\s*\([^()]*\)\s+(?:and|or|then)\b" % api, bare):
+                hit(i, "R8", "tests the answer of %s without asking whether it is secret" % api)
         for api in SECRET_APIS:
             if re.search(r"(?<![\w.])%s\s*\([^)]*\)\s*(?:[<>]=?|==|~=|[-+*/%%^]|\.\.)" % api, line) or \
                re.search(r"(?:[<>]=?|==|~=|[-+*/%%^]|\.\.)\s*%s\s*\(" % api, line):
