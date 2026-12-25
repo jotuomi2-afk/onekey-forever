@@ -219,6 +219,8 @@ point to several tests; names are matched on their beginning.
 | REQ-129 | Druid with Bash: Shift in a fight is the bear, then Bash, and nothing after it; Alt in a fight is the heal (form left, Rejuvenation first); out of combat both as before; the hints name Shift for the stun and Alt for the heal; /okd shiftstun off or no Bash: the old keys | druid: Shift in a fight is the stun and interrupt key |
 | REQ-130 | Druid, the emergency key when Nature's Grasp is ready as the fight starts: Grasp as the first line in any form, the potion once, then the bear; no heal and no dropped form; Grasp cooling, or /okd graspfirst off: the old key with Grasp as its last line | druid: G with Nature's Grasp ready as the fight starts is Grasp first |
 | REQ-125 | The other classes too: in a battleground a hidden player or no target keeps the PvP chain; outside a hidden answer counts as no | pvp: in a battleground the other classes too keep the PvP chain |
+| REQ-131 | A hostile player as the target: a card with the class, the druid's form and the steps with their keys; gone after 8 s in a fight; none for a mob or a friend; /okd card off and a preview | pvp card: |
+| REQ-132 | An elite five or more levels below does not hold the key; the hold names the level difference with its sign | an elite five or more levels below |
 
 ## 6. Threat model (STRIDE)
 

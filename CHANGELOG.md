@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.60.0
+
+- A PvP card (the owner, 24.12.2026: "PvP chain, interrupts and stuns,
+  picture and text by the opponent's class"). With a hostile player as the
+  target a card left of the middle shows their class, what they do, for a
+  druid whether to go bear or stay cat, and up to four steps with the
+  spell's icon and the key that holds it. In a fight it goes after 8
+  seconds. Text and pictures only; no key or macro changes. /okd card off
+  hides it, /okd card warrior (or another class) previews it. The advice is
+  the guides', not measured. REQ-131.
+- An elite five or more levels below you no longer holds the key, and the
+  "too strong" text shows the level difference with its sign ("-4", not
+  "+-4"). REQ-132.
+
 ## 0.59.0
 
 - Druid, the emergency key: Nature's Grasp first (the owner, 23.12.2026:

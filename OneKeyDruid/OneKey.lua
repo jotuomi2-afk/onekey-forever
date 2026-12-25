@@ -19,7 +19,7 @@ local Logic = ns.Logic
 -- starts the /castsequence lines afresh)
 local function macroText(t) return (ns.Ranks and ns.Ranks.MacroText) and ns.Ranks.MacroText(t) or t end
 
-local VERSION = "0.59.0"
+local VERSION = "0.60.0"
 local PREFIX = "|cff7fd4ffOneKey|r "
 local LIMIT = 255
 local NAMES = { fight = "OneKeyMain", heal = "OneKeyHeal", cc = "OneKeyAlt", behind = "OneKeyCtrl",
@@ -720,8 +720,8 @@ local function decide()
 		if not (secret(lvl) or secret(mine) or secret(class)) and lvl and mine and not db.brave then
 			local diff = lvl > 0 and (lvl - mine) or 99
 			-- not against another player, unless a skull (0.51.0; see Core.lua)
-			if not (playerTarget() and (lvl > 0 or battleground())) and (diff >= 3 or class == "elite" or class == "rareelite" or class == "worldboss") then
-				return "", "|cffff3030" .. tr("hold", diff < 99 and ("+" .. diff) or "??") .. "|r"
+			if not (playerTarget() and (lvl > 0 or battleground())) and (diff >= 3 or ((class == "elite" or class == "rareelite") and diff > -5) or class == "worldboss") then
+				return "", "|cffff3030" .. tr("hold", diff < 99 and ("%+d"):format(diff) or "??") .. "|r"
 			end
 		end
 		if wantShield(now) then
@@ -1770,6 +1770,8 @@ SlashCmdList.ONEKEYDRUID = function(msg)
 	elseif cmd == "behind" and (rest == "on" or rest == "off") then
 		db.behind = rest == "on"
 		say("the go-behind text after Gouge and the stuns: " .. rest .. ".")
+	elseif cmd == "card" and ns.PvPCard then
+		ns.PvPCard.Command(rest, say)
 	elseif cmd == "interrupt" and (rest == "on" or rest == "off") then
 		db.interrupt = rest == "on"
 		say("the hint when your target casts: " .. rest .. ".")
@@ -1811,7 +1813,7 @@ SlashCmdList.ONEKEYDRUID = function(msg)
 		end
 	else
 		say(VERSION .. " — " .. CLASS:lower())
-		print("  bind KEY · sos KEY|off · lang en|fi · brave on|off · alarm on|off · herbs on|off · cone on|off · opener 0-3|auto · crusader on|off")
+		print("  bind KEY · sos KEY|off · lang en|fi · brave on|off · alarm on|off · herbs on|off · cone on|off · opener 0-3|auto · crusader on|off · card on|off|<class>")
 		print("  solo [print|button] · quests · go · skip [clear] · where · status · ranks [on|off] · log on|off|clear")
 	end
 end

@@ -2955,6 +2955,143 @@ def main():
             p.append("shiftstun off, the hint: %r" % hud)
         return p
 
+    def card_session(cls="DRUID", cid=11, level=40, spells=None, target=""):
+        lua = new_lua()
+        if cls == "DRUID":
+            set_class(lua, cls, cid, level, spells or druid_spells(level))
+        else:
+            probe, _ = load_addon(new_lua(), ["Classes.lua"])
+            set_class(lua, cls, cid, level, {v[1]: v[2] for v in probe.CLASSES[cls].spells.values()})
+        lua.execute('STUB.buffs = {} STUB.form = 0 ' + target)
+        ns, errs = load_addon(lua)
+        fire, tick = lua.eval("STUB.fire"), lua.eval("STUB.tick")
+        for e in ("ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD"):
+            errs += lua_list(fire(e, "OneKeyDruid"))
+        errs += lua_list(tick(4, 0.25))
+        return lua, ns, errs, fire, tick
+
+    def card_text(ns):
+        return ns.PvPCard.shown or ""
+
+    @S.test("pvp card: a hostile player's class picks the form, the steps and their keys")
+    def _():
+        p = []
+        lua, ns, errs, fire, tick = card_session(target='STUB.targetName = "Someone" STUB.targetIsPlayer = true STUB.targetClassFile = "WARRIOR"')
+        p += errs
+        t = card_text(ns)
+        for want in ("WARRIOR", "GO BEAR", "Shift+G", "Shift+F Bash"):
+            if want not in t:
+                p.append("warrior card lacks %r: %r" % (want, t))
+        lua.execute('STUB.targetClassFile = "MAGE"')
+        errs = lua_list(fire("PLAYER_TARGET_CHANGED"))
+        p += errs
+        t = card_text(ns)
+        if "STAY CAT" not in t or "Polymorph" not in t or "GO BEAR" in t:
+            p.append("mage card: %r" % t)
+        lua, ns, errs, fire, tick = card_session("WARRIOR", 1, 40, target='STUB.targetName = "Someone" STUB.targetIsPlayer = true STUB.targetClassFile = "MAGE"')
+        p += errs
+        t = card_text(ns)
+        if "MAGE" not in t or "In a fight, interrupt " not in t or "GO BEAR" in t:
+            p.append("a warrior's card against a mage: %r" % t)
+        return p
+
+    @S.test("pvp card: in-fight keys say so; Grasp, Charge and Faerie Fire rows; an unbound key is not named")
+    def _():
+        p = []
+        warrior = 'STUB.targetName = "Someone" STUB.targetIsPlayer = true STUB.targetClassFile = "WARRIOR"'
+        lua, ns, errs, fire, tick = card_session(target=warrior)
+        p += errs
+        t = card_text(ns)
+        if "Nature's Grasp" not in t or "In a fight, trouble" not in t:
+            p.append("no Grasp row for a warrior: %r" % t)
+        if "In a fight, stun" not in t and "In a fight, interrupt" not in t:
+            p.append("Bash does not say it is for a fight: %r" % t)
+        lua.execute('STUB.targetClassFile = "ROGUE"')
+        p += lua_list(fire("PLAYER_TARGET_CHANGED"))
+        if "Faerie Fire first" not in card_text(ns):
+            p.append("no Faerie Fire row for a rogue: %r" % card_text(ns))
+        lua.execute('STUB.targetClassFile = "WARRIOR" OneKeyDruidDB.sos = false')
+        p += lua_list(fire("PLAYER_TARGET_CHANGED"))
+        t = card_text(ns)
+        if "+G" in t or "Ctrl+false" in t or "%s G " in t or ": G " in t or "Shift+F" not in t:
+            p.append("an unbound key is named: %r" % t)
+        lua, ns, errs, fire, tick = card_session(level=12, target=warrior)
+        p += errs
+        t = card_text(ns)
+        if "from cat" in t or "Shift+G" not in t:
+            p.append("a druid with no cat is told of one: %r" % t)
+        lua, ns, errs, fire, tick = card_session("WARRIOR", 1, 40, target=warrior.replace('"WARRIOR"', '"MAGE"'))
+        p += errs
+        t = card_text(ns)
+        if "In a fight, interrupt" not in t or not t.endswith(": Ctrl+G"):
+            p.append("a warrior's interrupt row: %r" % t)
+        return p
+
+    @S.test("pvp card: only for a hostile player; in a fight it goes after eight seconds; off and a preview by command")
+    def _():
+        p = []
+        lua, ns, errs, fire, tick = card_session(target='STUB.targetName = "Boar" STUB.targetClassFile = "WARRIOR"')
+        p += errs
+        if card_text(ns):
+            p.append("a card for a mob")
+        lua.execute('STUB.targetIsPlayer = true STUB.targetFriendly = true')
+        p += lua_list(tick(2, 0.25))
+        if card_text(ns):
+            p.append("a card for a friendly player")
+        lua.execute('STUB.targetFriendly = nil')
+        p += lua_list(tick(2, 0.25))
+        if not card_text(ns):
+            p.append("no card for a hostile player")
+        lua.execute('STUB.targetIsPlayer = "secret" STUB.targetClassFile = nil STUB.targetPower = "RAGE"')
+        p += lua_list(tick(2, 0.25))
+        if card_text(ns):
+            p.append("a hidden player outside a battleground has a card")
+        lua.execute('STUB.instance = "pvp"')
+        p += lua_list(tick(2, 0.25))
+        if "WARRIOR? (class hidden)" not in card_text(ns):
+            p.append("a hidden class in a battleground: %r" % card_text(ns))
+        lua.execute('STUB.instance = nil STUB.targetIsPlayer = true STUB.targetClassFile = "WARRIOR"')
+        p += lua_list(tick(2, 0.25))
+        p += lua_list(fire("PLAYER_REGEN_DISABLED"))
+        lua.execute("STUB.combat = true")
+        p += lua_list(tick(20, 0.25))
+        if not card_text(ns):
+            p.append("the card went before its seconds")
+        p += lua_list(tick(20, 0.25))
+        if card_text(ns):
+            p.append("the card stays on in a fight")
+        lua.execute("STUB.combat = false")
+        p += lua_list(fire("PLAYER_REGEN_ENABLED"))
+        lua.eval("STUB.slash")("card off")
+        p += lua_list(tick(2, 0.25))
+        if card_text(ns):
+            p.append("/okd card off leaves the card")
+        lua.execute("STUB.targetName = nil STUB.targetIsPlayer = false")
+        lua.eval("STUB.slash")("card warrior")
+        p += lua_list(tick(2, 0.25))
+        if "WARRIOR" not in card_text(ns):
+            p.append("no preview by /okd card warrior")
+        p += lua_list(tick(64, 0.25))
+        if card_text(ns):
+            p.append("the preview does not end")
+        return p
+
+    @S.test("an elite five or more levels below does not hold the key, and the hold names the difference with its sign")
+    def _():
+        p = []
+        for cls, cid in (("DRUID", 11), ("WARRIOR", 1)):
+            for level, want in ((34, None), (35, None), (36, "(-4)"), (40, "(+0)")):
+                lua, ns, errs, fire, tick = card_session(cls, cid, 40, target='STUB.buffs = { ["Mark of the Wild"] = true, ["Thorns"] = true, ["Battle Shout"] = true } STUB.form = 3 STUB.targetName = "Ogre" STUB.targetClass = "elite" STUB.targetLevel = %d' % level)
+                p += errs
+                p += lua_list(fire("PLAYER_TARGET_CHANGED"))
+                p += lua_list(tick(4, 0.25))
+                held = [x for x in lua_list(lua.eval("STUB.shown")) if "DO NOT PULL" in x]
+                if want is None and held:
+                    p.append("%s: an elite of level %d still holds: %r" % (cls, level, held[-1]))
+                if want and not any(want in x for x in held):
+                    p.append("%s: an elite of level %d, want %s: %r" % (cls, level, want, held[-1:]))
+        return p
+
     @S.test("druid: G with Nature's Grasp ready as the fight starts is Grasp first, in any form, then the potion once and the bear, no heal; on its cooldown, or with graspfirst off, the old key")
     def _():
         p = []

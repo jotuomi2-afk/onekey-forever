@@ -19,7 +19,7 @@ local function macroText(t) return (ns.Ranks and ns.Ranks.MacroText) and ns.Rank
 local _, CLASS = UnitClass("player")
 if CLASS ~= "DRUID" then return end
 
-local VERSION = "0.59.0"
+local VERSION = "0.60.0"
 local BUTTON = "OneKeyDruidButton"
 -- The buttons of the modifier keys.
 local NAMES = { heal = "OneKeyDruidHeal", cc = "OneKeyDruidStop", behind = "OneKeyDruidBehind",
@@ -475,6 +475,7 @@ end
 local live = { hits = 0, at = 0, times = {}, start = 0, lastKill = nil }
 
 ns.DruidHud = function() return currentLabel end -- read by the tests
+ns.DruidMacros = function() return macros end -- the PvP card names the keys
 
 -- When the player last cast each of these (cooldowns are secret in a fight),
 -- and pressed the emergency key out of the cat. One table: Lua allows a
@@ -1730,9 +1731,9 @@ local function update()
 				-- 13.12. F did nothing for eleven presses, the player was
 				-- three levels up. A skull (ten or more) still holds.
 				local diff = lvl > 0 and (lvl - mine) or 99
-				if not db.brave and not (versus and (lvl > 0 or own.zone())) and (diff >= 3 or class == "elite" or class == "rareelite" or class == "worldboss") then
+				if not db.brave and not (versus and (lvl > 0 or own.zone())) and (diff >= 3 or ((class == "elite" or class == "rareelite") and diff > -5) or class == "worldboss") then
 					action = "hold"
-					label = "|cffff3030" .. tr("hold", diff < 99 and ("+" .. diff) or "??") .. "|r"
+					label = "|cffff3030" .. tr("hold", diff < 99 and ("%+d"):format(diff) or "??") .. "|r"
 				end
 			end
 			if action ~= "hold" then label = tr(red and "danger" or "fight", key) end
@@ -2503,6 +2504,7 @@ end
 local function help()
 	say("commands (/okd):")
 	print("  bind KEY · unbind — the key (also in the game's Keybindings)")
+	print("  card on|off|<class> — the PvP card; a class previews it")
 	print("  sos KEY|off — the emergency key (G): Rejuvenation, back to form, potion")
 	print("  mode auto|cat|bear|caster")
 	print("  heal N · drink N · panic N — thresholds in percent · scale N — text size (1.3)")
@@ -3176,6 +3178,8 @@ SlashCmdList.ONEKEYDRUID = function(msg)
 		if bigAlert and db.alert > 0 then pcall(bigAlert.text.SetFont, bigAlert.text, STANDARD_TEXT_FONT, db.alert, "THICKOUTLINE") end
 		setAlert(nil)
 		say(db.alert == 0 and "big warnings off." or ("big warnings: size " .. db.alert .. "."))
+	elseif cmd == "card" and ns.PvPCard then
+		ns.PvPCard.Command(rest, say)
 	elseif cmd == "interrupt" and (rest == "on" or rest == "off") then
 		db.interrupt = rest == "on"
 		say("the hint when your target casts: " .. rest .. ".")

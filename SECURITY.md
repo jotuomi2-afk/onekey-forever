@@ -67,6 +67,12 @@ hand). It counts the player's finished cast; it cannot know whether the
 stun landed (auras are secret in combat), so the text says "if it is
 stunned". It changes no macro. `/okd behind off` turns it off.
 
+The PvP card (0.60.0, `PvPCard.lua`) reads the target too: whether it is a
+player you can attack and their class (in a battleground that hides it, the
+power type, where that is plain). It draws text and icons and names keys
+that are already bound. It casts, targets and changes nothing.
+`/okd card off` turns it off.
+
 One hint reads the target (0.38.0): while a hostile target is casting, the
 HUD names the key that holds the class's interrupt or stun
 (`/okd interrupt off`). It uses the client's own cast events for the unit
