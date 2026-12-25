@@ -4551,11 +4551,41 @@ def main():
             want = "Summon Hawk, Aimed Shot, Summon Hawk, Arcane Shot" if hawk else "Aimed Shot, Arcane Shot"
             if not lines[-1].endswith("reset=target " + want):
                 p.append("hawk=%s: the last line is not the shot sequence: %r" % (hawk, lines[-1]))
-            for need in ("/petattack", "Hunter's Mark, Serpent Sting, null", "!Auto Shot"):
+            for need in ("/petattack", "Hunter's Mark, Serpent Sting, Concussive Shot, null", "!Auto Shot"):
                 if need not in f:
                     p.append("hawk=%s: %s fell out of F (%d chars)" % (hawk, need, len(f)))
             if len(f) > MACRO_LIMIT:
                 p.append("hawk=%s: %d chars" % (hawk, len(f)))
+        return p
+
+    @S.test("hunter: the pull is Mark, Sting, Concussive Shot; Auto Shot above it; without Concussive while it cools")
+    def _():
+        p = []
+        lua, ns, errs, fire, tick = class_session("HUNTER", 3, 8, drop=("Summon Hawk", "Aimed Shot"))
+        p += errs
+        main = lambda: macro_attrs(lua).get("OneKeyMain:macrotext", "")
+        lua.execute('STUB.buffs["Aspect of the Hawk"] = true STUB.buffs["Aspect of the Monkey"] = true')
+        lua.execute('STUB.targetName = "Wolf" STUB.targetLevel = 8 STUB.targetClass = "normal"')
+        p += lua_list(tick(2, 0.25))
+        lines = main().split("\n")
+        pull = "/castsequence reset=target Hunter's Mark, Serpent Sting, Concussive Shot, null"
+        if pull not in lines or "Arcane Shot" not in lines[-1] or lines.index(pull) >= len(lines) - 1:
+            p.append("the pull, then the damage shot: %r" % main())
+        elif not any("!Auto Shot" in l for l in lines[:lines.index(pull)]):
+            p.append("Auto Shot is not above the pull: %r" % main())
+        lua.execute('STUB.cds = { ["Concussive Shot"] = { start = STUB.now, dur = 12 } }')
+        p += lua_list(tick(2, 0.25))
+        if "Concussive" in main() or "Hunter's Mark, Serpent Sting, null" not in main():
+            p.append("Concussive Shot cooling, still in the pull: %r" % main())
+        p += lua_list(fire("PLAYER_REGEN_DISABLED"))
+        if "Concussive" in main():
+            p.append("the fight starts, the cooling shot is back: %r" % main())
+        lua.execute("STUB.combat = true")
+        p += lua_list(tick(2, 0.25))
+        lua.execute("STUB.combat = false STUB.cds = {}")
+        p += lua_list(fire("PLAYER_REGEN_ENABLED")) + lua_list(tick(60, 0.25))
+        if "Concussive Shot" not in main():
+            p.append("ready again, not back in the pull: %r" % main())
         return p
 
     @S.test("paladin: aura, blessing and seal are kept up out of combat; F is Judgement and Holy Strike in one sequence")

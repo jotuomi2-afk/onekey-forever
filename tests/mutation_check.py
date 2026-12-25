@@ -16,6 +16,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # (name, file, anchor, text inserted after the anchor, test to run, text the failure must contain)
 MUTANTS = [
+    ("hunter: a cooling Concussive Shot stays in the pull", "OneKey.lua", "for _, k in ipairs(e[2]) do if known[k] and k ~= leftOut",
+     " or k == leftOut", "hunter: the pull is Mark", "still in the pull"),
     ("druid: the heal goes in front of a ready Grasp", "Core.lua", "(own.first or not ready",
      " or true", "druid: the emergency key carries Frenzied", "the heal would block it"),
     ("druid: no Pounce in Prowl", "Logic.lua", "\t\tlocal first = (\"[form:%d,stealth] %s\"):format(F, M(N.pounce))\n",

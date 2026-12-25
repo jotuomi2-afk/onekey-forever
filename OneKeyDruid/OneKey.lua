@@ -219,6 +219,7 @@ local function M(name)
 end
 
 local openerN -- how many openers the fight macro being built gets
+local leftOut -- a spell the sequences of the macro being built leave out
 local fightBy = {} -- the fight macro for 0, 1, 2 ... openers
 ns.OneKeyFightBy = function() return fightBy end -- read by the tests
 
@@ -261,7 +262,7 @@ local function line(e)
 		return ("/castsequence %sreset=target %s, null"):format(e[3] or "", M(N[e[2]]))
 	elseif kind == "seq" then
 		local list = {}
-		for _, k in ipairs(e[2]) do if known[k] then list[#list + 1] = M(N[k]) end end
+		for _, k in ipairs(e[2]) do if known[k] and k ~= leftOut then list[#list + 1] = M(N[k]) end end
 		if #list == 0 then return nil end
 		-- stop: once through, then the line is passed over until its reset
 		if e.stop and e[4] then
@@ -337,6 +338,14 @@ local function rebuild()
 	openerN = nil
 	-- the fight macro when nothing was chosen (attacked first): no opener
 	macros.fight = fightBy[0]
+	-- the fight without the spell of the pull that is cooling (the hunter's
+	-- Concussive Shot): decide puts it on the key while it cools
+	macros.fightCool = nil
+	if CL.fightCooling and known[CL.fightCooling] then
+		leftOut = CL.fightCooling
+		macros.fightCool = fightWith(0)
+		leftOut = nil
+	end
 	-- only whole: a line the fight needs (the paladin's once-a-fight seal)
 	-- pushed out by a long locale: the class's short chain instead
 	local FL = CL.fightLine
@@ -744,6 +753,7 @@ local function decide()
 			return fightBy[n], tr("fight", key) .. (" (%dx %s)"):format(n, N[O[2]])
 		end
 		if macros.fightBare and bareAt(now) then return macros.fightBare, tr("fight", key) end
+		if macros.fightCool and cooldownLeft(CL.fightCooling, now) > 0 then return macros.fightCool, tr("fight", key) end
 		return macros.fight, tr("fight", key)
 	end
 	-- No enemy: the press only picks one. The next update checks its level
@@ -1494,6 +1504,7 @@ local function enterCombat()
 		for _, t in pairs(fightBy) do if t == current.text then chosen = true end end
 		if macros.fightBare and current.text == macros.fightBare then chosen = true end
 		if macros.pvp and current.text == macros.pvp then chosen = true end
+		if macros.fightCool and current.text == macros.fightCool then chosen = true end
 		-- the stun lock put on the key in stealth stays, if F opened the
 		-- fight (Cheap Shot); attacked first, or opened with Ctrl+F, the
 		-- usual chain (Kidney Shot at one point would waste its cooldown)
@@ -1511,6 +1522,7 @@ local function enterCombat()
 			-- attacked first: with the seal gone before the fight (the
 			-- last look out of combat), the chain that puts it on first
 			local t = macros.fightBare and bareAt(GetTime()) and macros.fightBare or macros.fight
+			if macros.fightCool and cooldownLeft(CL.fightCooling, GetTime()) > 0 then t = macros.fightCool end
 			-- attacked first by a player: the PvP chain
 			if macros.pvp and isPlayer then t = macros.pvp end
 			current.text = t

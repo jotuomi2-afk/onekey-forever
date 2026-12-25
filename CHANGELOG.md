@@ -22,6 +22,10 @@ Regeneration in the bear, and a word on screen on when to Bash.
 - Bash on screen: a mob's cast is named to a cat too ("Shift+F twice");
   many hits from a mob with Bash ready read "stuns, then Alt+F heals"; no
   "STUN!" while Pounce still holds the target. REQ-135.
+- Hunter, F against a mob: the pull is Hunter's Mark, Serpent Sting,
+  Concussive Shot, then the damage shots (the owner, 25.12.2026). Auto
+  Shot is above the pull. With Concussive Shot still cooling F holds the
+  pull without it. REQ-136.
 - The PvP card names Pounce for the cat and Frenzied Regeneration for the
   bear when learned and there is room.
 

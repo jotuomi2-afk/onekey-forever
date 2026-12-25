@@ -352,14 +352,21 @@ C.HUNTER = {
 	-- one sequence, the last line: a press waits for the one that is next,
 	-- and nothing comes after it. Hawk at 0 s, Aimed Shot, hawk at 6 s,
 	-- Arcane Shot at 12 s, and round again at 18 s as the first hawk goes.
-	-- Hunter's Mark and Serpent Sting once per target, in one line (room).
+	-- The pull (the owner, 25.12.2026): Hunter's Mark, Serpent Sting,
+	-- Concussive Shot, once per target, then the damage shots. Auto Shot
+	-- is above it, so a step that fails never keeps it from starting. The
+	-- two sequences have no condition (room; /targetenemy is above).
+	-- With Concussive Shot still on its cooldown as the pull starts, F
+	-- holds the chain without it (fightCooling): the sequence would wait
+	-- on that step and hold the damage shots back.
 	fight = {
 		{ "raw", "/petattack [harm,nodead]" },
-		{ "seq", { "mark", "serpent" }, H, "target", once = true, stop = true },
 		{ "cast", "auto", H, bang = true },
-		{ "seq", { "summon", "aimed", "summon", "arcane" }, H, "target", need = "summon" },
-		{ "seq", { "aimed", "arcane" }, H, "target", without = "summon" },
+		{ "seq", { "mark", "serpent", "conc" }, "", "target", once = true, stop = true },
+		{ "seq", { "summon", "aimed", "summon", "arcane" }, "", "target", need = "summon" },
+		{ "seq", { "aimed", "arcane" }, "", "target", without = "summon" },
 	},
+	fightCooling = "conc",
 	-- Against a player: Concussive Shot and Serpent Sting once a target (the
 	-- slow before the sting: he must not close in), no Hunter's Mark (a
 	-- global cooldown a duel cannot spare), then as F against a mob.
@@ -390,7 +397,7 @@ C.HUNTER = {
 	hide = { { "raw", "/stopcasting [combat]", needs = { "scatter" } }, { "cast", "scatter", "[combat,harm,nodead] " } },
 	hideIsSpell = true, hideMeld = true,
 	interrupt = { { spell = "scatter", key = "hide" } },
-	cd = { scatter = 30 },
+	cd = { scatter = 30, conc = 12 },
 }
 
 C.PRIEST = {
