@@ -55,7 +55,7 @@ class Duel(feral.Fight):
         return self.dmg < self.hp if self.p["immune"] else super().alive()
 
 
-R, C, I, B, FF = "Rake", "Claw", "Rip", "Ferocious Bite", "Faerie Fire"
+R, C, I, B, FF, PO = "Rake", "Claw", "Rip", "Ferocious Bite", "Faerie Fire", "Pounce"
 SEQS = {
     "PvP F now: Rake, Claw x3, Rip, Claw x4, Bite": [R] + [C] * 3 + [I] + [C] * 4 + [B],
     "Rake, Claw x2, Rip, Claw x4, Bite": [R] + [C] * 2 + [I] + [C] * 4 + [B],
@@ -67,6 +67,17 @@ SEQS = {
     "FF, Claw x4, Bite": [FF] + [C] * 4 + [B],
     "FF, Claw x3, Bite": [FF] + [C] * 3 + [B],
     "F now against a mob: FF, Rake, Claw x3, Rip, Claw x3, Bite": [FF, R] + [C] * 3 + [I] + [C] * 3 + [B],
+}
+
+# From level 36 the fight can start with Pounce from Prowl (--pounce): the same
+# chain after it, with fewer or more Claws before Rip.
+POUNCE = {
+    "Pounce + now: Rake, Claw x3, Rip, Rake, Claw x3, Bite": [PO, R] + [C] * 3 + [I, R] + [C] * 3 + [B],
+    "Pounce, Rake, Claw x2, Rip, Rake, Claw x3, Bite": [PO, R] + [C] * 2 + [I, R] + [C] * 3 + [B],
+    "Pounce, Rake, Claw, Rip, Rake, Claw x3, Bite": [PO, R, C, I, R] + [C] * 3 + [B],
+    "Pounce, Rake, Claw x2, Bite, Rake, Claw x3, Bite": [PO, R] + [C] * 2 + [B, R] + [C] * 3 + [B],
+    "Pounce + cloth now: Rake, Claw x3, Bite": [PO, R] + [C] * 3 + [B, R] + [C] * 3 + [B],
+    "Rake, Claw x3, Rip, Rake, Claw x3, Bite (no Pounce)": [R] + [C] * 3 + [I, R] + [C] * 3 + [B],
 }
 
 
@@ -98,6 +109,7 @@ def main(argv=None):
     ap.add_argument("--gap", default="0,4")
     ap.add_argument("--armor", type=float, default=P["armor"])
     ap.add_argument("--immune", action="store_true")
+    ap.add_argument("--pounce", action="store_true", help="compare the chains that start with Pounce")
     ap.add_argument("--set", action="append", default=[], metavar="NAME=VALUE")
     a = ap.parse_args(argv)
     p = dict(P, armor=a.armor, immune=int(a.immune))
@@ -106,7 +118,7 @@ def main(argv=None):
         p[k] = float(v)
     for hp in (int(x) for x in a.hp.split(",")):
         for gap in (float(x) for x in a.gap.split(",")):
-            rows = sorted((ttk(st, p, hp, gap, a.runs, a.seed) + (n,) for n, st in SEQS.items()), key=lambda r: r[0])
+            rows = sorted((ttk(st, p, hp, gap, a.runs, a.seed) + (n,) for n, st in (POUNCE if a.pounce else SEQS).items()), key=lambda r: r[0])
             print(f"\n== a player with {hp} health, out of reach {gap:g} s of every 12")
             for tm, se, name in rows:
                 print(f"  {tm:6.2f}s ±{se:4.2f}  {100 * rows[0][0] / tm:5.1f}%  {name}")

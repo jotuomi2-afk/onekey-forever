@@ -19,7 +19,7 @@ local function macroText(t) return (ns.Ranks and ns.Ranks.MacroText) and ns.Rank
 local _, CLASS = UnitClass("player")
 if CLASS ~= "DRUID" then return end
 
-local VERSION = "0.60.0"
+local VERSION = "0.61.0"
 local BUTTON = "OneKeyDruidButton"
 -- The buttons of the modifier keys.
 local NAMES = { heal = "OneKeyDruidHeal", cc = "OneKeyDruidStop", behind = "OneKeyDruidBehind",
@@ -35,7 +35,7 @@ local SPELLS = {
 	bear = { 5487, "Bear Form" }, direbear = { 9634, "Dire Bear Form" }, cat = { 768, "Cat Form" },
 	travel = { 783, "Travel Form" }, aquatic = { 1066, "Aquatic Form" }, dash = { 1850, "Dash" },
 	hibernate = { 2637, "Hibernate" }, enrage = { 5229, "Enrage" }, grasp = { 16689, "Nature's Grasp" }, maul = { 6807, "Maul" }, roar = { 99, "Demoralizing Roar" }, bash = { 5211, "Bash" }, claw = { 1082, "Claw" }, rake = { 1822, "Rake" },
-	rip = { 1079, "Rip" }, fb = { 22568, "Ferocious Bite" }, pounce = { 9005, "Pounce" },
+	rip = { 1079, "Rip" }, fb = { 22568, "Ferocious Bite" }, pounce = { 9005, "Pounce" }, frenzy = { 22842, "Frenzied Regeneration" },
 	shred = { 5221, "Shred" }, ravage = { 6785, "Ravage" }, swipe = { 779, "Swipe" },
 	ff = { 16857, "Faerie Fire (Feral)", 770, "Faerie Fire" },
 	-- the cat's is 414924 on Forever (Wowhead); 49376 is Wrath's. Until 0.51.0
@@ -425,12 +425,12 @@ local TEXT = {
 		heal = "%s: heal first (%s)", cure = "%s: cure (%s)", buff = "%s: buff (%s)",
 		cFight = "%s: hit", cFinish = "%s: finish it", cForm = "%s: back to your form",
 		cCast = "CASTING! %s: %s", cCastCat = "CASTING! %s twice: bear, then %s",
-		cStun = "STUN! %s: %s (ready)", cStunCat = "STUN! %s twice: bear, then %s", cRoot = "ROOTED: Shift+%s breaks free", cCharge = "CASTING! Ctrl+%s: %s", cFar = "OUT OF REACH: Ctrl+%s: %s", cHalf = " - half (DR)", cQuarter = " - a quarter (DR)", cOpen = "BEHIND HIM? Ctrl+%s = %s", cStunned = "IF HE IS STUNNED: get behind him, or %s heals", cRage = "NO RAGE: %s, then %s: %s", cAgain = "NO FORM: press %s AGAIN for the bear", cAgainCat = "GRASP IS UP: press %s AGAIN for the bear", cGrasp = "NATURE'S GRASP UP: the next one to hit you is rooted - then step back out of its reach", cBack = "Back to caster form: Ctrl+%s",
+		cStun = "STUN! %s: %s (ready)", cStunHeal = "MANY HITS: %s stuns, then %s heals", cStunHealCat = "MANY HITS: %s twice (bear, stun), then %s heals", cFrenzy = "HEAVY DAMAGE: press %s - %s", cStunCat = "STUN! %s twice: bear, then %s", cRoot = "ROOTED: Shift+%s breaks free", cCharge = "CASTING! Ctrl+%s: %s", cFar = "OUT OF REACH: Ctrl+%s: %s", cHalf = " - half (DR)", cQuarter = " - a quarter (DR)", cOpen = "BEHIND HIM? Ctrl+%s = %s", cStunned = "IF HE IS STUNNED: get behind him, or %s heals", cRage = "NO RAGE: %s, then %s: %s", cAgain = "NO FORM: press %s AGAIN for the bear", cAgainCat = "GRASP IS UP: press %s AGAIN for the bear", cGrasp = "NATURE'S GRASP UP: the next one to hit you is rooted - then step back out of its reach", cBack = "Back to caster form: Ctrl+%s",
 		cHits = "Many hits taken: %s to heal", cTwo = "2 enemies: %s stops one, %s if it gets bad", cTwoRun = "2 enemies: %s stops one, Alt+%s if it gets bad",
 		cMany = "%d enemies: press %s or run", cManyRun = "%d ENEMIES: Alt+%s runs (%s to stand)", cElite = "ELITE: Alt+%s runs (%s to stand)", cManyRoot = "%d ENEMIES: Alt+%s roots one, walk off (%s to stand)", cEliteRoot = "ELITE: Alt+%s roots it, walk off (%s to stand)", mHeal = "Shift held: healing", mStun = "Shift held: stun / interrupt", mAltHeal = "Alt held: healing", mStop = "Alt held: stop the mob",
 		mRest = "Alt held: eat and drink", mLeave = "Ctrl held: leave the form", mBehind = "Ctrl held: leave form / attack from behind",
 		low = "LOW HEALTH   press %s", lowNoSos = "LOW HEALTH   %s", healHint = "Heal: Shift+%s", healHintSos = "Heal: Shift+%s (in a fight Alt+%s)", drinkHint = "Low mana: Alt+%s to drink",
-		enemies = "%d ENEMIES", run = "RUN AWAY!  %s", catProwl = "%s: Prowl", swim = "%s: %s", swimming = "in the water", toBear = "BEAR: Shift+%s (then the fight key or Shift+%s: Swipe)", catOpen = "%s: Pounce/Claw · behind the mob: Ctrl+%s Ravage/Shred", prowlBehind = "BEHIND the mob: Ctrl+%s = %s", bearFirst = "%s STUNS: BEAR BEFORE THE STUN - Shift+%s", bearOpen = "%s STUNS: OPEN from behind with Ctrl+%s, then BEAR before the stun - Shift+%s", hold = "DO NOT PULL: too strong (%s). /okd brave on", camp = "DO NOT PULL: %d more mobs close. /okd brave on", crowd = "%s: careful, %d more mobs close",
+		enemies = "%d ENEMIES", run = "RUN AWAY!  %s", catProwl = "%s: Prowl", swim = "%s: %s", swimming = "in the water", toBear = "BEAR: Shift+%s (then the fight key or Shift+%s: Swipe)", catOpen = "%s: Pounce/Claw · behind the mob: Ctrl+%s Ravage/Shred", prowlBehind = "BEHIND the mob: Ctrl+%s = %s", prowlPounce = "PROWL: %s = %s (stun) · behind: Ctrl+%s = %s", pounceBear = "%s STUNS: OPEN with %s (%s), then BEAR - Shift+%s", bearFirst = "%s STUNS: BEAR BEFORE THE STUN - Shift+%s", bearOpen = "%s STUNS: OPEN from behind with Ctrl+%s, then BEAR before the stun - Shift+%s", hold = "DO NOT PULL: too strong (%s). /okd brave on", camp = "DO NOT PULL: %d more mobs close. /okd brave on", crowd = "%s: careful, %d more mobs close",
 		afk = "Going AFK? Ctrl+%s: Shadowmeld", mHide = "Ctrl held: hide (Shadowmeld)",
 	},
 	fi = {
@@ -440,12 +440,12 @@ local TEXT = {
 		heal = "%s: paranna ensin (%s)", cure = "%s: poista (%s)", buff = "%s: buffaa (%s)",
 		cFight = "%s: lyö", cFinish = "%s: viimeistele", cForm = "%s: takaisin muotoon",
 		cCast = "LOITSII! %s: %s", cCastCat = "LOITSII! %s kahdesti: karhu, sitten %s",
-		cStun = "TAINNUTA! %s: %s (valmis)", cStunCat = "TAINNUTA! %s kahdesti: karhu, sitten %s", cRoot = "JUURISSA: Shift+%s vapauttaa", cCharge = "LOITSII! Ctrl+%s: %s", cFar = "EI YLETY: Ctrl+%s: %s", cHalf = " - puolet (DR)", cQuarter = " - neljännes (DR)", cOpen = "TAKANA? Ctrl+%s = %s", cStunned = "JOS HÄN ON TAINNUKSISSA: mene taakse, tai %s parantaa", cRage = "EI RAIVOA: %s, sitten %s: %s", cAgain = "EI MUOTOA: paina %s UUDESTAAN, niin olet karhu", cAgainCat = "GRASP PÄÄLLÄ: paina %s UUDESTAAN, niin olet karhu", cGrasp = "NATURE'S GRASP PÄÄLLÄ: seuraava lyöjä jää juuriin - astu sitten pois sen ulottuvilta", cBack = "Takaisin caster-muotoon: Ctrl+%s",
+		cStun = "TAINNUTA! %s: %s (valmis)", cStunHeal = "PALJON OSUMIA: %s tainnuttaa, sitten %s parantaa", cStunHealCat = "PALJON OSUMIA: %s kahdesti (karhu, tainnutus), sitten %s parantaa", cFrenzy = "KOVA VAHINKO: paina %s - %s", cStunCat = "TAINNUTA! %s kahdesti: karhu, sitten %s", cRoot = "JUURISSA: Shift+%s vapauttaa", cCharge = "LOITSII! Ctrl+%s: %s", cFar = "EI YLETY: Ctrl+%s: %s", cHalf = " - puolet (DR)", cQuarter = " - neljännes (DR)", cOpen = "TAKANA? Ctrl+%s = %s", cStunned = "JOS HÄN ON TAINNUKSISSA: mene taakse, tai %s parantaa", cRage = "EI RAIVOA: %s, sitten %s: %s", cAgain = "EI MUOTOA: paina %s UUDESTAAN, niin olet karhu", cAgainCat = "GRASP PÄÄLLÄ: paina %s UUDESTAAN, niin olet karhu", cGrasp = "NATURE'S GRASP PÄÄLLÄ: seuraava lyöjä jää juuriin - astu sitten pois sen ulottuvilta", cBack = "Takaisin caster-muotoon: Ctrl+%s",
 		cHits = "Paljon osumia: %s parantaa", cTwo = "2 vihollista: %s pysäyttää yhden, %s jos pahenee", cTwoRun = "2 vihollista: %s pysäyttää yhden, Alt+%s jos pahenee",
 		cMany = "%d vihollista: paina %s tai pakene", cManyRun = "%d VIHOLLISTA: Alt+%s pakenee (%s kestää)", cElite = "ELIITTI: Alt+%s pakenee (%s kestää)", cManyRoot = "%d VIHOLLISTA: Alt+%s juurruttaa yhden, kävele pois (%s kestää)", cEliteRoot = "ELIITTI: Alt+%s juurruttaa, kävele pois (%s kestää)", mHeal = "Shift pohjassa: parannat", mStun = "Shift pohjassa: tainnutus / keskeytys", mAltHeal = "Alt pohjassa: parannat", mStop = "Alt pohjassa: pysäytä kohde",
 		mRest = "Alt pohjassa: syö ja juo", mLeave = "Ctrl pohjassa: muodosta pois", mBehind = "Ctrl pohjassa: muodosta pois / lyö takaa",
 		low = "VÄHÄN HP:TA   paina %s", lowNoSos = "VÄHÄN HP:TA   %s", healHint = "Paranna: Shift+%s", healHintSos = "Paranna: Shift+%s (taistelussa Alt+%s)", drinkHint = "Mana vähissä: Alt+%s juo",
-		enemies = "%d VIHOLLISTA", run = "PAKENE!  %s", catProwl = "%s: hiivi (Prowl)", swim = "%s: %s", swimming = "vedessä", toBear = "KARHUKSI: Shift+%s (sitten taistelunäppäin tai Shift+%s: Swipe)", catOpen = "%s: Pounce/Claw · mobin takana: Ctrl+%s Ravage/Shred", prowlBehind = "Mobin TAKANA: Ctrl+%s = %s", bearFirst = "%s TAINNUTTAA: KARHUKSI ENNEN STUNNIA - Shift+%s", bearOpen = "%s TAINNUTTAA: AVAA takaa Ctrl+%s:llä, sitten KARHUKSI ennen stunnia - Shift+%s", hold = "ÄLÄ VEDÄ: liian vahva (%s). /okd brave on", camp = "ÄLÄ VEDÄ: %d muuta mobia lähellä. /okd brave on", crowd = "%s: varo, %d muuta mobia lähellä",
+		enemies = "%d VIHOLLISTA", run = "PAKENE!  %s", catProwl = "%s: hiivi (Prowl)", swim = "%s: %s", swimming = "vedessä", toBear = "KARHUKSI: Shift+%s (sitten taistelunäppäin tai Shift+%s: Swipe)", catOpen = "%s: Pounce/Claw · mobin takana: Ctrl+%s Ravage/Shred", prowlBehind = "Mobin TAKANA: Ctrl+%s = %s", prowlPounce = "HIIVIT: %s = %s (tainnutus) · takaa: Ctrl+%s = %s", pounceBear = "%s TAINNUTTAA: AVAA %s:llä (%s), sitten KARHUKSI - Shift+%s", bearFirst = "%s TAINNUTTAA: KARHUKSI ENNEN STUNNIA - Shift+%s", bearOpen = "%s TAINNUTTAA: AVAA takaa Ctrl+%s:llä, sitten KARHUKSI ennen stunnia - Shift+%s", hold = "ÄLÄ VEDÄ: liian vahva (%s). /okd brave on", camp = "ÄLÄ VEDÄ: %d muuta mobia lähellä. /okd brave on", crowd = "%s: varo, %d muuta mobia lähellä",
 		afk = "Menossa AFK? Ctrl+%s: Shadowmeld", mHide = "Ctrl pohjassa: piiloon (Shadowmeld)",
 	},
 }
@@ -480,7 +480,7 @@ ns.DruidMacros = function() return macros end -- the PvP card names the keys
 -- When the player last cast each of these (cooldowns are secret in a fight),
 -- and pressed the emergency key out of the cat. One table: Lua allows a
 -- file 200 locals, and this one is near it.
-local own = setmetatable({}, { __index = function() return -999 end })
+local own = setmetatable({ frenzyOn = false }, { __index = function() return -999 end })
 -- true only for a plain, true value: a secret one is never tested (0.57.1)
 function own.yes(v) return not secret(v) and v and true or false end
 -- the value when it is plain and there, else the default
@@ -601,11 +601,15 @@ end
 -- The moment after a stun or a leap against another player (0.52.0): get
 -- behind him, and the key for it.
 local function openText(now, form, key, target)
-	if target ~= "hostile" or db.behind == false or not playerClass() then return nil end
+	if target ~= "hostile" or db.behind == false then return nil end
+	-- a mob only while Pounce holds it: stunned, it does not turn with you
+	if not playerClass() and now - own.pounce >= 2.5 then return nil end
 	if form == "cat" and macros.behindIsShred and now - own.behind < 3 then
-		return "|cffffd060" .. tr("cOpen", key, N.shred) .. "|r"
+		-- against a mob Ctrl's key is the bleed loop, which starts with Rake
+		local loop = not playerClass() and N.rake and (macros.behind or ""):find(N.rake, 1, true)
+		return "|cffffd060" .. tr("cOpen", key, loop and (N.rake .. ", " .. N.shred) or N.shred) .. "|r"
 	end
-	if form ~= "none" and now - own.hit < 4 then return "|cffffd060" .. tr("cStunned", own.healKey(key)) .. "|r" end
+	if form ~= "none" and now - own.hit < 4 and playerClass() then return "|cffffd060" .. tr("cStunned", own.healKey(key)) .. "|r" end
 	return nil
 end
 
@@ -644,11 +648,9 @@ local function interruptText(now, form, key, sos, target, isRooted)
 		if usable(N.bash) then return half("|cffff8040" .. tr("cCast", own.stunKey(key), N.bash) .. "|r", now) end
 		return rageText(now, key)
 	end
-	-- Outside bear form (mostly a cat) nothing against a mob (0.49.2): the log of 0.49.1 showed it
-	-- in 44 cat fights and Alt+F pressed in none; leaving cat form for a
-	-- mob's cast costs more damage than the cast (PvE: damage first, owner
-	-- 12.12.). Against a player it stays.
-	if not playerClass() then return nil end
+	-- Outside bear form (mostly a cat): from 0.49.2 to 0.61.0 only against a
+	-- player. The owner, 25.12.2026: "show on screen when to Bash", so
+	-- against a mob's cast as well. /okd interrupt off silences both.
 	return half("|cffff8040" .. tr("cCastCat", own.stunKey(key), N.bash) .. "|r", now)
 end
 
@@ -677,7 +679,8 @@ local function stunText(now, form, key, target)
 	if target ~= "hostile" or db.interrupt == false then return nil end
 	if not known.bash or not known.bear or not ((macros.healStuns and macros.heal or macros.cc) or ""):find(N.bash, 1, true) then return nil end
 	if now - own.bash < 60 or not inMelee(form) then return nil end
-	if stunDR(now) >= 3 then return nil end
+	-- Pounce stuns for 2 s (3 with Brutal Impact): Bash on top is wasted
+	if stunDR(now) >= 3 or now - own.pounce < 3 then return nil end
 	local class = playerClass()
 	-- "?" (a hidden class, a battleground): as a caster, after 8 s
 	if not class then return nil end
@@ -687,6 +690,40 @@ local function stunText(now, form, key, target)
 		return rageText(now, key)
 	end
 	return half("|cffff8040" .. tr("cStunCat", own.stunKey(key), N.bash) .. "|r", now)
+end
+
+-- Many hits from a mob with Bash ready: the stun is the room for a heal
+-- (0.61.0). Only where Shift stuns and Alt heals.
+function own.stunHeal(now, form, key, target)
+	if target ~= "hostile" or db.interrupt == false or not macros.healStuns then return nil end
+	if not known.bash or not known.bear or live.hits < (db.autoheal or 8) * 2 or playerClass() then return nil end
+	if now - own.bash < 60 or now - own.pounce < 3 or stunDR(now) >= 3 or not inMelee(form) then return nil end
+	if form == "bear" then
+		if not usable(N.bash) then return nil end
+		return "|cffff8040" .. tr("cStunHeal", own.stunKey(key), own.healKey(key)) .. "|r"
+	end
+	return "|cffff8040" .. tr("cStunHealCat", own.stunKey(key), own.healKey(key)) .. "|r"
+end
+
+-- The bear's heal is on the emergency key and ready: say when (0.61.0).
+-- Health is secret, so it counts hits, as the heal hint does.
+function own.frenzyText(now, form, sos)
+	if form ~= "bear" or not own.frenzyOn or live.hits < (db.autoheal or 8) then return nil end
+	if now - own.frenzy < 180 then return nil end
+	return "|cffff4040" .. tr("cFrenzy", sos, N.frenzy) .. "|r"
+end
+
+-- A cooldown read before the fight: the client's when plain, else our own
+-- record of the last cast.
+function own.offCooldown(name, last, seconds)
+	if C_Spell and C_Spell.GetSpellCooldown and name then
+		local ok, cd = pcall(C_Spell.GetSpellCooldown, name)
+		if ok and type(cd) == "table" and not secret(cd.startTime) and not secret(cd.duration)
+			and type(cd.startTime) == "number" and type(cd.duration) == "number" then
+			return cd.duration <= 1.5 or cd.startTime + cd.duration <= GetTime()
+		end
+	end
+	return GetTime() - last >= seconds
 end
 
 -- The warnings, big and in the middle of the screen (owner, 25.11.: "much
@@ -745,6 +782,17 @@ local function fightText()
 		-- cloth: the Bite in Rip's place ("c" on the log; Logic.lua)
 		if macros.pvpCloth and (file == "MAGE" or file == "PRIEST" or file == "WARLOCK") then return macros.pvpCloth, "c" end
 		return macros.pvp or macros.fightBite or macros.fight, "p"
+	end
+	-- Prowl (0.61.0): Pounce alone, then the chain. It stays on the key for
+	-- the moment the fight starts, when Pounce has already broken the stealth.
+	-- Not for a mob that cannot bleed.
+	if macros.fightProwl then
+		local okP, prowling = pcall(hasBuff, N.prowl)
+		if okP and prowling and formNow() == "cat" then own.prowled = GetTime() end
+		if GetTime() - own.prowled < 2 then
+			local name = UnitName("target")
+			if secret(name) or not (name and db.dry and (db.dry[name] or 0) >= 3) then return macros.fightProwl, "o" end
+		end
 	end
 	-- A bear and an ordinary mob two or more levels under it: no
 	-- Rejuvenation before the form (Logic.lua, fightEasy). "e" on the
@@ -1581,11 +1629,15 @@ local function combatHud()
 		text = "|cffff4040" .. tr(macros.runRoots and "cEliteRoot" or "cElite", sos, sos) .. "|r"
 	elseif open then
 		text = open
+	elseif own.frenzyText(now, form, sos) then
+		text = own.frenzyText(now, form, sos)
 	elseif stun then -- (only against a player)
 		-- before "2 enemies": a hunter's or a warlock's pet is the second one,
 		-- and that text kept STUN! off the screen for the whole duel. With two
 		-- real ones it names the same key, the one that stops one of them.
 		text = stun
+	elseif own.stunHeal(now, form, key, state.target) then
+		text = own.stunHeal(now, form, key, state.target)
 	elseif adds.n == 2 then
 		-- a bear: the emergency key stays in the form and only drinks a
 		-- potion, so point to the way out (10.12.: told "G", pressed G
@@ -1786,10 +1838,13 @@ local function update()
 	-- with Faerie Fire. Shred and Ravage stay off F: from the front they
 	-- fail and stop the key (0.28.1).
 	local big = action == "hold" and label or nil
+	local pounces = known.pounce and ((fightText()) or ""):find("stealth] " .. N.pounce, 1, true)
 	if not big and s.form == "cat" and macros.behind and macros.behindIsShred and (action == "attack" or action == "catpull") then
 		local okP, prowling = pcall(hasBuff, N.prowl)
 		if okP and prowling then
-			big = "|cffffd060" .. tr("prowlBehind", key, known.ravage and N.ravage or N.shred) .. "|r"
+			local back = known.ravage and N.ravage or N.shred
+			big = pounces and ("|cffffd060" .. tr("prowlPounce", key, N.pounce, key, back) .. "|r")
+				or ("|cffffd060" .. tr("prowlBehind", key, back) .. "|r")
 		end
 	end
 	-- A player who stuns (0.55.4; the log of 20.12.: a level 32 warrior killed
@@ -1807,7 +1862,8 @@ local function update()
 			-- bleeds, then the bear), and it replaces the behind-text
 			local okS, prowl = pcall(hasBuff, N.prowl)
 			if okS and prowl and s.form == "cat" and macros.behind and macros.behindIsShred then
-				big = "|cffff8040" .. tr("bearOpen", class, key, db.sos or "G") .. "|r"
+				big = pounces and ("|cffff8040" .. tr("pounceBear", class, key, N.pounce, db.sos or "G") .. "|r")
+					or ("|cffff8040" .. tr("bearOpen", class, key, db.sos or "G") .. "|r")
 			else
 				local line = "|cffff8040" .. tr("bearFirst", class, db.sos or "G") .. "|r"
 				big = big and (line .. "\n" .. big) or line
@@ -1923,8 +1979,22 @@ local function pickSos()
 	-- Nature's Grasp first, then the bear (0.59.0): only when Grasp is ready
 	-- as the fight starts, since a first line that fails stops the key
 	own.first = false
-	if macros.sosFirst and db.graspfirst ~= false and own.graspReady() then text, own.first = macros.sosFirst, true end
+	local ready = own.graspReady()
+	if macros.sosFirst and db.graspfirst ~= false and ready then text, own.first = macros.sosFirst, true end
 	text = withoutCooling(text)
+	-- the bear's heal behind it, when it is ready as the fight starts. With
+	-- Grasp still cooling its line would stop the key before the heal, so
+	-- the key without it is taken.
+	own.frenzyOn = false
+	-- A ready Grasp that is not first (graspfirst off, short mana) is the
+	-- key's last line and stays: the heal is not added then, as after the
+	-- heal's cast its cooldown would stop every press before Grasp.
+	if known.frenzy and db.frenzy ~= false and (own.first or not ready) and own.offCooldown(N.frenzy, own.frenzy, 180) then
+		local base = text
+		if not ready and macros.sos then base = withoutCooling(macros.sos) end
+		local with, added = Logic.AddFrenzy(base, forms.B, N, known.enrage and own.offCooldown(N.enrage, own.enrage, 60))
+		if added then text, own.frenzyOn = with, true end
+	end
 	kids.sos:SetAttribute("macrotext", macroText(text))
 end
 
@@ -2509,7 +2579,7 @@ local function help()
 	print("  mode auto|cat|bear|caster")
 	print("  heal N · drink N · panic N — thresholds in percent · scale N — text size (1.3)")
 	print("  lang en|fi — language of the texts on screen (English by default)")
-	print("  buffs · pull · prehot · enrage · roar · escape · shiftstun · graspfirst · shiftpower · hud · light · sound · dps · nuke · manasafe — each on|off (manaregen N)")
+	print("  buffs · pull · prehot · enrage · roar · escape · shiftstun · graspfirst · frenzy · shiftpower · hud · light · sound · dps · nuke · manasafe — each on|off (manaregen N)")
 	print("  food [item link]|auto · water [item link]|auto")
 	print("  macros — make action bar macros · status — show what the key does")
 	print("  presses — what the last key presses did")
@@ -2733,11 +2803,12 @@ logger:SetScript("OnEvent", function(_, event, a1, a2, a3)
 			elseif name == N.bash then own.bash, own.hit = t, t
 			elseif name == N.enrage then own.enrage = t
 			elseif name == N.pounce then own.pounce, own.behind = t, t
+			elseif name == N.frenzy then own.frenzy = t
 			elseif name == N.chargeBear then own.charge = t
 			elseif name == N.charge then own.leap, own.behind = t, t end
 		end
 	elseif event == "PLAYER_TARGET_CHANGED" then
-		own.hit, own.behind = nil, nil -- another target: not the one stunned
+		own.hit, own.behind, own.pounce = nil, nil, nil -- another target: not the one stunned
 	end
 	-- the other finisher plan for the next fight (log or no log)
 	if event == "PLAYER_REGEN_ENABLED" and db then db.biteTurn = not db.biteTurn end
@@ -3016,7 +3087,7 @@ SlashCmdList.ONEKEYDRUID = function(msg)
 		db[cmd] = math.max(0, math.min(95, tonumber(rest)))
 		buildWarnings()
 		say(cmd .. " below " .. db[cmd] .. "%.")
-	elseif cmd == "buffs" or cmd == "pull" or cmd == "hud" or cmd == "shiftpower" or cmd == "shiftstun" or cmd == "graspfirst" or cmd == "roar" or cmd == "escape" or cmd == "enrage" or cmd == "prehot" or cmd == "light" or cmd == "sound" or cmd == "dps" or cmd == "nuke" or cmd == "manasafe" or cmd == "prowl" then
+	elseif cmd == "buffs" or cmd == "pull" or cmd == "hud" or cmd == "shiftpower" or cmd == "shiftstun" or cmd == "graspfirst" or cmd == "frenzy" or cmd == "roar" or cmd == "escape" or cmd == "enrage" or cmd == "prehot" or cmd == "light" or cmd == "sound" or cmd == "dps" or cmd == "nuke" or cmd == "manasafe" or cmd == "prowl" then
 		if rest == "" then
 			-- no on/off: tell, do not change (a bare /okd hud used to hide the HUD)
 			say(("%s is %s. /okd %s on|off"):format(cmd, db[cmd] == false and "off" or (db[cmd] and "on" or "default"), cmd))

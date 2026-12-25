@@ -221,6 +221,9 @@ point to several tests; names are matched on their beginning.
 | REQ-125 | The other classes too: in a battleground a hidden player or no target keeps the PvP chain; outside a hidden answer counts as no | pvp: in a battleground the other classes too keep the PvP chain |
 | REQ-131 | A hostile player as the target: a card with the class, the druid's form and the steps with their keys; gone after 8 s in a fight; none for a mob or a friend; /okd card off and a preview | pvp card: |
 | REQ-132 | An elite five or more levels below does not hold the key; the hold names the level difference with its sign | an elite five or more levels below |
+| REQ-133 | Druid cat with Pounce, in Prowl: F is Pounce alone, then the chain without Faerie Fire, kept through the fight's start; the screen names both openers | druid: in Prowl F is Pounce alone |
+| REQ-134 | Druid bear heal: Frenzied Regeneration (Enrage after it when ready) at the end of the emergency key only when ready as the fight starts, never in front of a ready Grasp; the screen names it under heavy hits; /okd frenzy off | druid: the emergency key carries Frenzied Regeneration |
+| REQ-135 | Druid Bash hints: a mob's cast also to a cat; many hits with Bash ready names stun then heal; none while Pounce holds | druid: many hits from a mob with Bash ready |
 
 ## 6. Threat model (STRIDE)
 

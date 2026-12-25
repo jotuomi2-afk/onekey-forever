@@ -79,6 +79,8 @@ local TEXT = {
 		bash = "In a fight, interrupt: %s Bash (not a bear: twice)", bashMelee = "In a fight, stun his burst: %s Bash (not a bear: twice)",
 		charge = "In a fight, far or casting: Ctrl+%s Feral Charge",
 		ff = "Faerie Fire first: he cannot go back into stealth",
+		pounce = "From Prowl: %s = Pounce (stun), behind him Ctrl+%s",
+		frenzy = "Heavy damage as a bear: %s Frenzied Regeneration",
 		grasp = "In a fight, trouble: %s Nature's Grasp (may need two presses), step away",
 		cut = "In a fight, interrupt %s: %s %s", stun = "In a fight, stun: %s %s", casts = "Worth an interrupt: %s",
 	},
@@ -91,12 +93,14 @@ local TEXT = {
 		bash = "Taistelussa keskeytys: %s Bash (ei karhuna: kahdesti)", bashMelee = "Taistelussa stun burstiin: %s Bash (ei karhuna: kahdesti)",
 		charge = "Taistelussa, kaukana tai loitsii: Ctrl+%s Feral Charge",
 		ff = "Faerie Fire ensin: hän ei pääse takaisin stealthiin",
+		pounce = "Hiivinnasta: %s = Pounce (tainnutus), takaa Ctrl+%s",
+		frenzy = "Kova vahinko karhuna: %s Frenzied Regeneration",
 		grasp = "Taistelussa hätä: %s Nature's Grasp (voi vaatia kaksi painallusta), astu pois",
 		cut = "Taistelussa keskeytä %s: %s %s", stun = "Taistelussa stun: %s %s", casts = "Keskeyttämisen arvoiset: %s",
 	},
 }
 
-local SPELL = { bear = 5487, direbear = 9634, cat = 768, bash = 5211, chargeBear = 16979, ff = 770, grasp = 16689 }
+local SPELL = { bear = 5487, direbear = 9634, cat = 768, bash = 5211, chargeBear = 16979, ff = 770, grasp = 16689, pounce = 9005, frenzy = 22842 }
 
 local function nameOf(id, fallback)
 	local n = C_Spell and ask(C_Spell.GetSpellName, id)
@@ -137,6 +141,9 @@ local function druidRows(class, db, L)
 		add(SPELL.cat, (class == "MAGE" and L.toCat or L.catGo):format(sos))
 	end
 	if class == "ROGUE" and learned(nameOf(SPELL.ff, "Faerie Fire")) then add(SPELL.ff, L.ff) end
+	if form == "cat" and key and learned(nameOf(SPELL.pounce, "Pounce")) then
+		add(SPELL.pounce, L.pounce:format(key, key))
+	end
 	local bash = nameOf(SPELL.bash, "Bash")
 	local onStun = (m.healStuns and m.heal or m.cc) or ""
 	if key and hasBear and learned(bash) and onStun:find(bash, 1, true) then
@@ -147,6 +154,9 @@ local function druidRows(class, db, L)
 	local grasp = nameOf(SPELL.grasp, "Nature's Grasp")
 	if #rows < ROWS and (form == "bear" or class == "HUNTER") and sos and learned(grasp) and (m.sosFirst or m.sosGrasp or ""):find(grasp, 1, true) then
 		add(SPELL.grasp, L.grasp:format(sos))
+	end
+	if #rows < ROWS and form == "bear" and sos and db.frenzy ~= false and learned(nameOf(SPELL.frenzy, "Frenzied Regeneration")) then
+		add(SPELL.frenzy, L.frenzy:format(sos))
 	end
 	return rows, form
 end

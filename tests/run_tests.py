@@ -46,7 +46,7 @@ DRUID_SPELLS = {
     770: ("Faerie Fire", 18), 2637: ("Hibernate", 18), 16689: ("Nature's Grasp", 10),
     768: ("Cat Form", 20), 1082: ("Claw", 20), 1079: ("Rip", 20), 5215: ("Prowl", 20),
     5221: ("Shred", 20), 1822: ("Rake", 24), 5217: ("Tiger's Fury", 24), 783: ("Travel Form", 30),
-    22568: ("Ferocious Bite", 24), 6785: ("Ravage", 32), 9005: ("Pounce", 36), 20580: ("Shadowmeld", 1),
+    22568: ("Ferocious Bite", 24), 6785: ("Ravage", 32), 9005: ("Pounce", 36), 22842: ("Frenzied Regeneration", 36), 20580: ("Shadowmeld", 1),
     2383: ("Find Herbs", 1), 1850: ("Dash", 26), 779: ("Swipe", 16),
 }
 
@@ -1772,14 +1772,14 @@ def main():
         p += lua_list(tick(1, 0.25))
         if "Bash" in (ns.DruidAlert() or ""):
             p.append("the cast was stopped, the text stays: %r" % ns.DruidAlert())
-        # as a cat against a mob: nothing (0.49.2, REQ-96: the log showed the
-        # hint in 44 cat fights against mobs and Alt+F pressed in none)
+        # as a cat against a mob: the same key twice (0.61.0, REQ-135; from
+        # 0.49.2 to 0.60.0 nothing was said)
         lua.execute("STUB.form = 3")
         p += lua_list(fire("UPDATE_SHAPESHIFT_FORM"))
         p += lua_list(fire("UNIT_SPELLCAST_CHANNEL_START", "target", "x", 695))
         p += lua_list(tick(1, 0.25))
-        if "Bash" in (ns.DruidAlert() or ""):
-            p.append("a cat is told to Bash a mob's cast: %r" % ns.DruidAlert())
+        if "Bash" not in (ns.DruidAlert() or "") or "twice" not in (ns.DruidAlert() or ""):
+            p.append("a cat is not told to Bash a mob's cast: %r" % ns.DruidAlert())
         # as a cat against a player: the same key, twice (the bear, then Bash)
         lua.execute("STUB.targetIsPlayer = true")
         p += lua_list(tick(1, 0.25))
@@ -1787,11 +1787,11 @@ def main():
         lua.execute("STUB.targetIsPlayer = false")
         if "Bash" not in h or "Shift+" not in h or "twice" not in h:
             p.append("a cat, the target casts, the big text says %r" % h)
-        # a secret answer from UnitIsPlayer: no error, no hint for the cat
+        # a secret answer from UnitIsPlayer: no error, the hint stays
         lua.execute('STUB.targetIsPlayer = "secret"')
         p += lua_list(tick(1, 0.25))
-        if "Bash" in (ns.DruidAlert() or ""):
-            p.append("UnitIsPlayer secret, a cat is still told to Bash: %r" % ns.DruidAlert())
+        if "Bash" not in (ns.DruidAlert() or ""):
+            p.append("UnitIsPlayer secret, the cat's hint is lost: %r" % ns.DruidAlert())
         lua.execute("STUB.targetIsPlayer = false")
         # the keys themselves (0.58.0): Shift in a fight is the bear first, then Bash; Alt has Roots only out of a fight
         sh = macro_attrs(lua).get("OneKeyDruidHeal:macrotext", "")
@@ -1809,6 +1809,161 @@ def main():
         p += lua_list(tick(1, 0.25))
         if "Bash" in (ns.DruidAlert() or ""):
             p.append("Bash on cooldown is named: %r" % ns.DruidAlert())
+        return p
+
+    def druid_at(level, setup):
+        lua = new_lua()
+        set_class(lua, "DRUID", 11, level, druid_spells(level))
+        lua.execute('STUB.buffs = { ["Mark of the Wild"] = true, ["Thorns"] = true } STUB.inRange = {} ' + setup)
+        ns, errs = load_addon(lua)
+        fire, tick = lua.eval("STUB.fire"), lua.eval("STUB.tick")
+        for e in ("ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD"):
+            errs += lua_list(fire(e, "OneKeyDruid"))
+        errs += lua_list(fire("PLAYER_TARGET_CHANGED")) + lua_list(tick(4, 0.25))
+        return lua, ns, errs, fire, tick
+
+    MOB = 'STUB.targetName = "Wolf" STUB.targetLevel = 40 STUB.targetClass = "normal" '
+
+    @S.test("druid: in Prowl F is Pounce alone and then the chain; it stays for the fight's start; before level 36 and out of Prowl the old macro")
+    def _():
+        p = []
+        lua = new_lua()
+        nsl, _ = load_addon(lua, ["Logic.lua"])
+        for lvl in (30, 36, 60):
+            o = druid_macros(lua, nsl, lvl, "cat")
+            f = o.fightProwl or ""
+            if lvl < 36:
+                if f:
+                    p.append("a chain from Prowl without Pounce: %r" % f)
+                continue
+            if "[form:3,stealth] Pounce" not in f or "[form:3,nostealth] reset=target Rake, Claw" not in f or "Faerie Fire" in f or len(f) > 255:
+                p.append("level %d: the chain from Prowl is wrong: %r" % (lvl, f))
+        if druid_macros(lua, nsl, 40, "bear").fightProwl:
+            p.append("a bear plan has a Prowl chain")
+        lua, ns, errs, fire, tick = druid_at(40, MOB + "STUB.form = 3")
+        p += errs
+        key = lambda: macro_attrs(lua).get("OneKeyDruidButton:macrotext", "")
+        if "Pounce" in key() and "nostealth" in key():
+            p.append("out of Prowl the Prowl chain is on F: %r" % key())
+        lua.execute('STUB.buffs["Prowl"] = true STUB.stealthed = true')
+        p += lua_list(fire("UNIT_AURA", "player")) + lua_list(tick(2, 0.25))
+        if "[form:3,stealth] Pounce" not in key():
+            p.append("in Prowl F is not Pounce: %r" % key())
+        big = ns.DruidAlert() or ""
+        if "Pounce" not in big or "Ctrl+F" not in big:
+            p.append("in Prowl the big text does not name both openers: %r" % big)
+        # Pounce broke the stealth, the fight begins
+        lua.execute('STUB.buffs["Prowl"] = nil STUB.stealthed = false')
+        p += lua_list(fire("PLAYER_REGEN_DISABLED"))
+        if "[form:3,stealth] Pounce" not in key():
+            p.append("the chain is swapped as the fight starts: %r" % key())
+        lua.execute("STUB.combat = true")
+        p += lua_list(lua.eval("STUB.castDone")(9005)) + lua_list(tick(1, 0.25))
+        h = ns.DruidAlert() or ""
+        if "BEHIND" not in h or "Shred" not in h:
+            p.append("after Pounce on a mob the key behind is not named: %r" % h)
+        return p
+
+    @S.test("druid: the emergency key carries Frenzied Regeneration with Enrage when ready, without the cooling Grasp line, and the screen names it under heavy hits")
+    def _():
+        p = []
+        lua = new_lua()
+        nsl, _ = load_addon(lua, ["Logic.lua"])
+        N = lua.eval('{frenzy="Frenzied Regeneration", enrage="Enrage"}')
+        base = "/use [combat] item:118\n/cast [noform] Bear Form"
+        t, added = nsl.Logic.AddFrenzy(base, 1, N, True)
+        want = ("/castsequence [combat] reset=combat item:118, null\n/cast [noform] Bear Form\n"
+                "/cast [form:1] Frenzied Regeneration\n/cast [form:1] Enrage")
+        if not added or t != want:
+            p.append("with Enrage: %r" % t)
+        t, added = nsl.Logic.AddFrenzy(base, 1, N, False)
+        if "Enrage" in t or not t.endswith("\n/cast [form:1] Frenzied Regeneration"):
+            p.append("Enrage cooling: %r" % t)
+        t, added = nsl.Logic.AddFrenzy("x" * 200, 1, N, True)
+        if not added or "Enrage" in t or len(t) > 255:
+            p.append("room for the heal alone: %r" % t)
+        t, added = nsl.Logic.AddFrenzy("x" * 240, 1, N, True)
+        if added or t != "x" * 240:
+            p.append("no room, yet changed: %r" % t)
+        lua, ns, errs, fire, tick = druid_at(40, MOB + "STUB.form = 1")
+        p += errs
+        g = lambda: macro_attrs(lua).get("OneKeyDruidSOS:macrotext", "")
+        def start():
+            q = lua_list(fire("PLAYER_REGEN_DISABLED"))
+            lua.execute("STUB.combat = true")
+            return q + lua_list(tick(2, 0.25))
+        def stop():
+            lua.execute("STUB.combat = false")
+            return lua_list(fire("PLAYER_REGEN_ENABLED")) + lua_list(tick(2, 0.25))
+        p += start()
+        text = g()
+        if not text.endswith("\n/cast [form:1] Frenzied Regeneration\n/cast [form:1] Enrage") or len(text) > 255:
+            p.append("G in the fight: %r" % text)
+        for _ in range(10):
+            p += lua_list(fire("UNIT_COMBAT", "player", "WOUND", "", 10, 1))
+        p += lua_list(tick(2, 0.25))
+        h = ns.DruidAlert() or ""
+        if "Frenzied Regeneration" not in h or " G " not in h:
+            p.append("heavy hits, the screen says %r" % h)
+        p += lua_list(lua.eval("STUB.castDone")(22842)) + lua_list(tick(2, 0.25))
+        if "Frenzied" in (ns.DruidAlert() or ""):
+            p.append("used, still named: %r" % ns.DruidAlert())
+        p += stop()
+        # cooling: not on the key, and no Enrage for nothing
+        lua.execute('STUB.cds = { ["Frenzied Regeneration"] = { start = STUB.now, dur = 180 } }')
+        p += start()
+        if "Frenzied" in g() or "Enrage" in g():
+            p.append("on its cooldown it is on G: %r" % g())
+        p += stop()
+        p += stop()
+        lua.execute('STUB.cds = {} OneKeyDruidDB.graspfirst = false')
+        p += lua_list(tick(800, 0.25))
+        p += start()
+        if "Frenzied" in g() or "Nature's Grasp" not in g().split("\n")[-1]:
+            p.append("Grasp ready and kept last, the heal would block it: %r" % g())
+        p += stop()
+        lua.execute("OneKeyDruidDB.frenzy = false OneKeyDruidDB.graspfirst = true")
+        p += lua_list(tick(800, 0.25))
+        p += start()
+        if "Frenzied" in g():
+            p.append("frenzy off, yet on G: %r" % g())
+        return p
+
+    @S.test("druid: many hits from a mob with Bash ready names the stun and then the heal; none while Pounce holds or with a player")
+    def _():
+        p = []
+        lua, ns, errs, fire, tick = druid_at(40, MOB + "STUB.form = 1")
+        p += errs
+        lua.execute("OneKeyDruidDB.frenzy = false")
+        p += lua_list(fire("PLAYER_REGEN_DISABLED"))
+        lua.execute("STUB.combat = true")
+        for _ in range(20):
+            p += lua_list(fire("UNIT_COMBAT", "player", "WOUND", "", 10, 1))
+        p += lua_list(tick(2, 0.25))
+        h = ns.DruidAlert() or ""
+        if "MANY HITS" not in h or "Shift+F" not in h or "Alt+F" not in h:
+            p.append("bear under many hits: %r" % h)
+        lua.execute("STUB.form = 3")
+        p += lua_list(fire("UPDATE_SHAPESHIFT_FORM")) + lua_list(tick(2, 0.25))
+        h = ns.DruidAlert() or ""
+        if "Shift+F twice" not in h:
+            p.append("cat under many hits: %r" % h)
+        p += lua_list(lua.eval("STUB.castDone")(9005)) + lua_list(tick(11, 0.25))
+        # past the 2.5 s of "behind him", still inside the stun
+        for _ in range(20):
+            p += lua_list(fire("UNIT_COMBAT", "player", "WOUND", "", 10, 1))
+        p += lua_list(tick(1, 0.01))
+        if "MANY HITS" in (ns.DruidAlert() or ""):
+            p.append("Bash named while Pounce holds: %r" % ns.DruidAlert())
+        p += lua_list(tick(16, 0.25))
+        lua.execute('STUB.targetIsPlayer = "secret"')
+        p += lua_list(tick(1, 0.25))
+        if "MANY HITS" not in (ns.DruidAlert() or ""):
+            p.append("UnitIsPlayer secret counted as a player: %r" % ns.DruidAlert())
+        lua.execute("STUB.targetIsPlayer = true")
+        p += lua_list(tick(1, 0.25))
+        if "MANY HITS" in (ns.DruidAlert() or ""):
+            p.append("the mob text against a player: %r" % ns.DruidAlert())
         return p
 
     @S.test("log: warnings and the AFK alarm are written (W), the meter's damage by spell after a fight (Y), a finisher's combo points")

@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.61.0
+
+The owner, 25.12.2026: the opening Pounce in the cat's chain, Frenzied
+Regeneration in the bear, and a word on screen on when to Bash.
+
+- Druid cat from level 36, in Prowl: F is Pounce, then the chain without
+  Faerie Fire. Before, the mob macro had no room for the Pounce line and F
+  in Prowl cast Faerie Fire. The big text names both openers: F Pounce,
+  Ctrl+F from behind, and names Pounce only when the key has it. After Pounce on a mob too, "behind him: Ctrl+F" is
+  shown. In the duel simulator (tools/sim/feral_pvp.py --pounce, guessed
+  Pounce numbers) a chain from Pounce killed a player sooner than one
+  without at every health tried. REQ-133.
+- Druid bear from level 36: the emergency key ends with Frenzied
+  Regeneration and then Enrage when they are ready as the fight starts
+  (with Nature's Grasp cooling, its line is left off then; with Grasp ready
+  but not first, the heal is not added, so that it never blocks Grasp).
+  Under heavy hits the screen says to press it, below the warnings to run
+  or break free. /okd frenzy off takes it off. Enrage lowers the bear's
+  armour while it lasts. REQ-134.
+- Bash on screen: a mob's cast is named to a cat too ("Shift+F twice");
+  many hits from a mob with Bash ready read "stuns, then Alt+F heals"; no
+  "STUN!" while Pounce still holds the target. REQ-135.
+- The PvP card names Pounce for the cat and Frenzied Regeneration for the
+  bear when learned and there is room.
+
 ## 0.60.0
 
 - A PvP card (the owner, 24.12.2026: "PvP chain, interrupts and stuns,

@@ -38,6 +38,7 @@ PARAMS = {
     "rip_per_cp": 270, "rip_ap_per_cp": 0.048, "rip_ticks": 6, "rip_tick_s": 2.0,  # [C]+25 % [F]
     "fb_per_cp": 120, "fb_ap_per_cp": 0.03, "fb_per_energy": 3.1, "fb_free_energy": 20,  # [C]+25 %, Predatory Discipline [U]
     "fb_extra_max": 30,
+    "pounce_cost": 50, "pounce_dot": 340,  # Pounce rank 1: 270 over 18 s [C], +25 % [F]
     "ff_bonus": 0.06,        # Faerie Fire armour → physical damage [U]
     "ff_dur": 40.0, "ff_cd": 6.0,          # free, cd 6 s [F]
     "blood_frenzy": 1.0,     # chance a crit builder gives an extra point [F]
@@ -148,7 +149,8 @@ class Fight:
     def cost(self, name):
         p = self.p
         c = {"Shred": p["shred_cost"], "Claw": p["claw_cost"], "Rake": p["rake_cost"],
-             "Rip": p["rip_cost"], "Ferocious Bite": p["fb_cost"], "Faerie Fire": 0}[name]
+             "Rip": p["rip_cost"], "Ferocious Bite": p["fb_cost"], "Faerie Fire": 0,
+             "Pounce": p["pounce_cost"]}[name]
         return 0 if (self.ooc and c > 0) else c
 
     def can(self, name):
@@ -175,6 +177,10 @@ class Fight:
         crit = o == "crit"
         cm = p["crit_mult"] if crit else 1.0
         self.landed()
+        if name == "Pounce":      # a bleed that cannot crit, one combo point
+            self.cp = min(5, self.cp + 1)
+            self.dots["Pounce"] = (self.t, (p["pounce_dot"] + 0.18 * p["ap"]) / 6, 6, 3.0)
+            return True
         if name in BUILDERS:
             gain = 1 + (1 if crit and self.rng.random() < p["blood_frenzy"] else 0)
             self.cp = min(5, self.cp + gain)

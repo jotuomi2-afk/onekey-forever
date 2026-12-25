@@ -36,6 +36,7 @@ Logic.DEFAULTS = {
 	prehot = true,   -- Rejuvenation on yourself as the mob comes, before the form
 	escape = false,  -- Shift: Entangling Roots first, then the heals
 	graspfirst = true, -- the emergency key: Nature's Grasp first, then the bear, when Grasp is ready as the fight starts
+	frenzy = true,   -- emergency key in the bear: Enrage and Frenzied Regeneration when ready as the fight starts
 	shiftstun = true, -- in a fight Shift is the bear, then Bash (stun and interrupt) and Alt the heal; off: the other way round
 	panic = 35,      -- in combat, warn below this health %
 	shiftpower = false, -- cat: Shifting Power (mana to energy) when out of energy
@@ -846,6 +847,30 @@ function Logic.BuildMacros(known, N, forms, mode, cfg, items)
 		if t:find(N.maul, 1, true) and t:find(bearName, 1, true) and #t <= Logic.MACRO_LIMIT then out.pvp = t end
 	end
 
+	-- A pull from Prowl (0.61.0; owner, 25.12.2026: "take the opening
+	-- Pounce into account in the cat's chain"). On the mob macro Pounce is
+	-- the first line to be dropped for room, so from level 36 F in Prowl
+	-- cast Faerie Fire. Core puts this on the key while you prowl: Pounce
+	-- alone in stealth, then the chain without Faerie Fire. No caster lines,
+	-- you are a cat already.
+	if F and mode == "cat" and known.pounce and known.claw then
+		local t = {}
+		if known.rake then t[#t + 1] = N.rake end
+		t[#t + 1], t[#t + 2] = N.claw, N.claw
+		if known.rip then t[#t + 1] = N.rip end
+		for _ = 1, 3 do t[#t + 1] = N.claw end
+		if known.fb then t[#t + 1] = N.fb end
+		local first = ("[form:%d,stealth] %s"):format(F, M(N.pounce))
+		if B and (known.swipe or known.maul) then
+			first = ("[form:%d] %s; "):format(B, known.swipe and N.swipe or ("!" .. N.maul)) .. first
+		end
+		local text = fit({ { TARGET, 1 }, { "/cast [noform,harm,nodead] " .. formName, 2 },
+			{ "/cast " .. first, 1 }, { seq(("[form:%d,nostealth] "):format(F), "target", t), 1 } })
+		if text:find(N.pounce, 1, true) and text:find("/castsequence", 1, true) and #text <= Logic.MACRO_LIMIT then
+			out.fightProwl = text
+		end
+	end
+
 	-- For a mob with little health: stay in caster form and cast. It dies
 	-- before it does much, and no time goes into shifting. The lines for the
 	-- form keep the key working if you shift anyway.
@@ -1307,6 +1332,27 @@ function Logic.BuildMacros(known, N, forms, mode, cfg, items)
 		out.runRoots = true
 	end
 	return out
+end
+
+-- The emergency key with the bear's own heal behind it (0.61.0; owner,
+-- 25.12.2026). Frenzied Regeneration turns rage into health (Forever:
+-- 1 % of health a point, 3 min), Enrage gives the rage. Core calls this as a
+-- fight starts, only when Regeneration is ready; enrage: Enrage is ready
+-- too. The heal comes before Enrage, so a cooling Enrage (cast from the bar
+-- for Bash, say) can never stop it; both are at the end of the key, where a
+-- failure stops nothing else. A potion line before them is made once a
+-- fight. A text with no room for both gets the heal alone, or nothing.
+function Logic.AddFrenzy(text, B, N, enrage)
+	if not (text and text ~= "" and B and N.frenzy) then return text, false end
+	local base = text:gsub("/use %[combat%] item:(%d+)", "/castsequence [combat] reset=combat item:%1, null")
+	local heal = ("\n/cast [form:%d] %s"):format(B, N.frenzy)
+	if enrage and N.enrage then
+		local t = base .. heal .. ("\n/cast [form:%d] %s"):format(B, N.enrage)
+		if #t <= Logic.MACRO_LIMIT then return t, true end
+	end
+	local t = base .. heal
+	if #t <= Logic.MACRO_LIMIT then return t, true end
+	return text, false
 end
 
 -- The macro for one of Decide's actions. spell: the name to cast; item: id.
