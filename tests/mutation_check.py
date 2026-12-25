@@ -16,6 +16,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # (name, file, anchor, text inserted after the anchor, test to run, text the failure must contain)
 MUTANTS = [
+    ("druid: a weak mob gets Rip all the same", "Core.lua", "function own.weak()\n",
+     "\tdo return false end\n", "druid: against a mob five levels under", "five under"),
+    ("druid: a cat is told to Bash a mob's cast", "Core.lua", "58 times, no Bash.\n\tif not playerClass()",
+     " and false", "interrupt: the target casts, the druid", "told to Bash a mob"),
     ("hunter: a cooling Concussive Shot stays in the pull", "OneKey.lua", "for _, k in ipairs(e[2]) do if known[k] and k ~= leftOut",
      " or k == leftOut", "hunter: the pull is Mark", "still in the pull"),
     ("druid: the heal goes in front of a ready Grasp", "Core.lua", "(own.first or not ready",
@@ -169,8 +173,6 @@ MUTANTS = [
      "\town.bash = -999\n", "druid: the bear against a player", "STUN! 50 s after a Bash"),
     ("druid: STUN! against a mob", "Core.lua", "\tlocal class = playerClass()\n",
      "\t_, class = UnitClass(\"target\")\n", "druid: the bear against a player", "a mob gets the STUN! hint"),
-    ("druid: a cat is silent about a mob's cast", "Core.lua", "\t-- against a mob's cast as well. /okd interrupt off silences both.\n",
-     "\tif not playerClass() then return nil end\n", "interrupt: the target casts, the druid", "a cat is not told to Bash"),
     ("shaman: no shared shock cooldown", "Classes.lua", "\tshared = { fs = { \"es\", \"frost\" }, frost = { \"es\", \"fs\" }, es = { \"fs\", \"frost\" } },\n",
      "\tshared = {},\n", "shaman: against a player Frost Shock", "Earth Shock named while the shared cooldown runs"),
     ("warrior: the interrupt hint ignores usable", "OneKey.lua", "\t\tlocal ok = true\n",

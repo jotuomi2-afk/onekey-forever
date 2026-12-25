@@ -19,8 +19,11 @@ Regeneration in the bear, and a word on screen on when to Bash.
   Under heavy hits the screen says to press it, below the warnings to run
   or break free. /okd frenzy off takes it off. Enrage lowers the bear's
   armour while it lasts. REQ-134.
-- Bash on screen: a mob's cast is named to a cat too ("Shift+F twice");
-  many hits from a mob with Bash ready read "stuns, then Alt+F heals"; no
+- Against a mob five or more levels under you the cat's chain ends in
+  Ferocious Bite where Rip stood, from Prowl too (the log of 25.12.2026:
+  about 110 damage a Rip against 310 a Bite). REQ-137.
+- Bash on screen: a mob's cast is still not named to a cat (tried for a
+  day: shown 58 times, never used); many hits from a mob with Bash ready read "stuns, then Alt+F heals"; no
   "STUN!" while Pounce still holds the target. REQ-135.
 - Hunter, F against a mob: the pull is Hunter's Mark, Serpent Sting,
   Concussive Shot, then the damage shots (the owner, 25.12.2026). Auto

@@ -709,7 +709,24 @@ function Logic.BuildMacros(known, N, forms, mode, cfg, items)
 	end
 	local fightBite = swapSeq(biteLine)
 
-	local out = { fight = fight, fightBite = fightBite, fightBoss = swapSeq(bossLine), fightDry = swapSeq(dryLine) }
+	-- A mob well under your level dies before Rip has done its work (the
+	-- log of 25.12.2026: about 110 damage a Rip against 310 a Bite, fights
+	-- of 10 s): the same sequence ending in the Bite where Rip stood. Core
+	-- picks it before the pull by the target's level.
+	local function weaken(text)
+		if not (text and known.rip and known.fb) then return nil end
+		local t, n = {}, 0
+		for line in text:gmatch("[^\n]+") do
+			local at = line:sub(1, 13) == "/castsequence" and line:find(", " .. M(N.rip), 1, true)
+			if at then line, n = line:sub(1, at - 1) .. ", " .. M(N.fb), n + 1 end
+			t[#t + 1] = line
+		end
+		local made = table.concat(t, "\n")
+		if n == 1 and #made <= Logic.MACRO_LIMIT then return made end
+	end
+
+	local out = { fight = fight, fightBite = fightBite, fightBoss = swapSeq(bossLine), fightDry = swapSeq(dryLine),
+		fightWeak = mode == "cat" and weaken(fight) or nil }
 
 	-- A bear against a mob well under its level: the same macro without
 	-- Rejuvenation before the form. In the log of 8.12. (level 10-11, mobs
@@ -868,6 +885,7 @@ function Logic.BuildMacros(known, N, forms, mode, cfg, items)
 			{ "/cast " .. first, 1 }, { seq(("[form:%d,nostealth] "):format(F), "target", t), 1 } })
 		if text:find(N.pounce, 1, true) and text:find("/castsequence", 1, true) and #text <= Logic.MACRO_LIMIT then
 			out.fightProwl = text
+			out.fightProwlWeak = weaken(text)
 		end
 	end
 

@@ -1772,14 +1772,14 @@ def main():
         p += lua_list(tick(1, 0.25))
         if "Bash" in (ns.DruidAlert() or ""):
             p.append("the cast was stopped, the text stays: %r" % ns.DruidAlert())
-        # as a cat against a mob: the same key twice (0.61.0, REQ-135; from
-        # 0.49.2 to 0.60.0 nothing was said)
+        # as a cat against a mob: nothing (0.49.2, REQ-96; tried again in
+        # 0.61.0 for a day: shown 58 times, no Bash)
         lua.execute("STUB.form = 3")
         p += lua_list(fire("UPDATE_SHAPESHIFT_FORM"))
         p += lua_list(fire("UNIT_SPELLCAST_CHANNEL_START", "target", "x", 695))
         p += lua_list(tick(1, 0.25))
-        if "Bash" not in (ns.DruidAlert() or "") or "twice" not in (ns.DruidAlert() or ""):
-            p.append("a cat is not told to Bash a mob's cast: %r" % ns.DruidAlert())
+        if "Bash" in (ns.DruidAlert() or ""):
+            p.append("a cat is told to Bash a mob's cast: %r" % ns.DruidAlert())
         # as a cat against a player: the same key, twice (the bear, then Bash)
         lua.execute("STUB.targetIsPlayer = true")
         p += lua_list(tick(1, 0.25))
@@ -1787,11 +1787,11 @@ def main():
         lua.execute("STUB.targetIsPlayer = false")
         if "Bash" not in h or "Shift+" not in h or "twice" not in h:
             p.append("a cat, the target casts, the big text says %r" % h)
-        # a secret answer from UnitIsPlayer: no error, the hint stays
+        # a secret answer from UnitIsPlayer: no error, no hint for the cat
         lua.execute('STUB.targetIsPlayer = "secret"')
         p += lua_list(tick(1, 0.25))
-        if "Bash" not in (ns.DruidAlert() or ""):
-            p.append("UnitIsPlayer secret, the cat's hint is lost: %r" % ns.DruidAlert())
+        if "Bash" in (ns.DruidAlert() or ""):
+            p.append("UnitIsPlayer secret, a cat is still told to Bash: %r" % ns.DruidAlert())
         lua.execute("STUB.targetIsPlayer = false")
         # the keys themselves (0.58.0): Shift in a fight is the bear first, then Bash; Alt has Roots only out of a fight
         sh = macro_attrs(lua).get("OneKeyDruidHeal:macrotext", "")
@@ -1862,6 +1862,34 @@ def main():
         h = ns.DruidAlert() or ""
         if "BEHIND" not in h or "Shred" not in h:
             p.append("after Pounce on a mob the key behind is not named: %r" % h)
+        return p
+
+    @S.test("druid: against a mob five levels under, the Bite stands where Rip did, from Prowl too; not nearer, not a player or an elite")
+    def _():
+        p = []
+        lua, ns, errs, fire, tick = druid_at(40, 'STUB.targetName = "Wolf" STUB.targetClass = "normal" STUB.targetLevel = 35 STUB.form = 3')
+        p += errs
+        key = lambda: macro_attrs(lua).get("OneKeyDruidButton:macrotext", "")
+        def at(setup):
+            lua.execute(setup)
+            p.extend(lua_list(fire("PLAYER_TARGET_CHANGED")) + lua_list(tick(4, 0.25)))
+            seq = [l for l in key().split("\n") if l.startswith("/castsequence") and "Claw" in l]
+            return seq[0] if len(seq) == 1 else key()
+        def weak(s):
+            return "Rip" not in s and s.endswith(", Ferocious Bite") and s.count("Ferocious Bite") == 1
+        s = at("STUB.targetLevel = 35")
+        if not weak(s):
+            p.append("five under: %r" % s)
+        for why, setup in (("four under", "STUB.targetLevel = 36"), ("a player", "STUB.targetLevel = 30 STUB.targetIsPlayer = true"),
+                           ("an elite", 'STUB.targetIsPlayer = false STUB.targetClass = "elite"')):
+            s = at(setup)
+            if "Rip" not in s:
+                p.append("%s gets the weak mob's chain: %r" % (why, s))
+        lua.execute('STUB.buffs["Prowl"] = true STUB.stealthed = true')
+        p += lua_list(fire("UNIT_AURA", "player"))
+        s = at('STUB.targetClass = "normal" STUB.targetLevel = 30')
+        if not weak(s) or "stealth] Pounce" not in key():
+            p.append("from Prowl: %r" % key())
         return p
 
     @S.test("druid: the emergency key carries Frenzied Regeneration with Enrage when ready, without the cooling Grasp line, and the screen names it under heavy hits")

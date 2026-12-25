@@ -648,9 +648,10 @@ local function interruptText(now, form, key, sos, target, isRooted)
 		if usable(N.bash) then return half("|cffff8040" .. tr("cCast", own.stunKey(key), N.bash) .. "|r", now) end
 		return rageText(now, key)
 	end
-	-- Outside bear form (mostly a cat): from 0.49.2 to 0.61.0 only against a
-	-- player. The owner, 25.12.2026: "show on screen when to Bash", so
-	-- against a mob's cast as well. /okd interrupt off silences both.
+	-- Outside bear form (mostly a cat) only against a player. In the log of
+	-- 0.49.1 the text came in 44 cat fights against mobs and the key was
+	-- pressed in none; 0.61.0 tried it again for a day: 58 times, no Bash.
+	if not playerClass() then return nil end
 	return half("|cffff8040" .. tr("cCastCat", own.stunKey(key), N.bash) .. "|r", now)
 end
 
@@ -761,6 +762,20 @@ ns.DruidAlert = function() return bigAlert and bigAlert.shown end -- read by the
 -- between the pull and the fight, so a sequence is not started twice.
 -- A small letter in the log means the plan was not this fight's turn but
 -- forced (a hard mob, or /okd finisher rip|bite): not part of the comparison.
+-- An ordinary mob five or more levels under you, by plain values only.
+function own.weak()
+	local ok, weak = pcall(function()
+		if targetKind() ~= "hostile" then return false end
+		local lvl, mine = UnitLevel("target"), UnitLevel("player")
+		local class = UnitClassification and UnitClassification("target")
+		local player = UnitIsPlayer and UnitIsPlayer("target")
+		if secret(lvl) or secret(mine) or secret(class) or secret(player) then return false end
+		if type(lvl) ~= "number" or type(mine) ~= "number" or player then return false end
+		return lvl > 0 and mine - lvl >= 5 and (class == "normal" or class == nil)
+	end)
+	return ok and weak == true
+end
+
 local function fightText()
 	-- The Rip-or-Bite comparison ended on 26.11. (no clear difference). From
 	-- 0.41.0 plan B is "more combo points" (Logic.lua), and the turns are on
@@ -791,7 +806,9 @@ local function fightText()
 		if okP and prowling and formNow() == "cat" then own.prowled = GetTime() end
 		if GetTime() - own.prowled < 2 then
 			local name = UnitName("target")
-			if secret(name) or not (name and db.dry and (db.dry[name] or 0) >= 3) then return macros.fightProwl, "o" end
+			if secret(name) or not (name and db.dry and (db.dry[name] or 0) >= 3) then
+				return own.weak() and macros.fightProwlWeak or macros.fightProwl, "o"
+			end
 		end
 	end
 	-- A bear and an ordinary mob two or more levels under it: no
@@ -834,6 +851,8 @@ local function fightText()
 		end)
 		if okB and boss then return macros.fightBoss, "x" end
 	end
+	-- A mob well under your level: the Bite in Rip's place. "w" on the log.
+	if macros.fightWeak and own.weak() then return macros.fightWeak, "w" end
 	if not macros.fightBite and not macros.pvp then return macros.fight, "" end
 	if not macros.fightBite then return macros.fight, "" end
 	if mode == "rip" then return macros.fight, "a" end
