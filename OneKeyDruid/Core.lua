@@ -776,6 +776,19 @@ function own.weak()
 	return ok and weak == true
 end
 
+-- An elite, a rare or a boss: a hostile one, by plain values only.
+function own.boss()
+	local ok, boss = pcall(function()
+		if targetKind() ~= "hostile" then return false end
+		local pl = UnitIsPlayer and UnitIsPlayer("target")
+		if secret(pl) or pl then return false end
+		local lvl, class = UnitLevel("target"), UnitClassification and UnitClassification("target")
+		if secret(lvl) or secret(class) then return false end
+		return lvl == -1 or class == "elite" or class == "rareelite" or class == "worldboss"
+	end)
+	return ok and boss == true
+end
+
 local function fightText()
 	-- The Rip-or-Bite comparison ended on 26.11. (no clear difference). From
 	-- 0.41.0 plan B is "more combo points" (Logic.lua), and the turns are on
@@ -800,8 +813,9 @@ local function fightText()
 	end
 	-- Prowl (0.61.0): Pounce alone, then the chain. It stays on the key for
 	-- the moment the fight starts, when Pounce has already broken the stealth.
-	-- Not for a mob that cannot bleed.
-	if macros.fightProwl then
+	-- Not for a mob that cannot bleed, and not for an elite or boss, which
+	-- keeps its bleed loop (review of 0.61.0).
+	if macros.fightProwl and not (macros.fightBoss and mode ~= "bite" and own.boss()) then
 		local okP, prowling = pcall(hasBuff, N.prowl)
 		if okP and prowling and formNow() == "cat" then own.prowled = GetTime() end
 		if GetTime() - own.prowled < 2 then
@@ -843,15 +857,7 @@ local function fightText()
 	-- the level 60 simulator found best for long fights. "x" on the log.
 	-- /okd finisher bite holds the Bite plan there too (review of 0.48.0).
 	if macros.fightBoss and mode ~= "bite" then
-		local okB, boss = pcall(function()
-			if targetKind() ~= "hostile" then return false end
-			local pl = UnitIsPlayer and UnitIsPlayer("target")
-			if secret(pl) or pl then return false end
-			local lvl, class = UnitLevel("target"), UnitClassification and UnitClassification("target")
-			if secret(lvl) or secret(class) then return false end
-			return lvl == -1 or class == "elite" or class == "rareelite" or class == "worldboss"
-		end)
-		if okB and boss then return macros.fightBoss, "x" end
+		if own.boss() then return macros.fightBoss, "x" end
 	end
 	-- A mob well under your level: the Bite in Rip's place. "w" on the log.
 	if macros.fightWeak and own.weak() then return macros.fightWeak, "w" end
@@ -2013,7 +2019,7 @@ local function pickSos()
 	if known.frenzy and db.frenzy ~= false and (own.first or not ready) and own.offCooldown(N.frenzy, own.frenzy, 180) then
 		local base = text
 		if not ready and macros.sos then base = withoutCooling(macros.sos) end
-		local with, added = Logic.AddFrenzy(base, forms.B, N, known.enrage and own.offCooldown(N.enrage, own.enrage, 60))
+		local with, added = Logic.AddFrenzy(base, forms.B, N, known.enrage and db.enrage ~= false and own.offCooldown(N.enrage, own.enrage, 60))
 		if added then text, own.frenzyOn = with, true end
 	end
 	kids.sos:SetAttribute("macrotext", macroText(text))

@@ -1898,6 +1898,9 @@ def main():
             if not cplus or not cplus[-1].endswith("|cat|" + letter):
                 p.append("the fight line wants %s: %r" % (letter, cplus[-1:]))
             p.extend(lua_list(fire("PLAYER_REGEN_ENABLED")))
+        at('STUB.inCombat = false STUB.targetLevel = 35 STUB.targetClass = "elite"')
+        if "Pounce" in key() or "Faerie Fire" not in key():
+            p.append("an elite from Prowl loses its loop: %r" % key())
         return p
 
     @S.test("druid: the emergency key carries Frenzied Regeneration with Enrage when ready, without the cooling Grasp line, and the screen names it under heavy hits")

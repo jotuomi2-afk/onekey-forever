@@ -123,6 +123,11 @@ some helper keys' macros begin with the game's own `/stopcasting`, which
 stops the player's own cast when he presses that key, and the druid's list
 of mobs that cannot bleed (names of mobs, never of players) is kept in the
 SavedVariables; it is read out of combat, to choose F's macro for the pull.
+From 0.61.0, also text only: under many hits "MANY HITS ... stuns, then
+heals" and "HEAVY DAMAGE: press G" (counted from the player's own hits
+taken), and "behind him" after Pounce on a mob too. The emergency key may
+then carry Frenzied Regeneration and Enrage, chosen out of combat or as the
+fight starts from their cooldowns; the player presses it.
 
 One hint reads what the client lights up (0.49.0): the
 `SPELL_ACTIVATION_OVERLAY_GLOW_SHOW`/`_HIDE` events, which the game sends

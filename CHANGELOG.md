@@ -6,7 +6,8 @@ The owner, 25.12.2026: the opening Pounce in the cat's chain, Frenzied
 Regeneration in the bear, and a word on screen on when to Bash.
 
 - Druid cat from level 36, in Prowl: F is Pounce, then the chain without
-  Faerie Fire. Before, the mob macro had no room for the Pounce line and F
+  Faerie Fire (an elite, rare or boss keeps its bleed loop, without
+  Pounce). Before, the mob macro had no room for the Pounce line and F
   in Prowl cast Faerie Fire. The big text names both openers: F Pounce,
   Ctrl+F from behind, and names Pounce only when the key has it. After Pounce on a mob too, "behind him: Ctrl+F" is
   shown. In the duel simulator (tools/sim/feral_pvp.py --pounce, guessed
