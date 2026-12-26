@@ -21,7 +21,8 @@ Regeneration in the bear, and a word on screen on when to Bash.
   armour while it lasts. REQ-134.
 - Against a mob five or more levels under you the cat's chain ends in
   Ferocious Bite where Rip stood, from Prowl too (the log of 25.12.2026:
-  about 110 damage a Rip against 310 a Bite). REQ-137.
+  about 110 damage a Rip against 310 a Bite). The session log marks the
+  fight "q" (from Prowl) or "w". REQ-137.
 - Bash on screen: a mob's cast is still not named to a cat (tried for a
   day: shown 58 times, never used); many hits from a mob with Bash ready read "stuns, then Alt+F heals"; no
   "STUN!" while Pounce still holds the target. REQ-135.

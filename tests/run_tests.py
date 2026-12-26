@@ -1890,6 +1890,14 @@ def main():
         s = at('STUB.targetClass = "normal" STUB.targetLevel = 30')
         if not weak(s) or "stealth] Pounce" not in key():
             p.append("from Prowl: %r" % key())
+        # the fight line tells the two Prowl chains apart
+        for setup, letter in (("", "q"), ("STUB.targetLevel = 39", "o")):
+            at('STUB.inCombat = false ' + setup)
+            p.extend(lua_list(fire("PLAYER_REGEN_DISABLED")))
+            cplus = [l for l in lua_list(lua.eval("OneKeyDruidDB.lines")) if "|C+|" in l]
+            if not cplus or not cplus[-1].endswith("|cat|" + letter):
+                p.append("the fight line wants %s: %r" % (letter, cplus[-1:]))
+            p.extend(lua_list(fire("PLAYER_REGEN_ENABLED")))
         return p
 
     @S.test("druid: the emergency key carries Frenzied Regeneration with Enrage when ready, without the cooling Grasp line, and the screen names it under heavy hits")

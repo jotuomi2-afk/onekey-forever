@@ -7,7 +7,7 @@
 
 Log line format, "t|code|fields...", t = seconds since the session started:
   S   session start: epoch, level, xp, xpMax, rested, zone, ..., addon version (last, from 0.35.2)
-  C+  fight start: target ("player" for another player), level, classification, form, finisher plan (A Rip, B the Bite; a small letter = forced, not its turn; cat, from 0.37.0; e = a bear without Rejuvenation before the form, mob 2+ levels under, n = the spells-only macro for a weak mob, from 0.46.6; x = the bleed loop against an elite or boss, from 0.48.0; p = the PvP chain, s = the
+  C+  fight start: target ("player" for another player), level, classification, form, finisher plan (A Rip, B the Bite; a small letter = forced, not its turn; cat, from 0.37.0; e = a bear without Rejuvenation before the form, mob 2+ levels under, n = the spells-only macro for a weak mob, from 0.46.6; x = the bleed loop against an elite or boss, from 0.48.0; o = the chain from Prowl (Pounce), q = the same for a weak mob, w = a weak mob's chain; p = the PvP chain, s = the
       PvP chain against a class that stealths (druid) or the stealth chain (other classes):
       every class from 0.47.0, the form field empty but for the druid)
   C-  fight end: seconds, xp, hits taken, most attackers at once

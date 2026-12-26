@@ -807,7 +807,9 @@ local function fightText()
 		if GetTime() - own.prowled < 2 then
 			local name = UnitName("target")
 			if secret(name) or not (name and db.dry and (db.dry[name] or 0) >= 3) then
-				return own.weak() and macros.fightProwlWeak or macros.fightProwl, "o"
+				-- "q": the weak mob's chain from Prowl, "o" the usual one
+				if macros.fightProwlWeak and own.weak() then return macros.fightProwlWeak, "q" end
+				return macros.fightProwl, "o"
 			end
 		end
 	end

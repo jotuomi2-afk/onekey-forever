@@ -18,6 +18,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MUTANTS = [
     ("druid: a weak mob gets Rip all the same", "Core.lua", "function own.weak()\n",
      "\tdo return false end\n", "druid: against a mob five levels under", "five under"),
+    ("druid: the weak Prowl chain is logged as the usual one", "Core.lua", "-- \"q\": the weak mob's chain from Prowl, \"o\" the usual one\n",
+     "\t\t\t\tif own.weak() then return macros.fightProwlWeak, \"o\" end\n", "druid: against a mob five levels under", "wants q"),
     ("druid: a cat is told to Bash a mob's cast", "Core.lua", "58 times, no Bash.\n\tif not playerClass()",
      " and false", "interrupt: the target casts, the druid", "told to Bash a mob"),
     ("hunter: a cooling Concussive Shot stays in the pull", "OneKey.lua", "for _, k in ipairs(e[2]) do if known[k] and k ~= leftOut",
