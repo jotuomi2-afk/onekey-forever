@@ -19,7 +19,7 @@ local function macroText(t) return (ns.Ranks and ns.Ranks.MacroText) and ns.Rank
 local _, CLASS = UnitClass("player")
 if CLASS ~= "DRUID" then return end
 
-local VERSION = "0.61.0"
+local VERSION = "0.61.1"
 local BUTTON = "OneKeyDruidButton"
 -- The buttons of the modifier keys.
 local NAMES = { heal = "OneKeyDruidHeal", cc = "OneKeyDruidStop", behind = "OneKeyDruidBehind",
@@ -425,7 +425,7 @@ local TEXT = {
 		heal = "%s: heal first (%s)", cure = "%s: cure (%s)", buff = "%s: buff (%s)",
 		cFight = "%s: hit", cFinish = "%s: finish it", cForm = "%s: back to your form",
 		cCast = "CASTING! %s: %s", cCastCat = "CASTING! %s twice: bear, then %s",
-		cStun = "STUN! %s: %s (ready)", cStunHeal = "MANY HITS: %s stuns, then %s heals", cStunHealCat = "MANY HITS: %s twice (bear, stun), then %s heals", cFrenzy = "HEAVY DAMAGE: press %s - %s", cStunCat = "STUN! %s twice: bear, then %s", cRoot = "ROOTED: Shift+%s breaks free", cCharge = "CASTING! Ctrl+%s: %s", cFar = "OUT OF REACH: Ctrl+%s: %s", cHalf = " - half (DR)", cQuarter = " - a quarter (DR)", cOpen = "BEHIND HIM? Ctrl+%s = %s", cStunned = "IF HE IS STUNNED: get behind him, or %s heals", cRage = "NO RAGE: %s, then %s: %s", cAgain = "NO FORM: press %s AGAIN for the bear", cAgainCat = "GRASP IS UP: press %s AGAIN for the bear", cGrasp = "NATURE'S GRASP UP: the next one to hit you is rooted - then step back out of its reach", cBack = "Back to caster form: Ctrl+%s",
+		cStun = "STUN! %s: %s (ready)", cStunHeal = "MANY HITS: %s stuns, then %s heals", cStunHealCat = "MANY HITS: %s twice (bear, stun), then %s heals", cFrenzy = "HEAVY DAMAGE: press %s - %s", cFrenzyTwice = "HEAVY DAMAGE: press %s TWICE - %s", cStunCat = "STUN! %s twice: bear, then %s", cRoot = "ROOTED: Shift+%s breaks free", cCharge = "CASTING! Ctrl+%s: %s", cFar = "OUT OF REACH: Ctrl+%s: %s", cHalf = " - half (DR)", cQuarter = " - a quarter (DR)", cOpen = "BEHIND HIM? Ctrl+%s = %s", cStunned = "IF HE IS STUNNED: get behind him, or %s heals", cRage = "NO RAGE: %s, then %s: %s", cAgain = "NO FORM: press %s AGAIN for the bear", cAgainCat = "GRASP IS UP: press %s AGAIN for the bear", cGrasp = "NATURE'S GRASP UP: the next one to hit you is rooted - then step back out of its reach", cBack = "Back to caster form: Ctrl+%s",
 		cHits = "Many hits taken: %s to heal", cTwo = "2 enemies: %s stops one, %s if it gets bad", cTwoRun = "2 enemies: %s stops one, Alt+%s if it gets bad",
 		cMany = "%d enemies: press %s or run", cManyRun = "%d ENEMIES: Alt+%s runs (%s to stand)", cElite = "ELITE: Alt+%s runs (%s to stand)", cManyRoot = "%d ENEMIES: Alt+%s roots one, walk off (%s to stand)", cEliteRoot = "ELITE: Alt+%s roots it, walk off (%s to stand)", mHeal = "Shift held: healing", mStun = "Shift held: stun / interrupt", mAltHeal = "Alt held: healing", mStop = "Alt held: stop the mob",
 		mRest = "Alt held: eat and drink", mLeave = "Ctrl held: leave the form", mBehind = "Ctrl held: leave form / attack from behind",
@@ -440,7 +440,7 @@ local TEXT = {
 		heal = "%s: paranna ensin (%s)", cure = "%s: poista (%s)", buff = "%s: buffaa (%s)",
 		cFight = "%s: lyö", cFinish = "%s: viimeistele", cForm = "%s: takaisin muotoon",
 		cCast = "LOITSII! %s: %s", cCastCat = "LOITSII! %s kahdesti: karhu, sitten %s",
-		cStun = "TAINNUTA! %s: %s (valmis)", cStunHeal = "PALJON OSUMIA: %s tainnuttaa, sitten %s parantaa", cStunHealCat = "PALJON OSUMIA: %s kahdesti (karhu, tainnutus), sitten %s parantaa", cFrenzy = "KOVA VAHINKO: paina %s - %s", cStunCat = "TAINNUTA! %s kahdesti: karhu, sitten %s", cRoot = "JUURISSA: Shift+%s vapauttaa", cCharge = "LOITSII! Ctrl+%s: %s", cFar = "EI YLETY: Ctrl+%s: %s", cHalf = " - puolet (DR)", cQuarter = " - neljännes (DR)", cOpen = "TAKANA? Ctrl+%s = %s", cStunned = "JOS HÄN ON TAINNUKSISSA: mene taakse, tai %s parantaa", cRage = "EI RAIVOA: %s, sitten %s: %s", cAgain = "EI MUOTOA: paina %s UUDESTAAN, niin olet karhu", cAgainCat = "GRASP PÄÄLLÄ: paina %s UUDESTAAN, niin olet karhu", cGrasp = "NATURE'S GRASP PÄÄLLÄ: seuraava lyöjä jää juuriin - astu sitten pois sen ulottuvilta", cBack = "Takaisin caster-muotoon: Ctrl+%s",
+		cStun = "TAINNUTA! %s: %s (valmis)", cStunHeal = "PALJON OSUMIA: %s tainnuttaa, sitten %s parantaa", cStunHealCat = "PALJON OSUMIA: %s kahdesti (karhu, tainnutus), sitten %s parantaa", cFrenzy = "KOVA VAHINKO: paina %s - %s", cFrenzyTwice = "KOVA VAHINKO: paina %s KAHDESTI - %s", cStunCat = "TAINNUTA! %s kahdesti: karhu, sitten %s", cRoot = "JUURISSA: Shift+%s vapauttaa", cCharge = "LOITSII! Ctrl+%s: %s", cFar = "EI YLETY: Ctrl+%s: %s", cHalf = " - puolet (DR)", cQuarter = " - neljännes (DR)", cOpen = "TAKANA? Ctrl+%s = %s", cStunned = "JOS HÄN ON TAINNUKSISSA: mene taakse, tai %s parantaa", cRage = "EI RAIVOA: %s, sitten %s: %s", cAgain = "EI MUOTOA: paina %s UUDESTAAN, niin olet karhu", cAgainCat = "GRASP PÄÄLLÄ: paina %s UUDESTAAN, niin olet karhu", cGrasp = "NATURE'S GRASP PÄÄLLÄ: seuraava lyöjä jää juuriin - astu sitten pois sen ulottuvilta", cBack = "Takaisin caster-muotoon: Ctrl+%s",
 		cHits = "Paljon osumia: %s parantaa", cTwo = "2 vihollista: %s pysäyttää yhden, %s jos pahenee", cTwoRun = "2 vihollista: %s pysäyttää yhden, Alt+%s jos pahenee",
 		cMany = "%d vihollista: paina %s tai pakene", cManyRun = "%d VIHOLLISTA: Alt+%s pakenee (%s kestää)", cElite = "ELIITTI: Alt+%s pakenee (%s kestää)", cManyRoot = "%d VIHOLLISTA: Alt+%s juurruttaa yhden, kävele pois (%s kestää)", cEliteRoot = "ELIITTI: Alt+%s juurruttaa, kävele pois (%s kestää)", mHeal = "Shift pohjassa: parannat", mStun = "Shift pohjassa: tainnutus / keskeytys", mAltHeal = "Alt pohjassa: parannat", mStop = "Alt pohjassa: pysäytä kohde",
 		mRest = "Alt pohjassa: syö ja juo", mLeave = "Ctrl pohjassa: muodosta pois", mBehind = "Ctrl pohjassa: muodosta pois / lyö takaa",
@@ -703,6 +703,8 @@ function own.stunHeal(now, form, key, target)
 		if not usable(N.bash) then return nil end
 		return "|cffff8040" .. tr("cStunHeal", own.stunKey(key), own.healKey(key)) .. "|r"
 	end
+	-- short of mana for the bear, the first of the two presses does nothing
+	if not usable(known.direbear and N.direbear or N.bear) then return nil end
 	return "|cffff8040" .. tr("cStunHealCat", own.stunKey(key), own.healKey(key)) .. "|r"
 end
 
@@ -711,7 +713,10 @@ end
 function own.frenzyText(now, form, sos)
 	if form ~= "bear" or not own.frenzyOn or live.hits < (db.autoheal or 8) then return nil end
 	if now - own.frenzy < 180 then return nil end
-	return "|cffff4040" .. tr("cFrenzy", sos, N.frenzy) .. "|r"
+	-- Grasp first on the key and not cast yet this fight: that press is
+	-- Grasp's, and the heal fails on its global cooldown (the log of 28.12.)
+	local twice = own.first == true and own.grasp < (live.start or 0)
+	return "|cffff4040" .. tr(twice and "cFrenzyTwice" or "cFrenzy", sos, N.frenzy) .. "|r"
 end
 
 -- A cooldown read before the fight: the client's when plain, else our own
@@ -1812,7 +1817,7 @@ local function update()
 				local diff = lvl > 0 and (lvl - mine) or 99
 				if not db.brave and not (versus and (lvl > 0 or own.zone())) and (diff >= 3 or ((class == "elite" or class == "rareelite") and diff > -5) or class == "worldboss") then
 					action = "hold"
-					label = "|cffff3030" .. tr("hold", diff < 99 and ("%+d"):format(diff) or "??") .. "|r"
+					label = "|cffff3030" .. tr("hold", Logic.HoldWhy(diff, class)) .. "|r"
 				end
 			end
 			if action ~= "hold" then label = tr(red and "danger" or "fight", key) end

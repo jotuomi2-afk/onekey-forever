@@ -1373,6 +1373,16 @@ function Logic.AddFrenzy(text, B, N, enrage)
 	return text, false
 end
 
+-- What "DO NOT PULL: too strong (...)" says. An elite holds the key from four
+-- levels under you up: a bare "-2" read as a weak mob (the log of 28.12.), so
+-- the word goes before the difference.
+function Logic.HoldWhy(diff, class)
+	if diff >= 99 then return "??" end
+	local boss = (class == "worldboss" and "boss") or ((class == "elite" or class == "rareelite") and "elite")
+	if not boss then return ("%+d"):format(diff) end
+	return ("%s %+d"):format(boss, diff)
+end
+
 -- The macro for one of Decide's actions. spell: the name to cast; item: id.
 -- A key the player typed for /okd bind or /okd sos, as the binding API
 -- wants it, or nil and why not. Modifiers are refused: the addon adds

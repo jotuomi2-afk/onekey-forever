@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.61.1
+
+Three warning texts that misled, found in the owner's logs of 28.12.2026
+(0.61.0: 226 fights, no death, no Lua error).
+
+- Druid bear, heavy damage: while Nature's Grasp is first on the emergency
+  key and not cast yet, the hint says to press TWICE. One press went to
+  Grasp and Frenzied Regeneration failed on the global cooldown.
+- "DO NOT PULL: too strong" for an elite or a boss says so before
+  the level difference ("elite -2"): a bare "-2" read as a weak mob.
+  Every class.
+- Druid cat, many hits: "Shift+F twice" is shown only with mana for the
+  bear. REQ-138.
+
 ## 0.61.0
 
 The owner, 25.12.2026: the opening Pounce in the cat's chain, Frenzied

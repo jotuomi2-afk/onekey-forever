@@ -2005,6 +2005,36 @@ def main():
             p.append("the mob text against a player: %r" % ns.DruidAlert())
         return p
 
+    @S.test("druid: the heal hint asks for two presses while Grasp is first, MANY HITS needs the bear's mana, an elite's hold says elite")
+    def _():
+        p = []
+        lua, ns, errs, fire, tick = druid_at(40, MOB + "STUB.form = 1")
+        p += errs
+        def hits(n):
+            for _ in range(n):
+                p.extend(lua_list(fire("UNIT_COMBAT", "player", "WOUND", "", 10, 1)))
+            p.extend(lua_list(tick(2, 0.25)))
+            return ns.DruidAlert() or ""
+        p += lua_list(fire("PLAYER_REGEN_DISABLED"))
+        lua.execute("STUB.combat = true")
+        h = hits(10)
+        if "TWICE" not in h or "Frenzied Regeneration" not in h:
+            p.append("Grasp first and uncast: %r" % h)
+        p += lua_list(lua.eval("STUB.castDone")(16689))
+        h = hits(1)
+        if "Frenzied Regeneration" not in h or "TWICE" in h:
+            p.append("after Grasp one press is enough: %r" % h)
+        lua.execute('OneKeyDruidDB.frenzy = false STUB.form = 3 STUB.usable = { ["Bear Form"] = false, ["Dire Bear Form"] = false }')
+        p += lua_list(fire("UPDATE_SHAPESHIFT_FORM"))
+        h = hits(20)
+        if "MANY HITS" in h:
+            p.append("no mana for the bear, yet: %r" % h)
+        why = ns.Logic.HoldWhy
+        got = [why(-2, "elite"), why(0, "rareelite"), why(4, "elite"), why(3, "normal"), why(1, "worldboss"), why(99, "elite")]
+        if got != ["elite -2", "elite +0", "elite +4", "+3", "boss +1", "??"]:
+            p.append("hold reasons: %r" % got)
+        return p
+
     @S.test("log: warnings and the AFK alarm are written (W), the meter's damage by spell after a fight (Y), a finisher's combo points")
     def _():
         p = []
@@ -3274,7 +3304,7 @@ def main():
     def _():
         p = []
         for cls, cid in (("DRUID", 11), ("WARRIOR", 1)):
-            for level, want in ((34, None), (35, None), (36, "(-4)"), (40, "(+0)")):
+            for level, want in ((34, None), (35, None), (36, "(elite -4)"), (40, "(elite +0)")):
                 lua, ns, errs, fire, tick = card_session(cls, cid, 40, target='STUB.buffs = { ["Mark of the Wild"] = true, ["Thorns"] = true, ["Battle Shout"] = true } STUB.form = 3 STUB.targetName = "Ogre" STUB.targetClass = "elite" STUB.targetLevel = %d' % level)
                 p += errs
                 p += lua_list(fire("PLAYER_TARGET_CHANGED"))

@@ -225,6 +225,7 @@ point to several tests; names are matched on their beginning.
 | REQ-134 | Druid bear heal: Frenzied Regeneration (Enrage after it when ready) at the end of the emergency key only when ready as the fight starts, never in front of a ready Grasp; the screen names it under heavy hits; /okd frenzy off | druid: the emergency key carries Frenzied Regeneration |
 | REQ-136 | Hunter pull on F: Hunter's Mark, Serpent Sting, Concussive Shot once a target, then the damage shots; Auto Shot above it; the chain without Concussive while it cools | hunter: the pull is Mark, Sting, Concussive Shot |
 | REQ-137 | Cat against an ordinary mob five or more levels under: the Bite stands where Rip did, from Prowl too; the fight line says which (q, o) | druid: against a mob five levels under |
+| REQ-138 | The bear heal hint asks for two presses while Nature's Grasp is first and uncast; MANY HITS as a cat only with mana for the bear; an elite's hold says elite, not a bare negative level | druid: the heal hint asks for two presses |
 | REQ-135 | Druid Bash hints: a mob's cast not to a cat (a player's is); many hits with Bash ready names stun then heal; none while Pounce holds | druid: many hits from a mob with Bash ready |
 
 ## 6. Threat model (STRIDE)

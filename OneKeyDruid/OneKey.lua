@@ -19,7 +19,7 @@ local Logic = ns.Logic
 -- starts the /castsequence lines afresh)
 local function macroText(t) return (ns.Ranks and ns.Ranks.MacroText) and ns.Ranks.MacroText(t) or t end
 
-local VERSION = "0.61.0"
+local VERSION = "0.61.1"
 local PREFIX = "|cff7fd4ffOneKey|r "
 local LIMIT = 255
 local NAMES = { fight = "OneKeyMain", heal = "OneKeyHeal", cc = "OneKeyAlt", behind = "OneKeyCtrl",
@@ -730,7 +730,7 @@ local function decide()
 			local diff = lvl > 0 and (lvl - mine) or 99
 			-- not against another player, unless a skull (0.51.0; see Core.lua)
 			if not (playerTarget() and (lvl > 0 or battleground())) and (diff >= 3 or ((class == "elite" or class == "rareelite") and diff > -5) or class == "worldboss") then
-				return "", "|cffff3030" .. tr("hold", diff < 99 and ("%+d"):format(diff) or "??") .. "|r"
+				return "", "|cffff3030" .. tr("hold", ns.Logic.HoldWhy(diff, class)) .. "|r"
 			end
 		end
 		if wantShield(now) then
