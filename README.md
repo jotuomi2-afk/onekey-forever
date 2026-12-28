@@ -35,7 +35,8 @@ update from an older version.
 
 `/okd solo` (or the small "Q" button) lists what to do in the zone you are
 in, for a player without a group: hand-ins, then the quests to take and work
-on in walking order, each rated; quests that need a group or are too high
+on in walking order, each rated; completed quests in other zones are a
+hand-in round, zone by zone; quests that need a group or are too high
 are listed apart with the reason. Click a row and the game's map pin and
 arrow point the way.
 

@@ -10,7 +10,7 @@ the player's account and computer, and about playing by Blizzard's rules.
    combat; it never calls protected functions from Lua, and nothing that
    runs on a timer or an event casts, uses, targets or moves. Timers and
    the frame update only redraw text, re-read the state for the next
-   out-of-combat macro, sound the away alarm and turn herb tracking on.
+   out-of-combat macro, sound warnings and the away alarm and turn herb tracking on.
    (Rule R1 in `security/scan.py`.)
 2. **Nothing leaves the computer.** No chat, whisper, addon, mail or channel
    messages. The session log stays in the player's SavedVariables. (R2)

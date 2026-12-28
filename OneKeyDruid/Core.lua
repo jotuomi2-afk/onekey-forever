@@ -19,7 +19,7 @@ local function macroText(t) return (ns.Ranks and ns.Ranks.MacroText) and ns.Rank
 local _, CLASS = UnitClass("player")
 if CLASS ~= "DRUID" then return end
 
-local VERSION = "0.61.1"
+local VERSION = "0.62.0"
 local BUTTON = "OneKeyDruidButton"
 -- The buttons of the modifier keys.
 local NAMES = { heal = "OneKeyDruidHeal", cc = "OneKeyDruidStop", behind = "OneKeyDruidBehind",
@@ -431,7 +431,7 @@ local TEXT = {
 		mRest = "Alt held: eat and drink", mLeave = "Ctrl held: leave the form", mBehind = "Ctrl held: leave form / attack from behind",
 		low = "LOW HEALTH   press %s", lowNoSos = "LOW HEALTH   %s", healHint = "Heal: Shift+%s", healHintSos = "Heal: Shift+%s (in a fight Alt+%s)", drinkHint = "Low mana: Alt+%s to drink",
 		enemies = "%d ENEMIES", run = "RUN AWAY!  %s", catProwl = "%s: Prowl", swim = "%s: %s", swimming = "in the water", toBear = "BEAR: Shift+%s (then the fight key or Shift+%s: Swipe)", catOpen = "%s: Pounce/Claw · behind the mob: Ctrl+%s Ravage/Shred", prowlBehind = "BEHIND the mob: Ctrl+%s = %s", prowlPounce = "PROWL: %s = %s (stun) · behind: Ctrl+%s = %s", pounceBear = "%s STUNS: OPEN with %s (%s), then BEAR - Shift+%s", bearFirst = "%s STUNS: BEAR BEFORE THE STUN - Shift+%s", bearOpen = "%s STUNS: OPEN from behind with Ctrl+%s, then BEAR before the stun - Shift+%s", hold = "DO NOT PULL: too strong (%s). /okd brave on", camp = "DO NOT PULL: %d more mobs close. /okd brave on", crowd = "%s: careful, %d more mobs close",
-		afk = "Going AFK? Ctrl+%s: Shadowmeld", mHide = "Ctrl held: hide (Shadowmeld)",
+		afk = "Going AFK? Ctrl+%s: Shadowmeld", afkProwl = "Going AFK? Ctrl+%s: Prowl", mHide = "Ctrl held: hide (Shadowmeld)",
 	},
 	fi = {
 		dead = "Olet kuollut", mounted = "Ratsailla", wait = "Lepää: pysy istumassa", eat = "%s: syö", drink = "%s: juo",
@@ -446,7 +446,7 @@ local TEXT = {
 		mRest = "Alt pohjassa: syö ja juo", mLeave = "Ctrl pohjassa: muodosta pois", mBehind = "Ctrl pohjassa: muodosta pois / lyö takaa",
 		low = "VÄHÄN HP:TA   paina %s", lowNoSos = "VÄHÄN HP:TA   %s", healHint = "Paranna: Shift+%s", healHintSos = "Paranna: Shift+%s (taistelussa Alt+%s)", drinkHint = "Mana vähissä: Alt+%s juo",
 		enemies = "%d VIHOLLISTA", run = "PAKENE!  %s", catProwl = "%s: hiivi (Prowl)", swim = "%s: %s", swimming = "vedessä", toBear = "KARHUKSI: Shift+%s (sitten taistelunäppäin tai Shift+%s: Swipe)", catOpen = "%s: Pounce/Claw · mobin takana: Ctrl+%s Ravage/Shred", prowlBehind = "Mobin TAKANA: Ctrl+%s = %s", prowlPounce = "HIIVIT: %s = %s (tainnutus) · takaa: Ctrl+%s = %s", pounceBear = "%s TAINNUTTAA: AVAA %s:llä (%s), sitten KARHUKSI - Shift+%s", bearFirst = "%s TAINNUTTAA: KARHUKSI ENNEN STUNNIA - Shift+%s", bearOpen = "%s TAINNUTTAA: AVAA takaa Ctrl+%s:llä, sitten KARHUKSI ennen stunnia - Shift+%s", hold = "ÄLÄ VEDÄ: liian vahva (%s). /okd brave on", camp = "ÄLÄ VEDÄ: %d muuta mobia lähellä. /okd brave on", crowd = "%s: varo, %d muuta mobia lähellä",
-		afk = "Menossa AFK? Ctrl+%s: Shadowmeld", mHide = "Ctrl pohjassa: piiloon (Shadowmeld)",
+		afk = "Menossa AFK? Ctrl+%s: Shadowmeld", afkProwl = "Menossa AFK? Ctrl+%s: Prowl", mHide = "Ctrl pohjassa: piiloon (Shadowmeld)",
 	},
 }
 -- the notes come from Logic in English; in Finnish their words are swapped
@@ -706,6 +706,16 @@ function own.stunHeal(now, form, key, target)
 	-- short of mana for the bear, the first of the two presses does nothing
 	if not usable(known.direbear and N.direbear or N.bear) then return nil end
 	return "|cffff8040" .. tr("cStunHealCat", own.stunKey(key), own.healKey(key)) .. "|r"
+end
+
+-- Plainly stealthed, by the client's own answer or your Prowl.
+function own.hidden()
+	if IsStealthed then
+		local ok, v = pcall(IsStealthed)
+		if ok and not secret(v) and v then return true end
+	end
+	local ok, v = pcall(hasBuff, N.prowl)
+	return ok and not secret(v) and v and true or false
 end
 
 -- The bear's heal is on the emergency key and ready: say when (0.61.0).
@@ -1504,8 +1514,9 @@ local function setNote(s)
 			if advice then text = (text and (text .. "  ") or "") .. "|cff80ff80" .. advice .. "|r" end
 			-- no key pressed for a while: going away? hide first
 			local lastC = clicks[#clicks]
-			if macros.hide and macros.hide ~= "" and lastC and GetTime() - lastC[1] > 90 then
-				text = (text and (text .. "  ") or "") .. "|cffffd060" .. tr("afk", db.sos or "G") .. "|r"
+			if macros.hide and macros.hide ~= "" and lastC and GetTime() - lastC[1] > 90 and not own.hidden() then
+				-- a second press leaves Prowl: never ask for it while hidden
+				text = (text and (text .. "  ") or "") .. "|cffffd060" .. tr(known.shadowmeld and "afk" or "afkProwl", db.sos or "G") .. "|r"
 			end
 			-- the next quest step
 			if ns.QH and ns.QH.Refresh and db.quests ~= false then
@@ -1663,6 +1674,12 @@ local function combatHud()
 		text = open
 	elseif own.frenzyText(now, form, sos) then
 		text = own.frenzyText(now, form, sos)
+		-- heard once a fight: in the logs of 28.12. it was shown six times
+		-- and pressed once
+		if own.beeped ~= live.start then
+			own.beeped = live.start
+			if db.sound and PlaySound then pcall(PlaySound, 8959) end
+		end
 	elseif stun then -- (only against a player)
 		-- before "2 enemies": a hunter's or a warlock's pet is the second one,
 		-- and that text kept STUN! off the screen for the whole duel. With two

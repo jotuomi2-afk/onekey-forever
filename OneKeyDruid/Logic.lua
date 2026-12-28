@@ -1274,12 +1274,16 @@ function Logic.BuildMacros(known, N, forms, mode, cfg, items)
 	-- key leaves the form in a fight, as before.
 	local charge = B and (known.bear or known.direbear) and known.chargeBear
 	local leap = charge and C and known.charge and N.charge ~= N.chargeBear
-	local function hideKey(fights)
+	local function hideKey(fights, short)
 		if known.shadowmeld then
 			return (fights and "/cancelform [form,nocombat]" or "/cancelform [form]") .. "\n/cast [nocombat] " .. N.shadowmeld
 		elseif known.prowl and C then
 			local calm = fights and "nocombat," or ""
-			return ("/cast [%snoform:%d] %s\n/cast [%sform:%d,nostealth] %s"):format(calm, C, N.cat, calm, C, N.prowl)
+			-- a second press leaves Prowl, as on the bar's key (0.55.1): the
+			-- cancel is last, so the press that prowls does not undo it
+			local t = ("/cast [%snoform:%d] %s\n/cast [%sform:%d,nostealth] %s"):format(calm, C, N.cat, calm, C, N.prowl)
+			if short then return t end
+			return t .. ("\n/cancelaura [%sform:%d,stealth] %s"):format(calm, C, N.prowl)
 		end
 	end
 	out.hide = hideKey(false)
@@ -1292,6 +1296,11 @@ function Logic.BuildMacros(known, N, forms, mode, cfg, items)
 		local calm = hideKey(true)
 		calm = calm and (calm .. "\n") or ""
 		local t = calm .. line(leap)
+		-- long names: the way out of Prowl goes before the cat's leap does
+		if leap and #t > Logic.MACRO_LIMIT then
+			local bare = hideKey(true, true)
+			t = (bare and (bare .. "\n") or "") .. line(true)
+		end
 		-- very long names: the bear's alone
 		if leap and #t > Logic.MACRO_LIMIT then leap, t = false, calm .. line(false) end
 		if #t <= Logic.MACRO_LIMIT then out.hide, out.hideCharge, out.hideLeap = t, true, leap and true or false end

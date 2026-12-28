@@ -575,16 +575,58 @@ local function task(e)
 	return e.q.text
 end
 
+-- nearest next from px, py; entries without a point keep their order, last
+local function walk(list, px, py)
+	local left, out = {}, {}
+	for _, e in ipairs(list) do left[#left + 1] = e end
+	while #left > 0 do
+		local bi, bd
+		for i, e in ipairs(left) do
+			local d = 999
+			if e.pt then d = px and math.sqrt((e.pt[1] - px) ^ 2 + (e.pt[2] - py) ^ 2) or e.d end
+			if not bd or d < bd then bi, bd = i, d end
+		end
+		local e = table.remove(left, bi)
+		if e.pt then px, py = e.pt[1], e.pt[2] end
+		out[#out + 1] = e
+	end
+	return out, px, py
+end
+
+-- The hand-in round in other zones: zone by zone, the most hand-ins first.
+-- Returns the entries in order and "Ashenvale 3 · Duskwood 2".
+local function round(list)
+	local zones, byName = {}, {}
+	for _, e in ipairs(list) do
+		local name = e.p and e.p.map and mapName(e.p.map) or "?"
+		local z = byName[name]
+		if not z then
+			z = { name = name }
+			byName[name] = z
+			zones[#zones + 1] = z
+		end
+		z[#z + 1] = e
+	end
+	table.sort(zones, function(a, b) if #a ~= #b then return #a > #b end return a.name < b.name end)
+	local out, counts = {}, {}
+	for _, z in ipairs(zones) do
+		-- the other map's points have nothing to do with where you stand
+		for _, e in ipairs((walk(z, z[1].pt and z[1].pt[1], z[1].pt and z[1].pt[2]))) do out[#out + 1] = e end
+		counts[#counts + 1] = ("%s %d"):format(z.name, #z)
+	end
+	return out, table.concat(counts, " · ")
+end
+
 -- Rows for the list, in the order to do them: hand-ins on this map, then
 -- one walk through what a single player can take and do here (always the
--- nearest next, by worth), then what is left out and why, then the nearest
--- things on other maps. Each row: { e = entry, head, sub, rate, go }.
+-- nearest next, by worth), then what is left out and why, then the hand-in
+-- round in other zones and the nearest other things there. Each row: { e = entry, head, sub, rate, go }.
 function QH.Plan(fi, max)
 	local L = state.lists
 	if not L then return {} end
 	if state.plan and state.planFi == fi then return state.plan end
 	max = max or 40
-	local rows, apart, far = {}, {}, {}
+	local rows, apart, far, turn = {}, {}, {}, {}
 	local seenWork = {}
 	local function row(e, list)
 		local lvl = e.g and e.g.level or e.q.level or 0
@@ -596,14 +638,12 @@ function QH.Plan(fi, max)
 	end
 	-- the walk starts where the last hand-in on this map leaves you
 	local px, py = L.x, L.y
+	local near = {}
 	for _, e in ipairs(L.hand) do
-		if e.d < 999 then
-			row(e, rows)
-			if e.pt then px, py = e.pt[1], e.pt[2] end
-		else
-			far[#far + 1] = e
-		end
+		if e.d < 999 then near[#near + 1] = e else turn[#turn + 1] = e end
 	end
+	near, px, py = walk(near, px, py)
+	for _, e in ipairs(near) do row(e, rows) end
 	-- the walk: from where you stand, the best next stop, then from there
 	local stops = {}
 	for _, e in ipairs(L.take) do
@@ -641,6 +681,11 @@ function QH.Plan(fi, max)
 	if #rows == 0 then
 		-- nothing to do here: the nearest of what is elsewhere
 		for _, e in ipairs(L.take) do if e.d >= 999 and SOLO[e.rate] and #far < 6 then far[#far + 1] = e end end
+	end
+	if #turn > 0 then
+		local order, counts = round(turn)
+		out[#out + 1] = { sep = (fi and "Palautuskierros muualla: " or "Hand-in round elsewhere: ") .. counts }
+		for i = 1, math.min(20, #order) do row(order[i], out) end
 	end
 	if #far > 0 then
 		out[#out + 1] = { sep = fi and "Muualla:" or "Elsewhere:" }

@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.62.0
+
+The owner, 28.12.2026: the three ideas from the log analysis.
+
+- Quest list (/okd solo), every class: completed quests in other zones are a
+  "hand-in round", zone by zone with the most first, up to 20 rows. On the
+  map you are on the hand-ins follow one another from where you stand. It
+  does not work out the travel between zones. REQ-139.
+- Druid bear: the Frenzied Regeneration hint is heard once a fight
+  (/okd sound off stops it). REQ-140.
+- Druid without Shadowmeld: Ctrl + emergency key leaves Prowl on a second
+  press. A night elf's Ctrl + key is Shadowmeld, which drops the cat form
+  and Prowl with it already. REQ-141.
+
 ## 0.61.1
 
 Three warning texts that misled, found in the owner's logs of 28.12.2026

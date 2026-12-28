@@ -176,7 +176,7 @@ def druid_fight(lua, ns, level, mode, selfcast=True):
     return druid_macros(lua, ns, level, mode, selfcast).fight
 
 
-def druid_macros(lua, ns, level, mode, selfcast=True, mana=None, extra="", forms="{B=1,A=2,C=3}"):
+def druid_macros(lua, ns, level, mode, selfcast=True, mana=None, extra="", forms="{B=1,A=2,C=3}", drop=()):
     """The druid macros at a level, with every spell and talent known
     (Feral Charge included), as Logic.BuildMacros makes them."""
     N = lua.eval("""{bear="Bear Form",cat="Cat Form",ht="Healing Touch",rejuv="Rejuvenation",regrowth="Regrowth",
@@ -194,6 +194,8 @@ def druid_macros(lua, ns, level, mode, selfcast=True, mana=None, extra="", forms
     if level >= 20:
         kn["charge"] = True
         kn["chargeBear"] = True
+    for k in drop:
+        kn[k] = None
     cfg = lua.eval("{}")
     for k in ns.Logic.DEFAULTS.keys():
         cfg[k] = ns.Logic.DEFAULTS[k]
@@ -2033,6 +2035,54 @@ def main():
         got = [why(-2, "elite"), why(0, "rareelite"), why(4, "elite"), why(3, "normal"), why(1, "worldboss"), why(99, "elite")]
         if got != ["elite -2", "elite +0", "elite +4", "+3", "boss +1", "??"]:
             p.append("hold reasons: %r" % got)
+        return p
+
+    @S.test("druid: the heal hint is heard once a fight and not with sound off; Ctrl+G leaves Prowl on a second press")
+    def _():
+        p = []
+        for sound in (True, False):
+            lua, ns, errs, fire, tick = druid_at(40, MOB + "STUB.form = 1")
+            p += errs
+            lua.execute("OneKeyDruidDB.alarm = false OneKeyDruidDB.sound = %s" % ("true" if sound else "false"))
+            p += lua_list(fire("PLAYER_REGEN_DISABLED"))
+            lua.execute("STUB.combat = true STUB.sounds = 0")
+            for _ in range(10):
+                p += lua_list(fire("UNIT_COMBAT", "player", "WOUND", "", 10, 1))
+            p += lua_list(tick(12, 0.25))
+            if "Frenzied Regeneration" not in (ns.DruidAlert() or ""):
+                p.append("sound %s: no hint: %r" % (sound, ns.DruidAlert()))
+            if lua.eval("STUB.sounds") != (1 if sound else 0):
+                p.append("sound %s: heard %d times" % (sound, lua.eval("STUB.sounds")))
+        lua = new_lua()
+        nsl, _ = load_addon(lua, ["Logic.lua"])
+        h = druid_macros(lua, nsl, 15, "cat").hide or ""
+        if "Shadowmeld" not in h:
+            p.append("Shadowmeld is not the night elf's key: %r" % h)
+        o = druid_macros(lua, nsl, 40, "cat", drop=("shadowmeld",))
+        lines = str(o.hide or "").split("\n")
+        if not any(l.startswith("/cancelaura [") and l.endswith("stealth] Prowl") for l in lines):
+            p.append("no way out of Prowl: %r" % lines)
+        long = lua.eval("""{bear="Baerengestalt",cat="Verwandlung: Katze",prowl="Raubtierschleichen",
+            charge="Wilde Attacke: Katzengestalt",chargeBear="Wilde Attacke"}""")
+        kn = lua.eval("{bear=true,cat=true,prowl=true,charge=true,chargeBear=true}")
+        cfg = lua.eval("{}")
+        for k in nsl.Logic.DEFAULTS.keys():
+            cfg[k] = nsl.Logic.DEFAULTS[k]
+        o = nsl.Logic.BuildMacros(kn, long, lua.eval("{B=1,A=2,C=3}"), "cat", cfg, lua.eval("{}"))
+        if not o.hideLeap or len(str(o.hide)) > 255:
+            p.append("long names: %d chars, leap %r" % (len(str(o.hide)), o.hideLeap))
+        lua, ns, errs, fire, tick = druid_at(40, "STUB.form = 3")
+        p += errs
+        lua.execute('OneKeyDruidDB.quests = false STUB.buffs = { Prowl = true, ["Mark of the Wild"] = true, Thorns = true }')
+        lua.execute('STUB.click("OneKeyDruidButton", true)')
+        p += lua_list(tick(400, 0.25))
+        away = lambda: [x for x in lua_list(lua.eval("STUB.shown")) if "Going AFK" in str(x)]
+        if away():
+            p.append("asked to press Ctrl while hidden: %r" % away()[-1])
+        lua.execute('STUB.buffs = { ["Mark of the Wild"] = true, Thorns = true }')
+        p += lua_list(tick(20, 0.25))
+        if not away():
+            p.append("no away hint out of stealth")
         return p
 
     @S.test("log: warnings and the AFK alarm are written (W), the meter's damage by spell after a fight (Y), a finisher's combo points")
@@ -5574,6 +5624,36 @@ def main():
         errs += lua_list(lua.eval("STUB.fire")("PLAYER_LOGIN"))
         return lua, ns, errs
 
+    @S.test("solo: hand-ins in other zones are a round, zone by zone with the most first; here they follow one another")
+    def _():
+        p = []
+        done = (12, 9, 65)
+        setup = 'STUB.quests = { %s } STUB.questDone = {} ' % ", ".join(
+            '{ questID = %d, title = "Q%d", level = 12 }' % (i, i) for i in done)
+        setup += " ".join("STUB.questDone[%d] = true" % i for i in done)
+        lua, ns, errs = quest_session(12, 1429, 42, 65, setup)
+        p += errs
+        ns.QH.Refresh(12)
+        rows = list(ns.QH.Plan(False).values())
+        at = [i for i, r in enumerate(rows) if r.sep and "Hand-in round elsewhere" in r.sep]
+        if not at:
+            return p + ["no round: %r" % [str(r.sep or r.head) for r in rows][:8]]
+        sep = str(rows[at[0]].sep)
+        counts = [int(x.rsplit(" ", 1)[1]) for x in sep.split(": ", 1)[1].split(" \u00b7 ")]
+        got = []
+        for r in rows[at[0] + 1:]:
+            if r.sep:
+                break
+            got.append((r.e.kind, r.e.p.map if r.e.p else None, r.e.q.id))
+        if sum(counts) != 3 or counts != sorted(counts, reverse=True) or len(got) != 3:
+            p.append("the round %r holds %r" % (sep, got))
+        if any(k != "hand" for k, _, _ in got):
+            p.append("not only hand-ins in the round: %r" % got)
+        maps = [m for _, m, _ in got]
+        if len([m for i, m in enumerate(maps) if i == 0 or maps[i - 1] != m]) != len(set(maps)):
+            p.append("a zone is visited twice: %r" % got)
+        return p
+
     @S.test("solo: the rating - elite and dungeon need a group, mobs or a quest 3 levels over are too hard, the game's tag wins")
     def _():
         p = []
@@ -5751,8 +5831,8 @@ def main():
         if not ok:
             return p + ["QH.Plan raised: %s" % plan]
         heads = [str(r.sep or r.head) for r in plan.values()]
-        if not any("Elsewhere" in h for h in heads) or not any("The People's Militia" in h for h in heads):
-            p.append("the hand-in on another map is not listed under Elsewhere: %r" % heads[-4:])
+        if not any("Hand-in round elsewhere" in h for h in heads) or not any("The People's Militia" in h for h in heads):
+            p.append("the hand-in on another map is not in the hand-in round: %r" % heads[-4:])
         ns.QL.Toggle()
         ok, err = ns.QL.Refresh(True)
         if not ok or len(list(ns.QL.Rows().values())) < 2:
