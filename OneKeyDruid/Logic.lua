@@ -1385,10 +1385,11 @@ end
 -- What "DO NOT PULL: too strong (...)" says. An elite holds the key from four
 -- levels under you up: a bare "-2" read as a weak mob (the log of 28.12.), so
 -- the word goes before the difference.
-function Logic.HoldWhy(diff, class)
+function Logic.HoldWhy(diff, class, lang)
 	if diff >= 99 then return "??" end
 	local boss = (class == "worldboss" and "boss") or ((class == "elite" or class == "rareelite") and "elite")
 	if not boss then return ("%+d"):format(diff) end
+	if lang == "fi" then boss = boss == "boss" and "pomo" or "eliitti" end
 	return ("%s %+d"):format(boss, diff)
 end
 

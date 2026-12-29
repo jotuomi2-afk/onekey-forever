@@ -19,7 +19,7 @@ local function macroText(t) return (ns.Ranks and ns.Ranks.MacroText) and ns.Rank
 local _, CLASS = UnitClass("player")
 if CLASS ~= "DRUID" then return end
 
-local VERSION = "0.62.0"
+local VERSION = "0.62.1"
 local BUTTON = "OneKeyDruidButton"
 -- The buttons of the modifier keys.
 local NAMES = { heal = "OneKeyDruidHeal", cc = "OneKeyDruidStop", behind = "OneKeyDruidBehind",
@@ -635,6 +635,12 @@ local function rageText(now, key)
 	return "|cffff8040" .. tr("cRage", N.enrage, own.stunKey(key), N.bash) .. "|r"
 end
 
+-- A cat's two presses start with the shift to bear: short of mana for it,
+-- the first does nothing (0.62.1: the cast and stun hints too).
+function own.bearMana()
+	return usable(known.direbear and N.direbear or N.bear)
+end
+
 local function interruptText(now, form, key, sos, target, isRooted)
 	if target ~= "hostile" then return nil end
 	if db.interrupt == false or not (ns.TargetCast and ns.TargetCast.Active(now)) then return nil end
@@ -651,7 +657,7 @@ local function interruptText(now, form, key, sos, target, isRooted)
 	-- Outside bear form (mostly a cat) only against a player. In the log of
 	-- 0.49.1 the text came in 44 cat fights against mobs and the key was
 	-- pressed in none; 0.61.0 tried it again for a day: 58 times, no Bash.
-	if not playerClass() then return nil end
+	if not playerClass() or not own.bearMana() then return nil end
 	return half("|cffff8040" .. tr("cCastCat", own.stunKey(key), N.bash) .. "|r", now)
 end
 
@@ -690,6 +696,7 @@ local function stunText(now, form, key, target)
 		if usable(N.bash) then return half("|cffff8040" .. tr("cStun", own.stunKey(key), N.bash) .. "|r", now) end
 		return rageText(now, key)
 	end
+	if not own.bearMana() then return nil end
 	return half("|cffff8040" .. tr("cStunCat", own.stunKey(key), N.bash) .. "|r", now)
 end
 
@@ -704,7 +711,7 @@ function own.stunHeal(now, form, key, target)
 		return "|cffff8040" .. tr("cStunHeal", own.stunKey(key), own.healKey(key)) .. "|r"
 	end
 	-- short of mana for the bear, the first of the two presses does nothing
-	if not usable(known.direbear and N.direbear or N.bear) then return nil end
+	if not own.bearMana() then return nil end
 	return "|cffff8040" .. tr("cStunHealCat", own.stunKey(key), own.healKey(key)) .. "|r"
 end
 
@@ -1834,7 +1841,7 @@ local function update()
 				local diff = lvl > 0 and (lvl - mine) or 99
 				if not db.brave and not (versus and (lvl > 0 or own.zone())) and (diff >= 3 or ((class == "elite" or class == "rareelite") and diff > -5) or class == "worldboss") then
 					action = "hold"
-					label = "|cffff3030" .. tr("hold", Logic.HoldWhy(diff, class)) .. "|r"
+					label = "|cffff3030" .. tr("hold", Logic.HoldWhy(diff, class, db.lang)) .. "|r"
 				end
 			end
 			if action ~= "hold" then label = tr(red and "danger" or "fight", key) end

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.62.1
+
+- Druid cat against a player: "CASTING! / STUN! Shift+F twice" is shown only
+  with mana for the bear, as MANY HITS already was. REQ-142.
+- Finnish: "DO NOT PULL" says "eliitti" and "pomo".
+
 ## 0.62.0
 
 The owner, 28.12.2026: the three ideas from the log analysis.

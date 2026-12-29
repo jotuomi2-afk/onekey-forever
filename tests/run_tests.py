@@ -2035,6 +2035,8 @@ def main():
         got = [why(-2, "elite"), why(0, "rareelite"), why(4, "elite"), why(3, "normal"), why(1, "worldboss"), why(99, "elite")]
         if got != ["elite -2", "elite +0", "elite +4", "+3", "boss +1", "??"]:
             p.append("hold reasons: %r" % got)
+        if [why(-2, "elite", "fi"), why(1, "worldboss", "fi")] != ["eliitti -2", "pomo +1"]:
+            p.append("hold reasons in Finnish: %r" % [why(-2, "elite", "fi"), why(1, "worldboss", "fi")])
         return p
 
     @S.test("druid: the heal hint is heard once a fight and not with sound off; Ctrl+G leaves Prowl on a second press")
@@ -4110,6 +4112,17 @@ def main():
             h = hud(*args)
             if bad in h:
                 p.append("%r: the HUD says %r" % (args, h))
+        # short of mana for the bear, a cat is not told to press Shift+F twice
+        for casting, mark in ((True, "CASTING!"), (False, "STUN!")):
+            args = (True, False, 3, "WARRIOR", casting)
+            h = hud(*args)
+            if mark + " Shift+F twice" not in h:
+                p.append("cat with mana: %r" % h)
+            lua.execute('STUB.usable = { ["Bear Form"] = false, ["Dire Bear Form"] = false }')
+            p += lua_list(tick(2, 0.25))
+            h = str(ns.DruidHud() or "")
+            if mark + " Shift+F twice" in h:
+                p.append("cat without mana for the bear: %r" % h)
         # a client that answers by id only (the name ends in a bracket)
         hud(False, None)
         lua.execute("STUB.inRange = { Bash = false, [16979] = true }")

@@ -229,6 +229,7 @@ point to several tests; names are matched on their beginning.
 | REQ-139 | The quest list: hand-ins in other zones as a round, zone by zone, most first; on this map one follows the other | solo: hand-ins in other zones |
 | REQ-140 | The bear heal hint is heard once a fight, not with sound off | druid: the heal hint is heard once |
 | REQ-141 | Ctrl + emergency key as Prowl (no Shadowmeld) leaves Prowl on a second press | druid: the heal hint is heard once |
+| REQ-142 | A cat is told "Shift+F twice" for a cast or a stun only with mana for the bear | druid: Feral Charge on Ctrl+G |
 | REQ-135 | Druid Bash hints: a mob's cast not to a cat (a player's is); many hits with Bash ready names stun then heal; none while Pounce holds | druid: many hits from a mob with Bash ready |
 
 ## 6. Threat model (STRIDE)
