@@ -233,7 +233,7 @@ def run_session(lua, with_target=True):
     errs += lua_list(lua.eval("STUB.fire")("PLAYER_REGEN_ENABLED"))
     errs += lua_list(lua.eval("STUB.tick")(10, 0.25))
     for cmd in ["", "status", "quests", "where", "go", "skip", "skip clear", "herbs", "brave off",
-                "alarm on", "lang en", "lang fi", "runtest", "report", "session", "presses"]:
+                "alarm on", "lang fi", "runtest", "report", "session", "presses"]:
         e = lua.eval("STUB.slash")(cmd)
         if e:
             errs.append("/okd %s: %s" % (cmd, e))
@@ -514,38 +514,30 @@ def main():
                 errs.append("only %d buttons got type=macro after the fight" % len(types))
             return errs
 
-    @S.test("lang: English is the default, also for an old Finnish setting")
+    @S.test("lang: English only, an old Finnish setting is dropped")
     def _():
         p = []
         for cls, cid in (("DRUID", 11), ("MAGE", 8)):
-            for old in (None, "fi"):
-                lua = new_lua()
-                spells = druid_spells(20) if cls == "DRUID" else \
-                    {v[1]: v[2] for v in load_addon(new_lua(), ["Classes.lua"])[0].CLASSES[cls].spells.values()}
-                set_class(lua, cls, cid, 20, spells)
-                lua.execute("STUB.buffs = {}")
-                if old:
-                    lua.execute('OneKeyDruidDB = { lang = "fi" }')
-                ns, errs = load_addon(lua)
-                p += errs
-                fire = lua.eval("STUB.fire")
-                for e in ("ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD"):
-                    p += lua_list(fire(e, "OneKeyDruid"))
-                lang = lua.eval("OneKeyDruidDB.lang")
-                if lang != "en":
-                    p.append("%s (old %s): lang is %r" % (cls.lower(), old, lang))
-                # /okd lang fi still sticks after the move
-                lua.eval("STUB.slash")("lang fi")
-                for e in ("ADDON_LOADED",):
-                    p += lua_list(fire(e, "OneKeyDruid"))
-                if lua.eval("OneKeyDruidDB.lang") != "fi":
-                    p.append("%s: /okd lang fi did not stick" % cls.lower())
-        for f in ("Core.lua", "OneKey.lua"):
-            src = read(os.path.join(ADDON, f))
-            m = re.search(r"\ben = \{(.*?)\n\t\},?\n|\ben = \{([^\n]*)\}", src, re.S)
-            body = (m.group(1) or m.group(2)) if m else ""
-            if re.search("[\u00e4\u00f6]", body):
-                p.append("%s: Finnish letters in the English texts" % f)
+            lua = new_lua()
+            spells = druid_spells(20) if cls == "DRUID" else \
+                {v[1]: v[2] for v in load_addon(new_lua(), ["Classes.lua"])[0].CLASSES[cls].spells.values()}
+            set_class(lua, cls, cid, 20, spells)
+            lua.execute('STUB.buffs = {} OneKeyDruidDB = { lang = "fi", langSet = 29, version = 29 }')
+            ns, errs = load_addon(lua)
+            p += errs
+            fire = lua.eval("STUB.fire")
+            for e in ("ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD"):
+                p += lua_list(fire(e, "OneKeyDruid"))
+            lang = lua.eval("OneKeyDruidDB.lang")
+            if lang is not None:
+                p.append("%s: the old language setting is still there: %r" % (cls.lower(), lang))
+            lua.eval("STUB.slash")("lang fi")
+            if lua.eval("OneKeyDruidDB.lang") is not None:
+                p.append("%s: /okd lang fi still sets a language" % cls.lower())
+        for f in sorted(os.listdir(ADDON)):
+            if f.endswith(".lua") and not f.startswith("QuestData"):
+                if re.search("[\u00e4\u00f6\u00c4\u00d6]", read(os.path.join(ADDON, f))):
+                    p.append("%s: Finnish letters" % f)
         return p
 
     @S.test("druid: rooted, the HUD says Shift+G breaks free; from caster form Ctrl+G brings you back")
@@ -994,7 +986,7 @@ def main():
         p += lua_list(tick(4, 0.25))
         if any("ELITE" in t for t in shown()):
             p.append("the elite hint still covers the other hints ten seconds into the fight")
-        # three attackers: the HUD names both keys, in both languages
+        # three attackers: the HUD names both keys
         lua.execute("""STUB.targetClass = "normal" STUB.shown = {}
             C_NamePlate.GetNamePlates = function()
               local t = {} for i = 1, 3 do t[i] = { namePlateUnitToken = "nameplate" .. i } end return t end
@@ -1006,12 +998,8 @@ def main():
             p.append("three attackers and no hint to run: %r" % shown()[-3:])
         lua.execute("STUB.combat = false")
         p += lua_list(fire("PLAYER_REGEN_ENABLED"))
-        lua.eval("STUB.slash")("lang fi")
-        lua.execute("STUB.combat = true STUB.shown = {}")
+        lua.execute("STUB.combat = true")
         p += lua_list(fire("PLAYER_REGEN_DISABLED"))
-        p += lua_list(tick(4, 0.25))
-        if not any("3 VIHOLLISTA: Alt+G pakenee (G kestää)" in t for t in shown()):
-            p.append("the Finnish hint with three attackers: %r" % shown()[-3:])
         # cooldowns the client keeps secret: Dash is counted from the player's own cast
         lua.execute("""STUB.combat = false
             C_Spell.GetSpellCooldown = function() return { startTime = STUB_secret(), duration = STUB_secret() } end""")
@@ -2035,8 +2023,6 @@ def main():
         got = [why(-2, "elite"), why(0, "rareelite"), why(4, "elite"), why(3, "normal"), why(1, "worldboss"), why(99, "elite")]
         if got != ["elite -2", "elite +0", "elite +4", "+3", "boss +1", "??"]:
             p.append("hold reasons: %r" % got)
-        if [why(-2, "elite", "fi"), why(1, "worldboss", "fi")] != ["eliitti -2", "pomo +1"]:
-            p.append("hold reasons in Finnish: %r" % [why(-2, "elite", "fi"), why(1, "worldboss", "fi")])
         return p
 
     @S.test("druid: the heal hint is heard once a fight and not with sound off; Ctrl+G leaves Prowl on a second press")
@@ -5559,7 +5545,7 @@ def main():
             ns, errs = load_addon(lua, ["QuestData.lua", "QuestHelp.lua"])
             p += errs
             best = ns.QH.Refresh(level)
-            hint = ns.QH.Hint(True)
+            hint = ns.QH.Hint()
             if not hint:
                 p.append("%s level %d: no hint" % (zone, level))
             # nothing for the Horde or for another class
@@ -5647,7 +5633,7 @@ def main():
         lua, ns, errs = quest_session(12, 1429, 42, 65, setup)
         p += errs
         ns.QH.Refresh(12)
-        rows = list(ns.QH.Plan(False).values())
+        rows = list(ns.QH.Plan().values())
         at = [i for i, r in enumerate(rows) if r.sep and "Hand-in round elsewhere" in r.sep]
         if not at:
             return p + ["no round: %r" % [str(r.sep or r.head) for r in rows][:8]]
@@ -5705,7 +5691,7 @@ def main():
         lua, ns, errs = quest_session(14, 1436, 56, 47, setup)
         p += errs
         ns.QH.Refresh(14)
-        plan = [r for r in ns.QH.Plan(False).values()]
+        plan = [r for r in ns.QH.Plan().values()]
         if not plan:
             return p + ["no plan for Westfall at level 14"]
         heads = [str(r.sep or r.head) for r in plan]
@@ -5734,7 +5720,7 @@ def main():
         # the hint never names a quest that needs a group while a solo one is there
         best = ns.QH.Refresh(14)
         if best and best[2].kind != "hand" and best[2].rate in ("group", "hard"):
-            p.append("the hint names a %s quest: %s" % (best[2].rate, ns.QH.Hint(False)))
+            p.append("the hint names a %s quest: %s" % (best[2].rate, ns.QH.Hint()))
         return p
 
     @S.test("druid: a bear skips Rejuvenation before the form against a mob two levels under")
@@ -5814,7 +5800,7 @@ def main():
         lua, ns, errs = quest_session(10, 1438, 45, 50, setup)
         p += errs
         ns.QH.Refresh(10)
-        heads = [str(r.sep or r.head) for r in ns.QH.Plan(False).values()]
+        heads = [str(r.sep or r.head) for r in ns.QH.Plan().values()]
         if not any("Hand in: The Glowing Fruit" in h for h in heads):
             p.append("the hand-in does not use the game's title: %r" % heads[:3])
         bad = [h for h in heads if "<UNUSED>" in h or "<NYI>" in h.upper() or "<TXT>" in h]
@@ -5825,7 +5811,7 @@ def main():
             lua2, ns2, errs2 = quest_session(lvl, 1438, 45, 50)
             p += errs2
             ns2.QH.Refresh(lvl)
-            for r in ns2.QH.Plan(False).values():
+            for r in ns2.QH.Plan().values():
                 h = str(r.sep or r.head)
                 if "<" in h:
                     p.append("level %d: a placeholder title is offered: %s" % (lvl, h))
@@ -5857,7 +5843,7 @@ def main():
             ns, errs2 = load_addon(lua, ["QuestData.lua", "QuestDataNew.lua", "QuestHelp.lua"])
             p += errs + errs2
             ns.QH.Refresh(lvl)
-            rows = [r for r in ns.QH.Plan(False).values() if not r.sep and r.e.kind == "take" and r.e.d < 999]
+            rows = [r for r in ns.QH.Plan().values() if not r.sep and r.e.kind == "take" and r.e.d < 999]
             if rows:
                 p.append("%s on map %d is offered %d quests of the other side, e.g. %s" % (fac, mapid, len(rows), rows[0].head))
         return p
@@ -5870,7 +5856,7 @@ def main():
         lua, ns, errs = quest_session(14, 1436, 56, 47, setup)
         p += errs
         ns.QH.Refresh(14)
-        plan = [r for r in ns.QH.Plan(False).values()]
+        plan = [r for r in ns.QH.Plan().values()]
         heads = [str(r.sep or r.head) for r in plan]
         sep = next((i for i, h in enumerate(heads) if h.startswith("Not on your own")), None)
         at = next((i for i, r in enumerate(plan) if not r.sep and r.e.q.id == 102), None)
@@ -5880,7 +5866,7 @@ def main():
         lua, ns, errs = quest_session(10, 1429, 24, 78)
         p += errs
         ns.QH.Refresh(10)
-        rows = [r for r in ns.QH.Plan(False).values() if not r.sep and "Hogger" in str(r.head)]
+        rows = [r for r in ns.QH.Plan().values() if not r.sep and "Hogger" in str(r.head)]
         if not rows or rows[0].rate != "group" or "elite" not in str(rows[0].head):
             p.append("Wanted: Hogger is not offered as an elite quest: %r" % [str(r.head) for r in rows])
         return p
@@ -5891,7 +5877,7 @@ def main():
         lua, ns, errs = quest_session(6, 2521, 48, 78, 'STUB.questTitles = {}')
         p += errs
         ns.QH.Refresh(6)
-        plan = [r for r in ns.QH.Plan(False).values() if not r.sep]
+        plan = [r for r in ns.QH.Plan().values() if not r.sep]
         new = [r for r in plan if r.rate == "new"]
         if not new:
             return p + ["no Forever quest offered on Zephras Isle (map 2521) at level 6: %r" % [str(r.head) for r in plan[:5]]]
@@ -5900,7 +5886,7 @@ def main():
         qid = new[0].e.q.id
         lua.execute('STUB.questTitles[%d] = "A Wind From The Isle"' % qid)
         ns.QH.Refresh(6)
-        plan = [r for r in ns.QH.Plan(False).values() if not r.sep and r.e.q.id == qid]
+        plan = [r for r in ns.QH.Plan().values() if not r.sep and r.e.q.id == qid]
         if not plan or "A Wind From The Isle" not in str(plan[0].head):
             p.append("the server's title is not used once known: %r" % [str(r.head) for r in plan])
         # a quest of the log no data file knows: the game's own point is the place
@@ -5910,7 +5896,7 @@ def main():
         lua, ns, errs = quest_session(6, 2521, 48, 78, setup)
         p += errs
         ns.QH.Refresh(6)
-        rows = [r for r in ns.QH.Plan(False).values() if not r.sep and r.e.q.id == 999001]
+        rows = [r for r in ns.QH.Plan().values() if not r.sep and r.e.q.id == 999001]
         if not rows or "Tide Crawler slain: 0/6" not in str(rows[0].head) or "52,71" not in str(rows[0].head) or not rows[0].go:
             p.append("an unknown quest does not use the game's point and count: %r" % [str(r.head) for r in rows])
         return p
@@ -5969,7 +5955,7 @@ def main():
             return errs
         bench = lua.eval("""function(QH, n)
             local t = os.clock()
-            for i = 1, n do QH.Refresh(20) QH.Hint(true) end
+            for i = 1, n do QH.Refresh(20) QH.Hint() end
             return (os.clock() - t) / n * 1000
         end""")
         bench(ns.QH, 5)  # warm up

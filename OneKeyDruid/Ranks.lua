@@ -170,9 +170,7 @@ function R.MacroText(text)
 	-- left: say once what helps
 	if ok and stuck and not warned then
 		warned = true
-		print("|cff7fd4ffOneKey|r " .. ((OneKeyDruidDB and OneKeyDruidDB.lang == "fi")
-			and "monta uutta rankia: kirjoita /reload, jotta F:n ketjut etenevät"
-			or "many new ranks: type /reload so that F's chains move on"))
+		print("|cff7fd4ffOneKey|r " .. "many new ranks: type /reload so that F's chains move on")
 	end
 	return ok and out or text
 end
@@ -185,7 +183,7 @@ local function run(say)
 	-- nil: not now (settings not loaded yet, in combat, cursor busy): try later
 	pending = not ok or done == nil
 	if ok and done and #done > 0 and say then
-		say(((OneKeyDruidDB and OneKeyDruidDB.lang == "fi") and "toimintapalkki päivitetty: " or "action bars updated: ")
+		say("action bars updated: "
 			.. table.concat(done, ", "))
 	end
 end

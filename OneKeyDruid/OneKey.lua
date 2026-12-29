@@ -19,7 +19,7 @@ local Logic = ns.Logic
 -- starts the /castsequence lines afresh)
 local function macroText(t) return (ns.Ranks and ns.Ranks.MacroText) and ns.Ranks.MacroText(t) or t end
 
-local VERSION = "0.62.1"
+local VERSION = "0.63.0"
 local PREFIX = "|cff7fd4ffOneKey|r "
 local LIMIT = 255
 local NAMES = { fight = "OneKeyMain", heal = "OneKeyHeal", cc = "OneKeyAlt", behind = "OneKeyCtrl",
@@ -447,28 +447,18 @@ end
 ---------------------------------------------------------------------------
 
 local TEXT = {
-	en = { target = "%s: find a target", fight = "%s: attack", buff = "%s: buff (%s)", conjure = "%s: conjure (%s)",
-		hold = "DO NOT PULL: too strong (%s). /okd brave on", dead = "You are dead", mounted = "Mounted",
-		cFight = "%s: fight", cMany = "%d enemies: press %s or run", run = "RUN AWAY!  %s",
-		low = "LOW HEALTH   press %s", drinkHint = "Low mana: Alt+%s to eat and drink",
-		afk = "Going AFK? Ctrl+%s: hide", noClass = "no list for this class yet",
-		aMelee = "IN MELEE: Ctrl+%s  %s, then step back and %s", aNova = "IN MELEE: Shift+%s  %s", aLance = "FROZEN: step back, Shift+%s x2  %s + %s",
-		aBack = "FROZEN: step back, %s", aCone = "WINTER'S CHILL x%d: close in, Ctrl+%s until %s",
-		aShield = "%s: Ctrl+%s", aKey = "%s: %s%s", aNovaKey = "IN MELEE: %s  %s, then %s", aCast = "CASTING! %s: %s", aStun = "STUN! %s: %s", aHalf = " - half (DR)", aQuarter = " - a quarter (DR)", aImmune = "STUNS WILL NOT HOLD HIM (DR): %d s", stun = " (stun lock)", pvp = " (PvP)", aBehind = "%s!  If it is stunned, get behind it: %s%s  %s",
-		aRange = "OUT OF %s RANGE: step closer, %s waits", aProc = "%s GLOWS: Shift+%s x2  %s + %s", aProcNext = "%s GLOWS: Shift+%s  %s", aProcBar = "%s GLOWS: cast it now" },
-	fi = { target = "%s: etsi kohde", fight = "%s: hyökkää", buff = "%s: buffaa (%s)", conjure = "%s: loihdi (%s)",
-		hold = "ÄLÄ VEDÄ: liian vahva (%s). /okd brave on", dead = "Olet kuollut", mounted = "Ratsailla",
-		cFight = "%s: taistele", cMany = "%d vihollista: paina %s tai pakene", run = "PAKENE!  %s",
-		low = "VÄHÄN HP:TA   paina %s", drinkHint = "Mana vähissä: Alt+%s syö ja juo",
-		afk = "Menossa AFK? Ctrl+%s: piiloon", noClass = "tälle luokalle ei vielä ole listaa",
-		aMelee = "LÄHITAISTELU: Ctrl+%s  %s, sitten taakse ja %s", aNova = "LÄHITAISTELU: Shift+%s  %s", aLance = "JÄÄSSÄ: peräänny, Shift+%s x2  %s + %s",
-		aBack = "JÄÄSSÄ: peräänny, %s", aCone = "WINTER'S CHILL x%d: lähelle, Ctrl+%s kunnes %s",
-		aShield = "%s: Ctrl+%s", aKey = "%s: %s%s", aNovaKey = "LÄHITAISTELU: %s  %s, sitten %s", aCast = "LOITSII! %s: %s", aStun = "TAINNUTA! %s: %s", aHalf = " - puolet (DR)", aQuarter = " - neljännes (DR)", aImmune = "TAINNUTUS EI PURE (DR): %d s", stun = " (stun-lukitus)", pvp = " (PvP)", aBehind = "%s!  Jos se on tainnutettu, taakse: %s%s  %s",
-		aRange = "%s EI YLLÄ: mene lähemmäs, %s odottaa", aProc = "%s HEHKUU: Shift+%s x2  %s + %s", aProcNext = "%s HEHKUU: Shift+%s  %s", aProcBar = "%s HEHKUU: casti se nyt" },
+	target = "%s: find a target", fight = "%s: attack", buff = "%s: buff (%s)", conjure = "%s: conjure (%s)",
+	hold = "DO NOT PULL: too strong (%s). /okd brave on", dead = "You are dead", mounted = "Mounted",
+	cFight = "%s: fight", cMany = "%d enemies: press %s or run", run = "RUN AWAY!  %s",
+	low = "LOW HEALTH   press %s", drinkHint = "Low mana: Alt+%s to eat and drink",
+	afk = "Going AFK? Ctrl+%s: hide", noClass = "no list for this class yet",
+	aMelee = "IN MELEE: Ctrl+%s  %s, then step back and %s", aNova = "IN MELEE: Shift+%s  %s", aLance = "FROZEN: step back, Shift+%s x2  %s + %s",
+	aBack = "FROZEN: step back, %s", aCone = "WINTER'S CHILL x%d: close in, Ctrl+%s until %s",
+	aShield = "%s: Ctrl+%s", aKey = "%s: %s%s", aNovaKey = "IN MELEE: %s  %s, then %s", aCast = "CASTING! %s: %s", aStun = "STUN! %s: %s", aHalf = " - half (DR)", aQuarter = " - a quarter (DR)", aImmune = "STUNS WILL NOT HOLD HIM (DR): %d s", stun = " (stun lock)", pvp = " (PvP)", aBehind = "%s!  If it is stunned, get behind it: %s%s  %s",
+	aRange = "OUT OF %s RANGE: step closer, %s waits", aProc = "%s GLOWS: Shift+%s x2  %s + %s", aProcNext = "%s GLOWS: Shift+%s  %s", aProcBar = "%s GLOWS: cast it now",
 }
 local function tr(key, ...)
-	local t = TEXT[db and db.lang] or TEXT.en
-	local f = t[key] or TEXT.en[key] or key
+	local f = TEXT[key] or key
 	if select("#", ...) > 0 then return f:format(...) end
 	return f
 end
@@ -730,7 +720,7 @@ local function decide()
 			local diff = lvl > 0 and (lvl - mine) or 99
 			-- not against another player, unless a skull (0.51.0; see Core.lua)
 			if not (playerTarget() and (lvl > 0 or battleground())) and (diff >= 3 or ((class == "elite" or class == "rareelite") and diff > -5) or class == "worldboss") then
-				return "", "|cffff3030" .. tr("hold", ns.Logic.HoldWhy(diff, class, db.lang)) .. "|r"
+				return "", "|cffff3030" .. tr("hold", ns.Logic.HoldWhy(diff, class)) .. "|r"
 			end
 		end
 		if wantShield(now) then
@@ -845,11 +835,11 @@ local function setNote()
 		if tk == "hostile" then
 			local name = UnitName("target")
 			local qt = not secret(name) and ns.QH and ns.QH.ForMob and ns.QH.ForMob(name)
-			if qt then text = "|cffffff00" .. (db.lang == "fi" and "Questiin: " or "Quest: ") .. qt .. "|r" end
+			if qt then text = "|cffffff00" .. "Quest: " .. qt .. "|r" end
 		else
 			local need = {}
-			if not water and powerType() == 0 then need[#need + 1] = db.lang == "fi" and "ei juomaa" or "no water" end
-			if not potion then need[#need + 1] = db.lang == "fi" and "ei parannuspottia" or "no healing potion" end
+			if not water and powerType() == 0 then need[#need + 1] = "no water" end
+			if not potion then need[#need + 1] = "no healing potion" end
 			if #need > 0 then text = "|cffffa040" .. table.concat(need, " · ") .. "|r" end
 			if Logic and Logic.Route and not secret(lvl) and lvl and not secret(zone) and zone then
 				local advice = Logic.Route(lvl, zone)
@@ -861,7 +851,7 @@ local function setNote()
 			end
 			if ns.QH and ns.QH.Refresh and db.quests ~= false then
 				if ns.QH.Age() > 5 then pcall(ns.QH.Refresh, lvl) end
-				local okH, hint = pcall(ns.QH.Hint, db.lang == "fi")
+				local okH, hint = pcall(ns.QH.Hint)
 				if okH and hint then text = (text and (text .. "\n") or "") .. "|cff66ccff" .. hint .. "|r" end
 			end
 		end
@@ -1205,7 +1195,7 @@ local function updateAlert(now)
 			local ok, _, f = pcall(UnitClass, "target")
 			class = (ok and not secret(f) and type(f) == "string") and f or "?"
 		end
-		ns.TargetCast.Show(class, now, db.lang, db.sound ~= false)
+		ns.TargetCast.Show(class, now, db.sound ~= false)
 	end
 	if text ~= shownAlert then
 		shownAlert = text
@@ -1606,9 +1596,8 @@ driver:SetScript("OnEvent", function(_, event, arg1, arg2, arg3)
 		db = OneKeyDruidDB
 		if db.key == nil then db.key = "F" end
 		if db.sos == nil then db.sos = "G" end
-		-- English by default; 0.29 moves every character to it once
-		-- (Finnish: /okd lang fi)
-		if db.lang == nil or (db.langSet or 0) < 29 then db.lang, db.langSet = "en", 29 end
+		-- 0.63: English only; the old language choice is dropped.
+		db.lang, db.langSet = nil, nil
 		-- the session log is on unless turned off (/okd log off)
 		if db.log == nil then db.log = true end
 	elseif event == "PLAYER_LOGIN" then
@@ -1674,10 +1663,10 @@ driver:SetScript("OnEvent", function(_, event, arg1, arg2, arg3)
 	elseif event == "MERCHANT_SHOW" then
 		local need = {}
 		if not water and powerType() == 0 and Logic and Logic.WaterFor and not (CL.conjure and known[CL.conjure.water]) then
-			need[#need + 1] = (db.lang == "fi" and "vettä: " or "water: ") .. Logic.WaterFor(UnitLevel("player"))
+			need[#need + 1] = "water: " .. Logic.WaterFor(UnitLevel("player"))
 		end
 		if not potion then need[#need + 1] = "Healing Potion" end
-		if #need > 0 then say((db.lang == "fi" and "osta: " or "buy: ") .. table.concat(need, " · ")) end
+		if #need > 0 then say("buy: " .. table.concat(need, " · ")) end
 	elseif event == "PLAYER_XP_UPDATE" then
 		logXp()
 	elseif event == "PLAYER_DEAD" then
@@ -1744,8 +1733,6 @@ SlashCmdList.ONEKEYDRUID = function(msg)
 			db.sos = k
 		end
 		bindKey()
-	elseif cmd == "lang" and (rest == "fi" or rest == "en") then
-		db.lang = rest
 	elseif cmd == "brave" then
 		db.brave = rest:lower() == "on"
 		say(db.brave and "the key pulls anything." or "the key will not pull mobs 3+ levels over you, elites or skulls.")
@@ -1825,7 +1812,7 @@ SlashCmdList.ONEKEYDRUID = function(msg)
 		end
 	else
 		say(VERSION .. " — " .. CLASS:lower())
-		print("  bind KEY · sos KEY|off · lang en|fi · brave on|off · alarm on|off · herbs on|off · cone on|off · opener 0-3|auto · crusader on|off · card on|off|<class>")
+		print("  bind KEY · sos KEY|off · brave on|off · alarm on|off · herbs on|off · cone on|off · opener 0-3|auto · crusader on|off · card on|off|<class>")
 		print("  solo [print|button] · quests · go · skip [clear] · where · status · ranks [on|off] · log on|off|clear")
 	end
 end

@@ -37,7 +37,7 @@ Class rotations follow the usual leveling advice: the warlock and priest put the
 ## Getting started
 
 1. Install, log in, type **`/okd bind F`** to pick your key.
-2. `/okd` lists every command (`status`, `quests`, `go`, `mode cat|bear|auto`, `log on|off`, `lang en|fi`, ...).
+2. `/okd` lists every command (`status`, `quests`, `go`, `mode cat|bear|auto`, `log on|off`, ...).
 
 ## Feedback and bugs
 

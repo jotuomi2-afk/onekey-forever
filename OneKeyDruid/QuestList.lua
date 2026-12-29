@@ -26,7 +26,6 @@ local function db()
 	OneKeyDruidDB = OneKeyDruidDB or {}
 	return OneKeyDruidDB
 end
-local function fi() return db().lang == "fi" end
 local function say(msg) print("|cff7fd4ffOneKey|r " .. msg) end
 
 local function level()
@@ -37,7 +36,7 @@ end
 
 local function paint()
 	if not frame then return end
-	local plan = QH.Plan(fi())
+	local plan = QH.Plan()
 	local maxOff = math.max(0, #plan - ROWS)
 	if offset > maxOff then offset = maxOff end
 	shownRows = {}
@@ -59,11 +58,9 @@ local function paint()
 	end
 	local zone = GetRealZoneText and GetRealZoneText()
 	if (issecretvalue and issecretvalue(zone)) or type(zone) ~= "string" then zone = "" end
-	frame.title:SetText(((fi() and "Yksin tehtävät questit: %s" or "Quests on your own: %s")):format(zone or ""))
-	frame.foot:SetText(#plan == 0 and (fi() and "Ei mitään tällä alueella. /okd where kertoo seuraavan alueen."
-		or "Nothing in this zone. /okd where names the next zone.")
-		or (fi() and "Vasen: karttamerkki ja nuoli · Oikea: ohita · Rulla: selaa"
-			or "Left: map pin and arrow · Right: skip · Wheel: scroll"))
+	frame.title:SetText(("Quests on your own: %s"):format(zone or ""))
+	frame.foot:SetText(#plan == 0 and ("Nothing in this zone. /okd where names the next zone.")
+		or ("Left: map pin and arrow · Right: skip · Wheel: scroll"))
 end
 
 -- force: a click or the window opening. The walk through the quest data
@@ -83,7 +80,7 @@ function QL.Press(i, button)
 	if not r or r.sep then return nil end
 	if button == "RightButton" then
 		local t = QH.Skip(r.e)
-		say((fi() and "ohitettu: %s (/okd skip clear palauttaa)" or "left out: %s (/okd skip clear brings it back)"):format(tostring(t)))
+		say(("left out: %s (/okd skip clear brings it back)"):format(tostring(t)))
 		refresh(true)
 		return "skip"
 	end
@@ -91,11 +88,11 @@ function QL.Press(i, button)
 	if ok then
 		say(r.head)
 		if r.sub and r.sub ~= "" then say("  " .. r.sub) end
-		say((fi() and "  karttamerkki ja nuoli: %s" or "  map pin and arrow: %s"):format(tostring(name)))
+		say(("  map pin and arrow: %s"):format(tostring(name)))
 		return "go"
 	end
 	say(r.head)
-	say(fi() and "  paikkaa ei tiedetä; katso pelin omaa questiseurantaa." or "  no place known; see the game's own quest tracker.")
+	say("  no place known; see the game's own quest tracker.")
 	return "none"
 end
 
@@ -195,9 +192,9 @@ end
 function QL.Slash(rest)
 	if rest == "print" then
 		pcall(QH.Refresh, level())
-		local okP, plan = pcall(QH.Plan, fi())
+		local okP, plan = pcall(QH.Plan)
 		if not okP then say(tostring(plan)) return end
-		if #plan == 0 then say(fi() and "ei mitään tällä alueella." or "nothing in this zone.") end
+		if #plan == 0 then say("nothing in this zone.") end
 		for i = 1, math.min(14, #plan) do
 			local r = plan[i]
 			say(r.sep or r.head)

@@ -234,7 +234,7 @@ local function nearest(p, map, x, y)
 	return best, bd or 999
 end
 
-local function titleOf(q, fi)
+local function titleOf(q)
 	if q.title then return q.title end
 	local C = C_QuestLog
 	if C and C.GetTitleForQuestID then
@@ -246,7 +246,7 @@ local function titleOf(q, fi)
 			pcall(C.RequestLoadQuestByID, q.id)
 		end
 	end
-	return (fi and "Uusi Forever-quest #%d" or "New Forever quest #%d"):format(q.id)
+	return ("New Forever quest #%d"):format(q.id)
 end
 
 ---------------------------------------------------------------------------
@@ -513,28 +513,28 @@ local function where(e)
 	return s
 end
 
--- one entry as a line: what to do and where; fi: Finnish
-local function line(e, fi)
-	local title = titleOf(e.q, fi)
+-- one entry as a line: what to do and where
+local function line(e)
+	local title = titleOf(e.q)
 	if e.kind == "hand" then
 		if e.p and e.p.name then
-			return (fi and "Palauta: %s → %s (%s)" or "Hand in: %s → %s (%s)"):format(title, e.p.name, where(e))
+			return ("Hand in: %s → %s (%s)"):format(title, e.p.name, where(e))
 		end
-		return (fi and "Palauta: %s (%s)" or "Hand in: %s (%s)"):format(title, where(e))
+		return ("Hand in: %s (%s)"):format(title, where(e))
 	elseif e.kind == "take" then
 		if e.p and e.p.name then
-			return (fi and "Ota: %s @ %s (%s)" or "Take: %s @ %s (%s)"):format(title, e.p.name, where(e))
+			return ("Take: %s @ %s (%s)"):format(title, e.p.name, where(e))
 		end
-		return (fi and "Ota: %s (%s)" or "Take: %s (%s)"):format(title, where(e))
+		return ("Take: %s (%s)"):format(title, where(e))
 	end
-	return (fi and "Tee: %s (%s)" or "Do: %s (%s)"):format(e.what or title, where(e))
+	return ("Do: %s (%s)"):format(e.what or title, where(e))
 end
 
 -- the line for the HUD
-function QH.Hint(fi)
+function QH.Hint()
 	local b = state.best
 	if not b then return nil end
-	return line(b[2], fi)
+	return line(b[2])
 end
 
 -- the quest a target is needed for, by its name
@@ -549,16 +549,13 @@ function QH.Age() return GetTime() - (state.at or 0) end
 ---------------------------------------------------------------------------
 
 local WHY = {
-	en = { group = "needs a group", hard = "too high for now", low = "little XP", new = "new in Forever",
-		unsure = "place not known: a dungeon, or a summoned target",
-		elite = "elite", dungeon = "dungeon" },
-	fi = { group = "vaatii ryhmän", hard = "vielä liian korkea", low = "vähän XP:tä", new = "uusi Foreverissa",
-		unsure = "paikkaa ei tiedetä: dungeon tai kutsuttava kohde",
-		elite = "eliitti", dungeon = "dungeon" },
+	group = "needs a group", hard = "too high for now", low = "little XP", new = "new in Forever",
+	unsure = "place not known: a dungeon, or a summoned target",
+	elite = "elite", dungeon = "dungeon",
 }
 
-local function reason(e, fi)
-	local W = fi and WHY.fi or WHY.en
+local function reason(e)
+	local W = WHY
 	if e.rate == "group" then
 		local f = e.q.flags or ""
 		if f:find("D", 1, true) then return W.dungeon end
@@ -621,19 +618,19 @@ end
 -- one walk through what a single player can take and do here (always the
 -- nearest next, by worth), then what is left out and why, then the hand-in
 -- round in other zones and the nearest other things there. Each row: { e = entry, head, sub, rate, go }.
-function QH.Plan(fi, max)
+function QH.Plan(max)
 	local L = state.lists
 	if not L then return {} end
-	if state.plan and state.planFi == fi then return state.plan end
+	if state.plan then return state.plan end
 	max = max or 40
 	local rows, apart, far, turn = {}, {}, {}, {}
 	local seenWork = {}
 	local function row(e, list)
 		local lvl = e.g and e.g.level or e.q.level or 0
 		local tag = e.q.new and not e.g and (e.q.min > 0 and ("%d+"):format(e.q.min) or "?") or tostring(lvl)
-		local why = reason(e, fi)
+		local why = reason(e)
 		list[#list + 1] = { e = e, rate = e.rate, go = e.pt ~= nil,
-			head = ("[%s] %s"):format(tag, line(e, fi)) .. (why and ("  — " .. why) or ""),
+			head = ("[%s] %s"):format(tag, line(e)) .. (why and ("  — " .. why) or ""),
 			sub = task(e) }
 	end
 	-- the walk starts where the last hand-in on this map leaves you
@@ -674,7 +671,7 @@ function QH.Plan(fi, max)
 	local out = {}
 	for _, r in ipairs(rows) do out[#out + 1] = r end
 	if #apart > 0 then
-		out[#out + 1] = { sep = fi and "Ei yksin juuri nyt:" or "Not on your own right now:" }
+		out[#out + 1] = { sep = "Not on your own right now:" }
 		table.sort(apart, function(a, b) return a.d < b.d end)
 		for i = 1, math.min(8, #apart) do row(apart[i], out) end
 	end
@@ -684,14 +681,14 @@ function QH.Plan(fi, max)
 	end
 	if #turn > 0 then
 		local order, counts = round(turn)
-		out[#out + 1] = { sep = (fi and "Palautuskierros muualla: " or "Hand-in round elsewhere: ") .. counts }
+		out[#out + 1] = { sep = "Hand-in round elsewhere: " .. counts }
 		for i = 1, math.min(20, #order) do row(order[i], out) end
 	end
 	if #far > 0 then
-		out[#out + 1] = { sep = fi and "Muualla:" or "Elsewhere:" }
+		out[#out + 1] = { sep = "Elsewhere:" }
 		for i = 1, math.min(6, #far) do row(far[i], out) end
 	end
-	state.plan, state.planFi = out, fi
+	state.plan = out
 	return out
 end
 

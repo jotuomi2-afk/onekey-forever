@@ -26,36 +26,21 @@ local function ask(fn, ...)
 end
 
 local CLASS_NAMES = {
-	en = { WARRIOR = "WARRIOR", ROGUE = "ROGUE", MAGE = "MAGE", PRIEST = "PRIEST", WARLOCK = "WARLOCK",
-		HUNTER = "HUNTER", DRUID = "DRUID", PALADIN = "PALADIN", SHAMAN = "SHAMAN" },
-	fi = { WARRIOR = "SOTURI", ROGUE = "ROGUE", MAGE = "MAAGI", PRIEST = "PAPPI", WARLOCK = "WARLOCK",
-		HUNTER = "METSÄSTÄJÄ", DRUID = "DRUIDI", PALADIN = "PALADIN", SHAMAN = "SHAMAANI" },
+	WARRIOR = "WARRIOR", ROGUE = "ROGUE", MAGE = "MAGE", PRIEST = "PRIEST", WARLOCK = "WARLOCK",
+	HUNTER = "HUNTER", DRUID = "DRUID", PALADIN = "PALADIN", SHAMAN = "SHAMAN",
 }
 
 -- what each class does to you (every player class reads it)
 local DANGER = {
-	en = {
-		WARRIOR = "Charges and stuns, hits hard up close",
-		ROGUE = "Stuns from stealth; you cannot act or shift while stunned",
-		MAGE = "Polymorph and Frost Nova, big casts",
-		PRIEST = "Fear and heals",
-		WARLOCK = "Fear; go for him, not the pet",
-		HUNTER = "Cannot shoot up close: stay on him",
-		DRUID = "Heals and roots; may open from stealth",
-		PALADIN = "Stuns (Hammer of Justice) and heals; do not waste cooldowns into his bubble",
-		SHAMAN = "Heals; his Earth Shock interrupts your casts",
-	},
-	fi = {
-		WARRIOR = "Charge ja stunnit, lyö lujaa läheltä",
-		ROGUE = "Stunnaa stealthistä; stunissa et voi tehdä mitään",
-		MAGE = "Polymorph ja Frost Nova, isot loitsut",
-		PRIEST = "Fear ja parannukset",
-		WARLOCK = "Fear; lyö häntä, älä pettiä",
-		HUNTER = "Ei ammu läheltä: pysy iholla",
-		DRUID = "Paranee ja juurruttaa; voi avata stealthistä",
-		PALADIN = "Stun (Hammer of Justice) ja heal; älä tuhlaa cooldowneja kuplaan",
-		SHAMAN = "Paranee; Earth Shock katkaisee loitsusi",
-	},
+	WARRIOR = "Charges and stuns, hits hard up close",
+	ROGUE = "Stuns from stealth; you cannot act or shift while stunned",
+	MAGE = "Polymorph and Frost Nova, big casts",
+	PRIEST = "Fear and heals",
+	WARLOCK = "Fear; go for him, not the pet",
+	HUNTER = "Cannot shoot up close: stay on him",
+	DRUID = "Heals and roots; may open from stealth",
+	PALADIN = "Stuns (Hammer of Justice) and heals; do not waste cooldowns into his bubble",
+	SHAMAN = "Heals; his Earth Shock interrupts your casts",
 }
 
 -- false: that key is not bound (/okd sos off, unbind)
@@ -70,34 +55,18 @@ local FORM = { WARRIOR = "bear", ROGUE = "bear", PALADIN = "bear", SHAMAN = "bea
 	MAGE = "cat", PRIEST = "cat", WARLOCK = "cat", HUNTER = "cat", DRUID = "cat" }
 
 local TEXT = {
-	en = {
-		bear = "GO BEAR", cat = "STAY CAT", hidden = "(class hidden)",
-		toBear = "Bear BEFORE he reaches you: Shift+%s from cat (twice from caster)",
-		toBearOnly = "Bear BEFORE he reaches you: Shift+%s",
-		toCat = "Cat: no Polymorph in a form. Rooted: Shift+%s (in a fight: bear)",
-		catGo = "Cat: stay on him. Rooted: Shift+%s (in a fight: bear)",
-		bash = "In a fight, interrupt: %s Bash (not a bear: twice)", bashMelee = "In a fight, stun his burst: %s Bash (not a bear: twice)",
-		charge = "In a fight, far or casting: Ctrl+%s Feral Charge",
-		ff = "Faerie Fire first: he cannot go back into stealth",
-		pounce = "From Prowl: %s = Pounce (stun), behind him Ctrl+%s",
-		frenzy = "Heavy damage as a bear: %s Frenzied Regeneration",
-		grasp = "In a fight, trouble: %s Nature's Grasp (may need two presses), step away",
-		cut = "In a fight, interrupt %s: %s %s", stun = "In a fight, stun: %s %s", casts = "Worth an interrupt: %s",
-	},
-	fi = {
-		bear = "MENE KARHUKSI", cat = "PYSY KISSANA", hidden = "(luokka piilossa)",
-		toBear = "Karhu ENNEN iholle tuloa: kissana Shift+%s (casterina kahdesti)",
-		toBearOnly = "Karhu ENNEN iholle tuloa: Shift+%s",
-		toCat = "Kissa: muodossa ei Polymorphia. Juurissa: Shift+%s (taistelussa karhu)",
-		catGo = "Kissa: pysy iholla. Juurissa: Shift+%s (taistelussa karhu)",
-		bash = "Taistelussa keskeytys: %s Bash (ei karhuna: kahdesti)", bashMelee = "Taistelussa stun burstiin: %s Bash (ei karhuna: kahdesti)",
-		charge = "Taistelussa, kaukana tai loitsii: Ctrl+%s Feral Charge",
-		ff = "Faerie Fire ensin: hän ei pääse takaisin stealthiin",
-		pounce = "Hiivinnasta: %s = Pounce (tainnutus), takaa Ctrl+%s",
-		frenzy = "Kova vahinko karhuna: %s Frenzied Regeneration",
-		grasp = "Taistelussa hätä: %s Nature's Grasp (voi vaatia kaksi painallusta), astu pois",
-		cut = "Taistelussa keskeytä %s: %s %s", stun = "Taistelussa stun: %s %s", casts = "Keskeyttämisen arvoiset: %s",
-	},
+	bear = "GO BEAR", cat = "STAY CAT", hidden = "(class hidden)",
+	toBear = "Bear BEFORE he reaches you: Shift+%s from cat (twice from caster)",
+	toBearOnly = "Bear BEFORE he reaches you: Shift+%s",
+	toCat = "Cat: no Polymorph in a form. Rooted: Shift+%s (in a fight: bear)",
+	catGo = "Cat: stay on him. Rooted: Shift+%s (in a fight: bear)",
+	bash = "In a fight, interrupt: %s Bash (not a bear: twice)", bashMelee = "In a fight, stun his burst: %s Bash (not a bear: twice)",
+	charge = "In a fight, far or casting: Ctrl+%s Feral Charge",
+	ff = "Faerie Fire first: he cannot go back into stealth",
+	pounce = "From Prowl: %s = Pounce (stun), behind him Ctrl+%s",
+	frenzy = "Heavy damage as a bear: %s Frenzied Regeneration",
+	grasp = "In a fight, trouble: %s Nature's Grasp (may need two presses), step away",
+	cut = "In a fight, interrupt %s: %s %s", stun = "In a fight, stun: %s %s", casts = "Worth an interrupt: %s",
 }
 
 local SPELL = { bear = 5487, direbear = 9634, cat = 768, bash = 5211, chargeBear = 16979, ff = 770, grasp = 16689, pounce = 9005, frenzy = 22842 }
@@ -196,16 +165,15 @@ end
 
 -- The card for a player of class `class`, or nil. Pure: what it would show.
 function Card.Make(myClass, class, db, hidden)
-	local lang = TEXT[db.lang] and db.lang or "en"
-	local L = TEXT[lang]
-	if not DANGER[lang][class] then return nil end
+	local L = TEXT
+	if not DANGER[class] then return nil end
 	local rows, form
 	if myClass == "DRUID" then rows, form = druidRows(class, db, L)
 	else rows = classRows(myClass, class, db, L) end
-	local title = CLASS_NAMES[lang][class]
+	local title = CLASS_NAMES[class]
 	if hidden then title = title .. "? " .. L.hidden end
 	return { class = class, title = title, head = form and L[form] or nil, form = form,
-		danger = DANGER[lang][class], rows = rows }
+		danger = DANGER[class], rows = rows }
 end
 
 -- The hostile player as the target: their class, and true when it was
@@ -336,7 +304,7 @@ function Card.Command(rest, say)
 	if word == "ON" or word == "OFF" then
 		db.card = word == "ON"
 		say("the PvP card: " .. word:lower() .. ".")
-	elseif DANGER.en[word] then
+	elseif DANGER[word] then
 		if InCombatLockdown() then return say("the card preview works outside a fight.") end
 		preview = { class = word, till = GetTime() + 15 }
 		say("the PvP card against a " .. word:lower() .. ", for 15 s.")

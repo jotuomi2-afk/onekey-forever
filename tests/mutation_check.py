@@ -16,6 +16,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # (name, file, anchor, text inserted after the anchor, test to run, text the failure must contain)
 MUTANTS = [
+    ("lang: an old Finnish setting is kept", "Core.lua", "\t\tdb.lang = nil\n", "\t\tdb.lang = \"fi\"\n",
+     "lang: English only", "old language setting"),
     ("druid: a weak mob gets Rip all the same", "Core.lua", "function own.weak()\n",
      "\tdo return false end\n", "druid: against a mob five levels under", "five under"),
     ("druid: an elite from Prowl gets the mob's Pounce chain", "Core.lua", "-- keeps its bleed loop (review of 0.61.0).\n",
@@ -45,7 +47,7 @@ MUTANTS = [
      "-- short of mana for the bear, the first of the two presses does nothing\n",
      '\tdo return "|cffff8040" .. tr("cStunHealCat", own.stunKey(key), own.healKey(key)) .. "|r" end\n',
      "druid: the heal hint asks for two presses", "no mana for the bear"),
-    ("druid: an elite's hold shows a bare number", "Logic.lua", "function Logic.HoldWhy(diff, class, lang)\n",
+    ("druid: an elite's hold shows a bare number", "Logic.lua", "function Logic.HoldWhy(diff, class)\n",
      "\tdo return tostring(diff) end\n", "druid: the heal hint asks for two presses", "hold reasons"),
     ("solo: no hand-in round", "QuestHelp.lua", "local function round(list)\n",
      "\tdo return {}, \"\" end\n", "solo: hand-ins in other zones", "solo: hand-ins in other zones"),
@@ -125,7 +127,7 @@ MUTANTS = [
      "\tif name == \"player\" then name = \"Someone\" end\n", "druid: the cat's chain against cloth", "a player is in the list"),
     ("druid: a mob that cannot bleed is never tried again", "Core.lua", "local function dryAgain(name)\n",
      "\tdo return end\n", "druid: the cat's chain against cloth", "never tried again"),
-    ("pvp: the cast stays on the screen after the fight", "Casting.lua", "function TC.Show(class, now, lang, sound)\n",
+    ("pvp: the cast stays on the screen after the fight", "Casting.lua", "function TC.Show(class, now, sound)\n",
      "\tif not class and TC.shown and not InCombatLockdown() then return end\n", "pvp: another player's cast is shown", "the fight is over and the cast"),
     ("druid: F buffs in Prowl", "Logic.lua", "\t-- Shift+F heals when you mean to.\n",
      "\ts.stealth = false\n", "druid: in Prowl F never leaves", "F casts Thorns"),
@@ -141,7 +143,7 @@ MUTANTS = [
      "\t\tlocal drOf = function() return 0, 0 end\n", "pvp: diminishing returns", "Gouge named on a target immune"),
     ("pvp: the paladin's stun named on its cooldown", "OneKey.lua", "\t\t\tlocal cd, sure = cooldownLeft(r.spell, now)\n",
      "\t\t\tcd, sure = 0, true\n", "pvp: diminishing returns", "Hammer on its cooldown"),
-    ("pvp: the enemy's cast is not shown by name", "Casting.lua", "\tbox.head:SetText(words[1])\n",
+    ("pvp: the enemy's cast is not shown by name", "Casting.lua", "\tbox.head:SetText(WORDS[1])\n",
      "\tTC.name = nil\n", "pvp: another player's cast is shown", "own (secret) name is not on the screen"),
     ("pvp: a mob's cast is shown like a player's", "OneKey.lua", "\t\tlocal class\n",
      "\t\tlocal playerTarget = function() return true end\n", "pvp: another player's cast is shown", "that is no player"),

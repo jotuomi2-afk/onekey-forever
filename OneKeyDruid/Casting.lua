@@ -121,7 +121,7 @@ TC.KEY = {
 	SHAMAN = { { 331, "Healing Wave" }, { 8004, "Lesser Healing Wave" } },
 	HUNTER = { { 19434, "Aimed Shot" } },
 }
-local WORDS = { en = { "CASTING:", "interrupt " }, fi = { "LOITSII:", "keskeytä " } }
+local WORDS = { "CASTING:", "interrupt " }
 
 TC.Y = 260
 local box
@@ -152,7 +152,7 @@ local function keyLine(class, words)
 end
 
 -- class: the casting player's (nil: no hostile player targeted, or off)
-function TC.Show(class, now, lang, sound)
+function TC.Show(class, now, sound)
 	if not class or not TC.Active(now) then
 		if TC.shown then
 			TC.shown, TC.line = nil, nil
@@ -162,9 +162,8 @@ function TC.Show(class, now, lang, sound)
 	end
 	if TC.shown == TC.n then return end
 	if not box then build() TC.box = box end -- (TC.box: read by the tests)
-	local words = WORDS[lang] or WORDS.en
-	TC.shown, TC.line = TC.n, keyLine(class, words)
-	box.head:SetText(words[1])
+	TC.shown, TC.line = TC.n, keyLine(class, WORDS)
+	box.head:SetText(WORDS[1])
 	-- straight to the text, never looked at; no name: the line above is enough
 	if not pcall(box.spell.SetText, box.spell, TC.name) then box.spell:SetText("") end
 	box.key:SetText(TC.line)

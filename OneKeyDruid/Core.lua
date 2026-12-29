@@ -19,7 +19,7 @@ local function macroText(t) return (ns.Ranks and ns.Ranks.MacroText) and ns.Rank
 local _, CLASS = UnitClass("player")
 if CLASS ~= "DRUID" then return end
 
-local VERSION = "0.62.1"
+local VERSION = "0.63.0"
 local BUTTON = "OneKeyDruidButton"
 -- The buttons of the modifier keys.
 local NAMES = { heal = "OneKeyDruidHeal", cc = "OneKeyDruidStop", behind = "OneKeyDruidBehind",
@@ -415,60 +415,26 @@ end
 -- The button
 ---------------------------------------------------------------------------
 
--- The main line says what to do next, with the key to press. Two
--- languages: /okd lang fi|en.
+-- The main line says what to do next, with the key to press.
 local TEXT = {
-	en = {
-		dead = "You are dead", mounted = "Mounted", wait = "Resting: stay seated", eat = "%s: eat", drink = "%s: drink",
-		target = "%s: find a target", fight = "%s: attack", danger = "%s: attack (dangerous target)",
-		nuke = "%s: attack with spells (weak target)",
-		heal = "%s: heal first (%s)", cure = "%s: cure (%s)", buff = "%s: buff (%s)",
-		cFight = "%s: hit", cFinish = "%s: finish it", cForm = "%s: back to your form",
-		cCast = "CASTING! %s: %s", cCastCat = "CASTING! %s twice: bear, then %s",
-		cStun = "STUN! %s: %s (ready)", cStunHeal = "MANY HITS: %s stuns, then %s heals", cStunHealCat = "MANY HITS: %s twice (bear, stun), then %s heals", cFrenzy = "HEAVY DAMAGE: press %s - %s", cFrenzyTwice = "HEAVY DAMAGE: press %s TWICE - %s", cStunCat = "STUN! %s twice: bear, then %s", cRoot = "ROOTED: Shift+%s breaks free", cCharge = "CASTING! Ctrl+%s: %s", cFar = "OUT OF REACH: Ctrl+%s: %s", cHalf = " - half (DR)", cQuarter = " - a quarter (DR)", cOpen = "BEHIND HIM? Ctrl+%s = %s", cStunned = "IF HE IS STUNNED: get behind him, or %s heals", cRage = "NO RAGE: %s, then %s: %s", cAgain = "NO FORM: press %s AGAIN for the bear", cAgainCat = "GRASP IS UP: press %s AGAIN for the bear", cGrasp = "NATURE'S GRASP UP: the next one to hit you is rooted - then step back out of its reach", cBack = "Back to caster form: Ctrl+%s",
-		cHits = "Many hits taken: %s to heal", cTwo = "2 enemies: %s stops one, %s if it gets bad", cTwoRun = "2 enemies: %s stops one, Alt+%s if it gets bad",
-		cMany = "%d enemies: press %s or run", cManyRun = "%d ENEMIES: Alt+%s runs (%s to stand)", cElite = "ELITE: Alt+%s runs (%s to stand)", cManyRoot = "%d ENEMIES: Alt+%s roots one, walk off (%s to stand)", cEliteRoot = "ELITE: Alt+%s roots it, walk off (%s to stand)", mHeal = "Shift held: healing", mStun = "Shift held: stun / interrupt", mAltHeal = "Alt held: healing", mStop = "Alt held: stop the mob",
-		mRest = "Alt held: eat and drink", mLeave = "Ctrl held: leave the form", mBehind = "Ctrl held: leave form / attack from behind",
-		low = "LOW HEALTH   press %s", lowNoSos = "LOW HEALTH   %s", healHint = "Heal: Shift+%s", healHintSos = "Heal: Shift+%s (in a fight Alt+%s)", drinkHint = "Low mana: Alt+%s to drink",
-		enemies = "%d ENEMIES", run = "RUN AWAY!  %s", catProwl = "%s: Prowl", swim = "%s: %s", swimming = "in the water", toBear = "BEAR: Shift+%s (then the fight key or Shift+%s: Swipe)", catOpen = "%s: Pounce/Claw · behind the mob: Ctrl+%s Ravage/Shred", prowlBehind = "BEHIND the mob: Ctrl+%s = %s", prowlPounce = "PROWL: %s = %s (stun) · behind: Ctrl+%s = %s", pounceBear = "%s STUNS: OPEN with %s (%s), then BEAR - Shift+%s", bearFirst = "%s STUNS: BEAR BEFORE THE STUN - Shift+%s", bearOpen = "%s STUNS: OPEN from behind with Ctrl+%s, then BEAR before the stun - Shift+%s", hold = "DO NOT PULL: too strong (%s). /okd brave on", camp = "DO NOT PULL: %d more mobs close. /okd brave on", crowd = "%s: careful, %d more mobs close",
-		afk = "Going AFK? Ctrl+%s: Shadowmeld", afkProwl = "Going AFK? Ctrl+%s: Prowl", mHide = "Ctrl held: hide (Shadowmeld)",
-	},
-	fi = {
-		dead = "Olet kuollut", mounted = "Ratsailla", wait = "Lepää: pysy istumassa", eat = "%s: syö", drink = "%s: juo",
-		target = "%s: etsi kohde", fight = "%s: hyökkää", danger = "%s: hyökkää (vaarallinen kohde)",
-		nuke = "%s: hyökkää loitsuilla (heikko kohde)",
-		heal = "%s: paranna ensin (%s)", cure = "%s: poista (%s)", buff = "%s: buffaa (%s)",
-		cFight = "%s: lyö", cFinish = "%s: viimeistele", cForm = "%s: takaisin muotoon",
-		cCast = "LOITSII! %s: %s", cCastCat = "LOITSII! %s kahdesti: karhu, sitten %s",
-		cStun = "TAINNUTA! %s: %s (valmis)", cStunHeal = "PALJON OSUMIA: %s tainnuttaa, sitten %s parantaa", cStunHealCat = "PALJON OSUMIA: %s kahdesti (karhu, tainnutus), sitten %s parantaa", cFrenzy = "KOVA VAHINKO: paina %s - %s", cFrenzyTwice = "KOVA VAHINKO: paina %s KAHDESTI - %s", cStunCat = "TAINNUTA! %s kahdesti: karhu, sitten %s", cRoot = "JUURISSA: Shift+%s vapauttaa", cCharge = "LOITSII! Ctrl+%s: %s", cFar = "EI YLETY: Ctrl+%s: %s", cHalf = " - puolet (DR)", cQuarter = " - neljännes (DR)", cOpen = "TAKANA? Ctrl+%s = %s", cStunned = "JOS HÄN ON TAINNUKSISSA: mene taakse, tai %s parantaa", cRage = "EI RAIVOA: %s, sitten %s: %s", cAgain = "EI MUOTOA: paina %s UUDESTAAN, niin olet karhu", cAgainCat = "GRASP PÄÄLLÄ: paina %s UUDESTAAN, niin olet karhu", cGrasp = "NATURE'S GRASP PÄÄLLÄ: seuraava lyöjä jää juuriin - astu sitten pois sen ulottuvilta", cBack = "Takaisin caster-muotoon: Ctrl+%s",
-		cHits = "Paljon osumia: %s parantaa", cTwo = "2 vihollista: %s pysäyttää yhden, %s jos pahenee", cTwoRun = "2 vihollista: %s pysäyttää yhden, Alt+%s jos pahenee",
-		cMany = "%d vihollista: paina %s tai pakene", cManyRun = "%d VIHOLLISTA: Alt+%s pakenee (%s kestää)", cElite = "ELIITTI: Alt+%s pakenee (%s kestää)", cManyRoot = "%d VIHOLLISTA: Alt+%s juurruttaa yhden, kävele pois (%s kestää)", cEliteRoot = "ELIITTI: Alt+%s juurruttaa, kävele pois (%s kestää)", mHeal = "Shift pohjassa: parannat", mStun = "Shift pohjassa: tainnutus / keskeytys", mAltHeal = "Alt pohjassa: parannat", mStop = "Alt pohjassa: pysäytä kohde",
-		mRest = "Alt pohjassa: syö ja juo", mLeave = "Ctrl pohjassa: muodosta pois", mBehind = "Ctrl pohjassa: muodosta pois / lyö takaa",
-		low = "VÄHÄN HP:TA   paina %s", lowNoSos = "VÄHÄN HP:TA   %s", healHint = "Paranna: Shift+%s", healHintSos = "Paranna: Shift+%s (taistelussa Alt+%s)", drinkHint = "Mana vähissä: Alt+%s juo",
-		enemies = "%d VIHOLLISTA", run = "PAKENE!  %s", catProwl = "%s: hiivi (Prowl)", swim = "%s: %s", swimming = "vedessä", toBear = "KARHUKSI: Shift+%s (sitten taistelunäppäin tai Shift+%s: Swipe)", catOpen = "%s: Pounce/Claw · mobin takana: Ctrl+%s Ravage/Shred", prowlBehind = "Mobin TAKANA: Ctrl+%s = %s", prowlPounce = "HIIVIT: %s = %s (tainnutus) · takaa: Ctrl+%s = %s", pounceBear = "%s TAINNUTTAA: AVAA %s:llä (%s), sitten KARHUKSI - Shift+%s", bearFirst = "%s TAINNUTTAA: KARHUKSI ENNEN STUNNIA - Shift+%s", bearOpen = "%s TAINNUTTAA: AVAA takaa Ctrl+%s:llä, sitten KARHUKSI ennen stunnia - Shift+%s", hold = "ÄLÄ VEDÄ: liian vahva (%s). /okd brave on", camp = "ÄLÄ VEDÄ: %d muuta mobia lähellä. /okd brave on", crowd = "%s: varo, %d muuta mobia lähellä",
-		afk = "Menossa AFK? Ctrl+%s: Shadowmeld", afkProwl = "Menossa AFK? Ctrl+%s: Prowl", mHide = "Ctrl pohjassa: piiloon (Shadowmeld)",
-	},
+	dead = "You are dead", mounted = "Mounted", wait = "Resting: stay seated", eat = "%s: eat", drink = "%s: drink",
+	target = "%s: find a target", fight = "%s: attack", danger = "%s: attack (dangerous target)",
+	nuke = "%s: attack with spells (weak target)",
+	heal = "%s: heal first (%s)", cure = "%s: cure (%s)", buff = "%s: buff (%s)",
+	cFight = "%s: hit", cFinish = "%s: finish it", cForm = "%s: back to your form",
+	cCast = "CASTING! %s: %s", cCastCat = "CASTING! %s twice: bear, then %s",
+	cStun = "STUN! %s: %s (ready)", cStunHeal = "MANY HITS: %s stuns, then %s heals", cStunHealCat = "MANY HITS: %s twice (bear, stun), then %s heals", cFrenzy = "HEAVY DAMAGE: press %s - %s", cFrenzyTwice = "HEAVY DAMAGE: press %s TWICE - %s", cStunCat = "STUN! %s twice: bear, then %s", cRoot = "ROOTED: Shift+%s breaks free", cCharge = "CASTING! Ctrl+%s: %s", cFar = "OUT OF REACH: Ctrl+%s: %s", cHalf = " - half (DR)", cQuarter = " - a quarter (DR)", cOpen = "BEHIND HIM? Ctrl+%s = %s", cStunned = "IF HE IS STUNNED: get behind him, or %s heals", cRage = "NO RAGE: %s, then %s: %s", cAgain = "NO FORM: press %s AGAIN for the bear", cAgainCat = "GRASP IS UP: press %s AGAIN for the bear", cGrasp = "NATURE'S GRASP UP: the next one to hit you is rooted - then step back out of its reach", cBack = "Back to caster form: Ctrl+%s",
+	cHits = "Many hits taken: %s to heal", cTwo = "2 enemies: %s stops one, %s if it gets bad", cTwoRun = "2 enemies: %s stops one, Alt+%s if it gets bad",
+	cMany = "%d enemies: press %s or run", cManyRun = "%d ENEMIES: Alt+%s runs (%s to stand)", cElite = "ELITE: Alt+%s runs (%s to stand)", cManyRoot = "%d ENEMIES: Alt+%s roots one, walk off (%s to stand)", cEliteRoot = "ELITE: Alt+%s roots it, walk off (%s to stand)", mHeal = "Shift held: healing", mStun = "Shift held: stun / interrupt", mAltHeal = "Alt held: healing", mStop = "Alt held: stop the mob",
+	mRest = "Alt held: eat and drink", mLeave = "Ctrl held: leave the form", mBehind = "Ctrl held: leave form / attack from behind",
+	low = "LOW HEALTH   press %s", lowNoSos = "LOW HEALTH   %s", healHint = "Heal: Shift+%s", healHintSos = "Heal: Shift+%s (in a fight Alt+%s)", drinkHint = "Low mana: Alt+%s to drink",
+	enemies = "%d ENEMIES", run = "RUN AWAY!  %s", catProwl = "%s: Prowl", swim = "%s: %s", swimming = "in the water", toBear = "BEAR: Shift+%s (then the fight key or Shift+%s: Swipe)", catOpen = "%s: Pounce/Claw · behind the mob: Ctrl+%s Ravage/Shred", prowlBehind = "BEHIND the mob: Ctrl+%s = %s", prowlPounce = "PROWL: %s = %s (stun) · behind: Ctrl+%s = %s", pounceBear = "%s STUNS: OPEN with %s (%s), then BEAR - Shift+%s", bearFirst = "%s STUNS: BEAR BEFORE THE STUN - Shift+%s", bearOpen = "%s STUNS: OPEN from behind with Ctrl+%s, then BEAR before the stun - Shift+%s", hold = "DO NOT PULL: too strong (%s). /okd brave on", camp = "DO NOT PULL: %d more mobs close. /okd brave on", crowd = "%s: careful, %d more mobs close",
+	afk = "Going AFK? Ctrl+%s: Shadowmeld", afkProwl = "Going AFK? Ctrl+%s: Prowl", mHide = "Ctrl held: hide (Shadowmeld)",
 }
--- the notes come from Logic in English; in Finnish their words are swapped
-local FI_WORDS = {
-	{ "no healing potion", "ei parannuspottia" }, { "no food", "ei ruokaa" }, { "no water", "ei juomaa" }, { "repair", "korjaa varusteet" },
-	{ "bags full", "laukut täynnä" }, { "ELITE", "ELIITTI" }, { "BOSS", "POMO" }, { "level %?%?", "taso ??" },
-	{ "(%+%d+) levels?", "%1 tasoa" }, { "tapped: no XP", "toisen: ei XP:tä" }, { "grey: no XP", "harmaa: ei XP:tä" },
-	{ "~(%d+) XP in (%d+) s", "~%1 XP, %2 s" }, { ", low", ", heikko" },
-	{ "(.-) is low for you: go to ", "%1 on sinulle matala: mene " }, { " or ", " tai " },
-}
-
 local function tr(key, ...)
-	local t = TEXT[db and db.lang] or TEXT.en
-	local f = t[key] or TEXT.en[key] or key
+	local f = TEXT[key] or key
 	if select("#", ...) > 0 then return f:format(...) end
 	return f
-end
-
-local function trNote(text)
-	if not text or not db or db.lang ~= "fi" then return text end
-	for _, w in ipairs(FI_WORDS) do text = text:gsub(w[1], w[2]) end
-	return text
 end
 
 -- what the fight looks like so far, for the advice in combat
@@ -1111,13 +1077,13 @@ end
 -- (Ranks.lua). /okd prowlkey off keeps your bars as they are.
 local PROWL_MACRO = "OKD Prowl"
 local function prowlKey(report)
-	local function why(en, fi) if report then say(db.lang == "fi" and fi or en) end end
+	local function why(text) if report then say(text) end end
 	if locked() or db.prowlkey == false then return end
-	if not (known.prowl and known.cat) then why("Prowl or Cat Form not learned.", "Prowl tai Cat Form ei opittu.") return end
-	if not (GetMacroIndexByName and CreateMacro) then why("this client has no macro API.", "ei makro-rajapintaa.") return end
+	if not (known.prowl and known.cat) then why("Prowl or Cat Form not learned.") return end
+	if not (GetMacroIndexByName and CreateMacro) then why("this client has no macro API.") return end
 	-- the real stance number of cat form, never a guess: a guessed 3 made
 	-- the macro switch cat form off and on instead of prowling (20.11.)
-	if not forms.C then why("cat form not found among your forms yet; try again in a moment.", "kissamuotoa ei vielä löydy; yritä hetken päästä.") return end
+	if not forms.C then why("cat form not found among your forms yet; try again in a moment.") return end
 	-- The second press leaves Prowl (owner, 20.12.2026: "pressing V again
 	-- should leave stealth"). The cast line comes first and holds the
 	-- [nostealth] guard, so a press that has just prowled does not cancel
@@ -1135,17 +1101,14 @@ local function prowlKey(report)
 	end
 	local ok, n = pcall(ns.Ranks.SwapProwl, N.prowl, PROWL_MACRO)
 	if ok and n and n > 0 then
-		say(db.lang == "fi" and "Prowl toimintapalkissa: 1. painallus kissaksi, 2. painallus Prowl (/okd prowlkey off)"
-			or "Prowl on your bars: first press shifts to cat form, the second prowls (/okd prowlkey off)")
+		say("Prowl on your bars: first press shifts to cat form, the second prowls (/okd prowlkey off)")
 	elseif report then
 		local swapped = 0
 		for _ in pairs(db.prowlSwapped or {}) do swapped = swapped + 1 end
 		if swapped > 0 then
-			why(("Prowl is the OKD Prowl macro on %d button(s)."):format(swapped),
-				("Prowl on OKD Prowl -makro %d napissa."):format(swapped))
+			why(("Prowl is the OKD Prowl macro on %d button(s)."):format(swapped))
 		else
-			why("no Prowl spell found on your bars: open /macro and drag OKD Prowl onto the bar.",
-				"toimintapalkista ei löytynyt Prowlia: avaa /macro ja vedä OKD Prowl palkkiin.")
+			why("no Prowl spell found on your bars: open /macro and drag OKD Prowl onto the bar.")
 		end
 	end
 end
@@ -1456,11 +1419,10 @@ local function xpLine()
 	local cur, max = UnitXP("player"), UnitXPMax("player")
 	local rested = GetXPExhaustion and GetXPExhaustion()
 	if secret(cur) or secret(max) or secret(rested) then return nil end
-	local fi = db.lang == "fi"
 	local s = ("XP/h %d"):format(math.floor(rate / 100 + 0.5) * 100)
 	if rate > 0 and max and cur then
 		local mins = (max - cur) / rate * 60
-		s = s .. (fi and " · tasoon %d min" or " · level in %d min"):format(math.floor(mins + 0.5))
+		s = s .. (" · level in %d min"):format(math.floor(mins + 0.5))
 	end
 	if rested and rested > 0 then s = s .. (" · rested %d"):format(rested) end
 	return s
@@ -1487,7 +1449,7 @@ local function setNote(s)
 				local w = Logic.Worth(mobStats(name, lvl))
 				if w then text = (text and (text .. "  ") or "") .. "|cffbbbbbb" .. w .. "|r" end
 				local qt = ns.QH and ns.QH.ForMob and ns.QH.ForMob(name)
-				if qt then text = (text and (text .. "  ") or "") .. "|cffffff00" .. ((db.lang == "fi") and "Questiin: " or "Quest: ") .. qt .. "|r" end
+				if qt then text = (text and (text .. "  ") or "") .. "|cffffff00" .. "Quest: " .. qt .. "|r" end
 			end
 		end
 	elseif not locked() then
@@ -1510,8 +1472,7 @@ local function setNote(s)
 		if t then text = "|cffffa040" .. t .. "|r" end
 		-- no food but raw meat: cook it at a campfire (Cooking, Camping)
 		if not food and meat then
-			text = (text and (text .. "  ") or "") .. "|cffffc080" .. ((db.lang == "fi")
-				and ("Kypsennä nuotiolla: %s ×%d") or ("Cook at a campfire: %s x%d")):format(meat.name, meat.n) .. "|r"
+			text = (text and (text .. "  ") or "") .. "|cffffc080" .. ("Cook at a campfire: %s x%d"):format(meat.name, meat.n) .. "|r"
 		end
 		-- the zone has gone green: where to go next
 		local lvl = UnitLevel("player")
@@ -1531,7 +1492,7 @@ local function setNote(s)
 					questDirty = false
 					pcall(ns.QH.Refresh, lvl)
 				end
-				local okH, hint = pcall(ns.QH.Hint, db.lang == "fi")
+				local okH, hint = pcall(ns.QH.Hint)
 				if okH and hint then text = (text and (text .. "\n") or "") .. "|cff66ccff" .. hint .. "|r" end
 				if okH and hint ~= lastHint then
 					lastHint = hint
@@ -1551,7 +1512,6 @@ local function setNote(s)
 			text = text .. "  |cffffd060" .. tr("toBear", db.sos or "G", db.sos or "G") .. "|r"
 		end
 	end
-	text = trNote(text)
 	if text ~= hud.noteText then
 		hud.noteText = text
 		hud.note:SetText(text or "")
@@ -1647,7 +1607,7 @@ local function combatHud()
 	local open = not casting and openText(now, form, key, state.target)
 	if ns.TargetCast then
 		local class = state.target == "hostile" and db.interrupt ~= false and db.hud ~= false and playerClass() or nil
-		ns.TargetCast.Show(class, now, db.lang, db.sound)
+		ns.TargetCast.Show(class, now, db.sound)
 	end
 	-- G let go of the form for the heal and was not pressed again: the bear
 	-- is its next press (0.51.0; the log of 17.12.: G once, Rejuvenation,
@@ -1841,7 +1801,7 @@ local function update()
 				local diff = lvl > 0 and (lvl - mine) or 99
 				if not db.brave and not (versus and (lvl > 0 or own.zone())) and (diff >= 3 or ((class == "elite" or class == "rareelite") and diff > -5) or class == "worldboss") then
 					action = "hold"
-					label = "|cffff3030" .. tr("hold", Logic.HoldWhy(diff, class, db.lang)) .. "|r"
+					label = "|cffff3030" .. tr("hold", Logic.HoldWhy(diff, class)) .. "|r"
 				end
 			end
 			if action ~= "hold" then label = tr(red and "danger" or "fight", key) end
@@ -2634,7 +2594,6 @@ local function help()
 	print("  sos KEY|off — the emergency key (G): Rejuvenation, back to form, potion")
 	print("  mode auto|cat|bear|caster")
 	print("  heal N · drink N · panic N — thresholds in percent · scale N — text size (1.3)")
-	print("  lang en|fi — language of the texts on screen (English by default)")
 	print("  buffs · pull · prehot · enrage · roar · escape · shiftstun · graspfirst · frenzy · shiftpower · hud · light · sound · dps · nuke · manasafe — each on|off (manaregen N)")
 	print("  food [item link]|auto · water [item link]|auto")
 	print("  macros — make action bar macros · status — show what the key does")
@@ -3293,11 +3252,6 @@ SlashCmdList.ONEKEYDRUID = function(msg)
 		bindKey()
 		buildWarnings()
 		say(db.sos and ("emergency key: " .. db.sos .. ".") or "emergency key off.")
-	elseif cmd == "lang" and (rest == "fi" or rest == "en") then
-		db.lang = rest
-		currentLabel = nil
-		buildWarnings()
-		say(rest == "fi" and "tekstit suomeksi." or "texts in English.")
 	elseif cmd == "alert" and tonumber(rest) then
 		-- the size of the big warnings; 0 turns them off
 		local n = math.floor(tonumber(rest))
@@ -3353,9 +3307,9 @@ driver:SetScript("OnEvent", function(_, event, arg1)
 		if (db.version or 0) < 6 then db.roar, db.version = false, 6 end
 		-- 0.7: Shift heals at once; rooting first is off unless asked for.
 		if db.version < 7 then db.escape, db.version = false, 7 end
-		-- 0.29: English is the language of the released addon; Finnish
-		-- stays one command away (/okd lang fi).
-		if db.version < 29 then db.lang, db.version = "en", 29 end
+		-- 0.63: English only; the old language choice is dropped.
+		db.lang = nil
+		if db.version < 29 then db.version = 29 end
 	elseif event == "PLAYER_LOGIN" then
 		createButton()
 		createHud()
@@ -3406,9 +3360,9 @@ driver:SetScript("OnEvent", function(_, event, arg1)
 		local lvl = UnitLevel("player")
 		local w = Logic.WaterFor(lvl)
 		local need = {}
-		if not water then need[#need + 1] = (db.lang == "fi" and "vettä: " or "water: ") .. w end
-		if not potion then need[#need + 1] = db.lang == "fi" and "Healing Potion (huutokauppa tai alkemisti)" or "Healing Potion (auction house or an alchemist)" end
-		if #need > 0 then say((db.lang == "fi" and "osta: " or "buy: ") .. table.concat(need, " · ")) end
+		if not water then need[#need + 1] = "water: " .. w end
+		if not potion then need[#need + 1] = "Healing Potion (auction house or an alchemist)" end
+		if #need > 0 then say("buy: " .. table.concat(need, " · ")) end
 	elseif event == "QUEST_LOG_UPDATE" or event == "QUEST_TURNED_IN" or event == "QUEST_ACCEPTED" then
 		questDirty = true
 	elseif event == "PLAYER_UNGHOST" or event == "PLAYER_ALIVE" then

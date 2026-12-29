@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.63.0
+
+The owner, 29.12.2026: all texts in English.
+
+- The Finnish texts and /okd lang are gone; a character that had Finnish on
+  moves to English. REQ-143.
+
 ## 0.62.1
 
 - Druid cat against a player: "CASTING! / STUN! Shift+F twice" is shown only

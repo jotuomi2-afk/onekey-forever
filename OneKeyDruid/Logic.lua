@@ -41,7 +41,6 @@ Logic.DEFAULTS = {
 	panic = 35,      -- in combat, warn below this health %
 	shiftpower = false, -- cat: Shifting Power (mana to energy) when out of energy
 	hud = true,
-	lang = "en",     -- language of the texts on screen: en | fi (/okd lang fi)
 	dps = true,      -- the small damage-per-second window at the left edge
 	scale = 1.3,     -- size of the texts on screen
 	sos = "G",       -- the emergency key; false for none
@@ -1385,11 +1384,10 @@ end
 -- What "DO NOT PULL: too strong (...)" says. An elite holds the key from four
 -- levels under you up: a bare "-2" read as a weak mob (the log of 28.12.), so
 -- the word goes before the difference.
-function Logic.HoldWhy(diff, class, lang)
+function Logic.HoldWhy(diff, class)
 	if diff >= 99 then return "??" end
 	local boss = (class == "worldboss" and "boss") or ((class == "elite" or class == "rareelite") and "elite")
 	if not boss then return ("%+d"):format(diff) end
-	if lang == "fi" then boss = boss == "boss" and "pomo" or "eliitti" end
 	return ("%s %+d"):format(boss, diff)
 end
 
