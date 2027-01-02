@@ -13,6 +13,7 @@ Log line format, "t|code|fields...", t = seconds since the session started:
   C-  fight end: seconds, xp, hits taken, most attackers at once
   M   damage meter after a fight: done, taken, healed, max health
   X   xp gained: amount, kind (kill/quest/...), mob, mob level
+  F   the fight key's macro at a fight start, when it changed (not the druid, from 0.63.1)
   A   own cast: spell        P   key press: action, count
   B   time buckets: fight, rest, move, idle, ...   (cumulative seconds)
   T   target: name, level   Q quest hint shown   Z zone   L level up
@@ -68,15 +69,24 @@ def dead_fights(e):
     spell of the player went off: the sign of a macro that does nothing.
     A bear from the start of a short fight is counted apart (the second
     number): Maul waits for rage, and a mob two levels under dies to the
-    white hits first (8.12.2026: 11 such fights of 118, none a macro fault)."""
+    white hits first (8.12.2026: 11 such fights of 118, none a macro fault).
+    The opening cast is often logged just before the fight line (the press
+    starts the fight): one within 1.5 s counts for a fight of 10 s or less,
+    Judgement's cooldown (2.1.2027: a paladin's 10 "dead" fights were these)."""
     dead, starved, presses, casts, inside, bear = 0, 0, 0, 0, False, False
+    last_cast, opened = -99.0, False
     for x in e:
+        if x[1] == "A":
+            last_cast = num(x[0])
         if x[1] == "C+":
             inside, presses, casts = True, 0, 0
+            opened = num(x[0]) - last_cast <= 1.5
             bear = len(x) > 5 and x[5] == "bear"
         elif x[1] == "C-":
             if inside and presses >= 5 and casts == 0:
-                if bear and num(x[2]) < 20:
+                if opened and num(x[2]) <= 10:
+                    pass
+                elif bear and num(x[2]) < 20:
                     starved += 1
                 else:
                     dead += 1

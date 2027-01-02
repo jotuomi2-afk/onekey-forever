@@ -19,7 +19,7 @@ local Logic = ns.Logic
 -- starts the /castsequence lines afresh)
 local function macroText(t) return (ns.Ranks and ns.Ranks.MacroText) and ns.Ranks.MacroText(t) or t end
 
-local VERSION = "0.63.0"
+local VERSION = "0.63.1"
 local PREFIX = "|cff7fd4ffOneKey|r "
 local LIMIT = 255
 local NAMES = { fight = "OneKeyMain", heal = "OneKeyHeal", cc = "OneKeyAlt", behind = "OneKeyCtrl",
@@ -1409,7 +1409,7 @@ end
 local function logStart()
 	if ns.TargetCast and ns.TargetCast.WatchControl then ns.TargetCast.WatchControl(logEvent) end
 	db.lines = db.lines or {}
-	lg.t0 = GetTime()
+	lg.t0, lg.macro = GetTime(), nil
 	lg.xp, lg.xpMax = xpNow()
 	local rested = GetXPExhaustion and GetXPExhaustion()
 	if not secret(rested) and not rested then rested = 0 end
@@ -1426,6 +1426,12 @@ local function logCombat(on, letter)
 		if file then logEvent("C+", name, lvl, class, "", letter or "", file)
 		elseif letter and letter ~= "" then logEvent("C+", name, lvl, class, "", letter)
 		else logEvent("C+", name, lvl, class) end
+		-- the macro the key runs in this fight, once per change: without it
+		-- a fight where nothing was cast cannot be explained from the log
+		if current.text and current.text ~= lg.macro then
+			lg.macro = current.text
+			logEvent("F", (current.text:gsub("\n", " ; ")))
+		end
 	elseif lg.inFight then
 		lg.inFight, lg.fightEnd = false, GetTime()
 		logEvent("C-", ("%.1f"):format(GetTime() - lg.fightAt), lg.fightXp, lg.hits, lg.most)

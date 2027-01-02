@@ -232,6 +232,8 @@ point to several tests; names are matched on their beginning.
 | REQ-142 | A cat is told "Shift+F twice" for a cast or a stun only with mana for the bear | druid: Feral Charge on Ctrl+G |
 | REQ-135 | Druid Bash hints: a mob's cast not to a cat (a player's is); many hits with Bash ready names stun then heal; none while Pounce holds | druid: many hits from a mob with Bash ready |
 | REQ-143 | The addon is English only; an old language setting is dropped | lang: English only |
+| REQ-146 | The fight macro is in the log at a fight start, once per change (not the druid) | log: the fight macro is written |
+| REQ-147 | A short fight opened by a cast logged before it is no dead key | log analyser: the opening cast |
 
 ## 6. Threat model (STRIDE)
 

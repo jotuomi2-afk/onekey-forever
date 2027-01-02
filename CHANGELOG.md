@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.63.1
+
+- Log: classes other than the druid write the fight key's macro at a fight
+  start when it has changed, so a fight with no cast can be explained.
+  REQ-146.
+- Log analyser: an opening cast logged just before the fight line no longer
+  counts a short fight as a dead key. REQ-147.
+
 ## 0.63.0
 
 The owner, 29.12.2026: all texts in English.

@@ -16,6 +16,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # (name, file, anchor, text inserted after the anchor, test to run, text the failure must contain)
 MUTANTS = [
+    ("log: the fight macro is not written", "OneKey.lua", "if current.text and current.text ~= lg.macro then\n",
+     "\t\t\tlg.macro = current.text\n\t\tend\n\t\tif false then\n", "log: the fight macro", "not in the log"),
+    ("analyser: the opener before the fight line is a dead key again", "../tools/analyze_log.py",
+     "opened = num(x[0]) - last_cast <= 1.5\n", "            opened = False\n", "the opening cast", "counted as a dead key"),
     ("lang: an old Finnish setting is kept", "Core.lua", "\t\tdb.lang = nil\n", "\t\tdb.lang = \"fi\"\n",
      "lang: English only", "old language setting"),
     ("druid: a weak mob gets Rip all the same", "Core.lua", "function own.weak()\n",

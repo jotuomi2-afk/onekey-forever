@@ -5064,6 +5064,42 @@ def main():
             p.append("release/STABLE is not one version number: %r" % stable)
         return p
 
+    @S.test("log analyser: the opening cast logged just before the fight line is no dead key")
+    def _():
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("analyze_log", os.path.join(ROOT, "tools", "analyze_log.py"))
+        al = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(al)
+
+        def dead(*lines):
+            return al.dead_fights([l.split("|") for l in lines])[0]
+
+        p = []
+        if dead("1.0|A|Judgement", "1.0|C+|Boar|5|normal", "1.1|P|fight|20", "9.9|C-|8.9|70|4|1"):
+            p.append("an opener before a short fight is counted as a dead key")
+        if dead("1.0|A|Judgement", "1.0|C+|Boar|5|normal", "1.1|P|fight|20", "15.0|C-|14.0|70|4|1") != 1:
+            p.append("a fight past Judgement's cooldown with no cast is not counted")
+        if dead("1.0|A|Judgement", "5.0|C+|Boar|5|normal", "5.1|P|fight|20", "12.0|C-|7.0|70|4|1") != 1:
+            p.append("a cast long before the fight excuses it")
+        return p
+
+    @S.test("log: the fight macro is written at a fight start, once per change")
+    def _():
+        lua, ns, errs, fire, tick = class_session("PALADIN", 2, 8, drop=("Seal of Command", "Seal of the Crusader"))
+        p = list(errs)
+        lua.eval("STUB.slash")("log on")
+        lua.execute('STUB.targetName = "Boar" STUB.targetLevel = 8 STUB.targetClass = "normal"')
+        p += lua_list(tick(4, 0.25))
+        for _n in range(2):
+            p += in_combat(lua, fire, tick)
+            lua.execute("STUB.combat = false")
+            p += lua_list(fire("PLAYER_REGEN_ENABLED"))
+            p += lua_list(tick(4, 0.25))
+        rows = [l for l in lua_list(lua.eval("OneKeyDruidDB.lines")) if "|F|" in l]
+        if len(rows) != 1 or "Judgement" not in rows[0] or "\n" in rows[0]:
+            p.append("the fight macro is not in the log exactly once, on one line: %r" % rows)
+        return p
+
     @S.test("log analyser: damage by spell (Y), combo points per finisher, warnings (W)")
     def _():
         import importlib.util
